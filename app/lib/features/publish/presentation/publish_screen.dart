@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoDatePickerMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import '../../../core/format.dart';
 import '../../../core/places/place.dart';
 import '../../../core/routes.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/date_sheet.dart';
 import '../../../core/widgets/ink_header.dart';
 import '../../../core/widgets/place_field.dart';
 import '../../search/application/booking_api.dart' show approvalCutoff, bookingOpen;
@@ -49,12 +51,14 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
     final now = DateTime.now();
     // Default past the approval cutoff so a ride published with the defaults can be booked (IOS-04).
     final start = _departAt ?? now.add(approvalCutoff + const Duration(hours: 1));
-    final date = await showDatePicker(
-      context: context,
-      initialDate: start,
-      firstDate: DateTime(now.year, now.month, now.day),
-      lastDate: now.add(const Duration(days: 90)),
-    );
+    final first = DateTime(now.year, now.month, now.day), last = now.add(const Duration(days: 90));
+    if (useWheelPicker(context)) {
+      final when = await showDateSheet(context,
+          title: 'Departure', initial: start, first: first, last: last, mode: CupertinoDatePickerMode.dateAndTime);
+      if (when != null && mounted) _edit('depart_at', () => _departAt = when);
+      return;
+    }
+    final date = await showDatePicker(context: context, initialDate: start, firstDate: first, lastDate: last);
     if (date == null || !mounted) return;
     final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(start));
     if (time == null || !mounted) return;

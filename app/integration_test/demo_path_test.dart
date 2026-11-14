@@ -9,6 +9,7 @@
 // shots include the status bar, home indicator and the real keyboard.
 import 'dart:io';
 
+import 'package:flutter/cupertino.dart' show CupertinoDatePicker;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -67,14 +68,8 @@ void main() {
     await pickPlace(t, 'LEAVING FROM', 'Ud', 'Udaipur', sheetShot: 'place-sheet');
     await pickPlace(t, 'GOING TO', 'Sh', 'Shimla');
     await tapIt(t, find.text('DEPARTURE'));
-    await waitFor(t, find.text('OK'));
-    await shot(t, 'date-picker');
-    // Tomorrow: bookings close a couple of hours before departure.
-    await tapIt(t, find.descendant(of: find.byType(DatePickerDialog), matching: find.text('$tomorrow')));
-    await tapIt(t, find.text('OK'));
-    await waitFor(t, find.text('OK'));
-    await shot(t, 'time-picker');
-    await tapIt(t, find.text('OK'));
+    // Tomorrow: approval requests close 5 hours before departure.
+    await pickTomorrow(t, withTime: true);
     await type(t, find.byKey(const Key('price')), '650', keyboardShot: 'publish-price-keyboard');
     await hideKeyboard(t);
     await shot(t, 'publish-filled-top');
@@ -93,8 +88,7 @@ void main() {
     await pickPlace(t, 'LEAVING FROM', 'Ud', 'Udaipur', field: find.text('LEAVING FROM'));
     await pickPlace(t, 'GOING TO', 'Sh', 'Shimla', field: find.text('GOING TO'));
     await tapIt(t, find.byWidgetPredicate((w) => w is Text && (w.semanticsLabel ?? '').startsWith('Date, ')));
-    await tapIt(t, find.descendant(of: find.byType(DatePickerDialog), matching: find.text('$tomorrow')));
-    await tapIt(t, find.text('OK'));
+    await pickTomorrow(t);
     await shot(t, 'search-filled');
     await tapIt(t, find.text('Find rides'));
     await waitFor(t, find.textContaining(driverName));
@@ -205,6 +199,25 @@ Future<void> settle(WidgetTester t, [int ms = 600]) async {
   while (DateTime.now().isBefore(end)) {
     await t.pump(const Duration(milliseconds: 50));
   }
+}
+
+/// Tomorrow on the platform's picker: the wheel sheet on iOS (IOS-07), Material date (and time) dialogs elsewhere.
+Future<void> pickTomorrow(WidgetTester t, {bool withTime = false}) async {
+  await waitFor(t, find.byWidgetPredicate((w) => w is CupertinoDatePicker || w is DatePickerDialog));
+  await shot(t, 'date-picker');
+  final wheel = find.byType(CupertinoDatePicker);
+  if (wheel.evaluate().isNotEmpty) {
+    final d = DateTime.now().add(const Duration(days: 1));
+    t.widget<CupertinoDatePicker>(wheel).onDateTimeChanged(DateTime(d.year, d.month, d.day, 10));
+    await tapIt(t, find.text('Done'));
+    return;
+  }
+  await tapIt(t, find.descendant(of: find.byType(DatePickerDialog), matching: find.text('$tomorrow')));
+  await tapIt(t, find.text('OK'));
+  if (!withTime) return;
+  await waitFor(t, find.text('OK'));
+  await shot(t, 'time-picker');
+  await tapIt(t, find.text('OK'));
 }
 
 Future<void> waitFor(WidgetTester t, Finder f, {int timeout = 15}) async {

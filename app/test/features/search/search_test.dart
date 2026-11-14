@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'package:sahyatri/core/widgets/place_field.dart';
 
+import 'package:flutter/cupertino.dart' show CupertinoDatePicker;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:sahyatri/core/api/token_store.dart';
+import 'package:sahyatri/core/format.dart' show rideDate;
 import 'package:sahyatri/core/router.dart';
 
 import '../../support/app_harness.dart';
@@ -143,6 +146,22 @@ void main() {
     await tester.tap(find.textContaining('Arjun Mehta'));
     await tester.pumpAndSettle();
     expect(find.text('Book 2 seats'), findsOneWidget);
+  });
+
+  testWidgets('iOS picks the date on a wheel sheet (IOS-07)', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await pumpApp(tester, bookingApi(), tokens: const Tokens('a1', 'r1'));
+
+    await tester.tap(find.byWidgetPredicate((w) => w is Text && (w.semanticsLabel ?? '').startsWith('Date, ')));
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsNothing);
+    final tomorrow = DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 1));
+    tester.widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker)).onDateTimeChanged(tomorrow);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text(rideDate(tomorrow)), findsOneWidget);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('search without places asks for them and sends nothing', (tester) async {

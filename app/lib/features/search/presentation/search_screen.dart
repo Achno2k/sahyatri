@@ -10,6 +10,7 @@ import '../../../core/format.dart';
 import '../../../core/places/place.dart';
 import '../../../core/routes.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/date_sheet.dart';
 import '../../../core/widgets/place_field.dart';
 import '../application/booking_api.dart';
 import '../../inbox/application/inbox_providers.dart' show meIdProvider;
@@ -88,13 +89,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   Future<void> _pickDate() async {
     final today = DateUtils.dateOnly(DateTime.now());
-    final d = await showDatePicker(
-      context: context,
-      initialDate: _date.isBefore(today) ? today : _date,
-      firstDate: today,
-      lastDate: today.add(const Duration(days: 90)),
-    );
-    if (d != null) _edit(() => _date = d);
+    final initial = _date.isBefore(today) ? today : _date, last = today.add(const Duration(days: 90));
+    final picker = useWheelPicker(context)
+        ? showDateSheet(context, title: 'Date', initial: initial, first: today, last: last)
+        : showDatePicker(context: context, initialDate: initial, firstDate: today, lastDate: last);
+    final d = await picker;
+    if (d != null) _edit(() => _date = DateUtils.dateOnly(d));
   }
 
   @override
