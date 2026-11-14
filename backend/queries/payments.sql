@@ -31,12 +31,17 @@ RETURNING id, processed_at;
 -- name: SetWebhookEventProcessed :exec
 UPDATE webhook_events SET processed_at = now() WHERE id = $1;
 
--- name: ListStaleCreatedOrders :many
--- Orders still unpaid 5 min past the hold (checked for 2 days): a capture may have been missed.
+-- name: ListOrdersToReconcile :many
+-- Orders whose captures we may have missed, 5 min past the hold and for 2 days after creation:
+-- still unpaid, or on a terminal booking (a further capture there must be refunded).
+-- Keyset batches by id so old abandoned orders cannot starve newer ones.
 SELECT po.* FROM payment_orders po JOIN bookings b ON b.id = po.booking_id
-WHERE po.status = 'created' AND po.gateway_order_id IS NOT NULL AND b.hold_expires_at < now() - interval '5 minutes'
-  AND po.updated_at > now() - interval '2 days'
-ORDER BY po.created_at LIMIT 100;
+WHERE po.gateway_order_id IS NOT NULL
+  AND (po.status = 'created' OR b.status IN ('expired', 'declined', 'cancelled'))
+  AND b.hold_expires_at < now() - interval '5 minutes'
+  AND po.created_at > now() - interval '2 days'
+  AND po.id > sqlc.arg(after)
+ORDER BY po.id LIMIT 100;
 
 -- name: ListRefundsToSubmit :many
 SELECT id FROM refunds

@@ -140,9 +140,9 @@ func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *
 		Google: auth.GoogleVerifier(cfg.GoogleClientIDs), Apple: auth.AppleVerifier(cfg.AppleClientIDs),
 	})
 	// bookings + payments (be-book)
-	var gw payments.Gateway = payments.Dev{OrderAmount: payments.DevOrderAmount(pool)}
-	if os.Getenv("PAYMENTS_DEV_MODE") == "false" {
-		gw = payments.NewRazorpay(cfg.RazorpayKeyID, cfg.RazorpayKeySecret)
+	var gw payments.Gateway = payments.NewRazorpay(cfg.RazorpayKeyID, cfg.RazorpayKeySecret)
+	if os.Getenv("PAYMENTS_DEV_MODE") == "true" { // fail closed: only an explicit "true" accepts fake payments
+		gw = payments.Dev{OrderAmount: payments.DevOrderAmount(pool)}
 	}
 	bookingSvc := bookings.NewService(bookings.NewRepo(pool), gw, cfg.PhotoBaseURL)
 	paymentsRepo := payments.NewRepo(pool)

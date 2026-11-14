@@ -355,6 +355,9 @@ func (s *Svc) Cancel(ctx context.Context, caller, id uuid.UUID, reason *string) 
 		if r.Status != dbq.RideStatusScheduled {
 			return errInvalidState
 		}
+		if !s.now().Before(r.DepartAt) {
+			return errDeadlinePassed
+		}
 		by := dbq.NullBookingActor{BookingActor: dbq.BookingActorPassenger, Valid: true}
 		refund := b.FeeTotalPaise
 		switch b.Status {
@@ -396,6 +399,9 @@ func (s *Svc) CancelRide(ctx context.Context, caller, rideID uuid.UUID, reason *
 		}
 		if r.Status != dbq.RideStatusScheduled {
 			return errInvalidState
+		}
+		if !s.now().Before(r.DepartAt) {
+			return errDeadlinePassed
 		}
 		live, err := q.LockLiveRideBookings(ctx, rideID)
 		if err != nil {
