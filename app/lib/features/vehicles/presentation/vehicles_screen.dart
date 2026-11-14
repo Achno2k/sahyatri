@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/routes.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/ink_header.dart';
 import '../../profile/presentation/profile_screen.dart' show confirm;
 import '../data/vehicles_repository.dart';
@@ -19,13 +20,6 @@ class VehiclesScreen extends ConsumerWidget {
     final vehicles = ref.watch(vehiclesProvider);
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        elevation: 0,
-        highlightElevation: 0,
-        onPressed: () => context.go('$vehiclesPath/add'),
-        icon: const Icon(Icons.add),
-        label: const Text('Add vehicle'),
-      ),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const InkHeader(title: 'Vehicles'),
         Expanded(
@@ -41,7 +35,7 @@ class VehiclesScreen extends ConsumerWidget {
             ),
           ),
         AsyncData(:final value) => ListView.separated(
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 96),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             itemCount: value.length,
             separatorBuilder: (_, _) => const SizedBox(height: 10),
             itemBuilder: (_, i) => _VehicleCard(vehicle: value[i]),
@@ -55,6 +49,13 @@ class VehiclesScreen extends ConsumerWidget {
           ),
         _ => const Center(child: CircularProgressIndicator()),
       },
+        ),
+        BottomActionBar(
+          child: FilledButton.icon(
+            onPressed: () => context.go('$vehiclesPath/add'),
+            icon: const Icon(Icons.add),
+            label: const Text('Add vehicle'),
+          ),
         ),
       ]),
     );
@@ -71,12 +72,16 @@ class _VehicleCard extends ConsumerWidget {
     return Card(
       child: ListTile(
         contentPadding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
-        title: Text('${v.make} ${v.model} · ${v.color}'),
+        leading: const CircleAvatar(
+          backgroundColor: AppColors.lineSoft,
+          child: Icon(Icons.directions_car_outlined, color: AppColors.ink, size: 20),
+        ),
+        title: Text('${v.make} ${v.model} · ${v.color}', style: Theme.of(context).textTheme.titleSmall),
         subtitle: Text('${v.plate} · ${v.passengerSeats} passenger ${v.passengerSeats == 1 ? 'seat' : 'seats'}'),
         onTap: () => context.go('$vehiclesPath/${v.id}'),
         trailing: IconButton(
           tooltip: 'Delete ${v.make} ${v.model}',
-          icon: const Icon(Icons.delete_outline),
+          icon: const Icon(Icons.delete_outline, color: AppColors.muted),
           onPressed: () => _delete(context, ref),
         ),
       ),

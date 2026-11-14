@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/ink_header.dart';
+import '../../search/presentation/seat_stepper.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../data/vehicles_repository.dart';
@@ -98,44 +100,61 @@ class _FormState extends ConsumerState<_Form> {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
   }
 
-  Widget _field(String key, String label, TextEditingController c, int max, {bool caps = false}) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: TextField(
-          controller: c,
-          maxLength: max,
-          textCapitalization: caps ? TextCapitalization.characters : TextCapitalization.words,
-          decoration: InputDecoration(labelText: label, errorText: _errors[key]),
-        ),
+  Widget _field(String key, String label, TextEditingController c, int max, {String? hint, bool caps = false}) => Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          FieldLabel(label),
+          TextField(
+            key: Key(label),
+            controller: c,
+            maxLength: max,
+            buildCounter: counterNearLimit(5),
+            textCapitalization: caps ? TextCapitalization.characters : TextCapitalization.words,
+            style: Theme.of(context).textTheme.titleMedium,
+            decoration: underlineInput(hint: hint, error: _errors[key]),
+          ),
+        ]),
       );
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        _field('make', 'Make', _make, 40),
-        _field('model', 'Model', _model, 40),
-        _field('color', 'Colour', _color, 30),
-        _field('plate', 'Number plate', _plate, 15, caps: true),
-        Text('Passenger seats', style: t.titleSmall),
-        const SizedBox(height: 4),
-        Text('Not counting the driver', style: t.bodySmall),
-        const SizedBox(height: 8),
-        SegmentedButton<int>(
-          showSelectedIcon: false,
-          segments: [for (var i = 1; i <= 6; i++) ButtonSegment(value: i, label: Text('$i'))],
-          selected: {_seats},
-          onSelectionChanged: (s) => setState(() => _seats = s.first),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Expanded(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  _field('make', 'Make', _make, 40, hint: 'e.g. Maruti'),
+                  _field('model', 'Model', _model, 40, hint: 'e.g. Swift'),
+                  _field('color', 'Colour', _color, 30, hint: 'e.g. White'),
+                  _field('plate', 'Number plate', _plate, 15, hint: 'e.g. MH 12 AB 1234', caps: true),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Passenger seats', style: t.titleSmall),
+                      Text('Not counting the driver', style: t.bodySmall),
+                    ]),
+                  ),
+                  SeatStepper(value: _seats, max: 6, bare: true, onChanged: (v) => setState(() => _seats = v)),
+                ]),
+              ),
+            ),
+            FieldError(_errors['passenger_seats']),
+          ],
         ),
-        if (_errors['passenger_seats'] != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(_errors['passenger_seats']!, style: t.bodySmall?.copyWith(color: Theme.of(context).colorScheme.error)),
-          ),
-        const SizedBox(height: 24),
-        FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Saving…' : 'Save')),
-      ],
-    );
+      ),
+      BottomActionBar(child: FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Saving…' : 'Save'))),
+    ]);
   }
 }

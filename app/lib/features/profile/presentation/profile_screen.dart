@@ -78,11 +78,16 @@ class _Body extends ConsumerWidget {
               Text('Complete your profile', style: t.titleMedium?.copyWith(color: AppColors.brandDark)),
               const SizedBox(height: 4),
               Text('A few lines about you help drivers and co-travellers say yes.', style: t.bodySmall?.copyWith(color: AppColors.ink)),
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
               TextButton(
-                style: TextButton.styleFrom(padding: EdgeInsets.zero, foregroundColor: AppColors.brandDark),
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(0, 40),
+                  foregroundColor: AppColors.brandDark,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
                 onPressed: () => context.go('${Routes.profile}/edit'),
-                child: const Text('Add a short bio'),
+                child: const Text('Add a short bio →'),
               ),
             ]),
           )

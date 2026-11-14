@@ -87,14 +87,14 @@ void main() {
     await openProfile(tester, api);
     await tapVisible(tester, find.text('Edit profile'));
 
-    await tester.enterText(find.widgetWithText(TextField, 'Email (optional)'), 'bad@');
-    await tester.enterText(find.widgetWithText(TextField, 'Bio (optional)'), 'Happy to stop for chai.');
+    await tester.enterText(find.byKey(const Key('Email (optional)')), 'bad@');
+    await tester.enterText(find.byKey(const Key('Bio (optional)')), 'Happy to stop for chai.');
     await tapVisible(tester, find.text('Save'));
     expect(find.text('must be a valid email'), findsOneWidget);
     expect(sent.single.keys.toSet(), {'name', 'gender', 'email', 'dob', 'bio'});
     expect(sent.single['dob'], isNull);
 
-    await tester.enterText(find.widgetWithText(TextField, 'Email (optional)'), 'adi@example.com');
+    await tester.enterText(find.byKey(const Key('Email (optional)')), 'adi@example.com');
     await tapVisible(tester, find.text('Save'));
     expect(sent.last['email'], 'adi@example.com');
     expect(find.text('Edit profile'), findsOneWidget); // back on the profile list row
@@ -105,7 +105,7 @@ void main() {
     final reply = Completer<(int, Object?)>();
     await openProfile(tester, FakeApi({'GET /me': (_) => (200, fullMe()), 'PATCH /me': (_) => reply.future}));
     await tapVisible(tester, find.text('Edit profile'));
-    await tester.enterText(find.widgetWithText(TextField, 'Email (optional)'), 'bad@');
+    await tester.enterText(find.byKey(const Key('Email (optional)')), 'bad@');
     await tester.ensureVisible(find.text('Save'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));

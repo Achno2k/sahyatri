@@ -36,7 +36,7 @@ Future<void> save(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Finder field(String label) => find.widgetWithText(TextField, label);
+Finder field(String label) => find.byKey(Key(label));
 
 void main() {
   testWidgets('empty list shows a hint', (tester) async {
@@ -68,9 +68,11 @@ void main() {
     await tester.enterText(field('Model'), 'Venue');
     await tester.enterText(field('Colour'), 'Grey');
     await tester.enterText(field('Number plate'), 'XXXX');
-    await tester.ensureVisible(find.text('2'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('2'));
+    for (var i = 0; i < 2; i++) {
+      await tester.scrollUntilVisible(find.byTooltip('Fewer seats'), 100, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Fewer seats')); // 4 -> 2
+    }
     await save(tester);
     expect(find.text('not a valid plate'), findsOneWidget);
 
@@ -115,9 +117,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Edit vehicle'), findsOneWidget);
     await tester.enterText(field('Colour'), 'Red');
-    await tester.ensureVisible(find.text('6'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('6'));
+    for (var i = 0; i < 3; i++) {
+      await tester.scrollUntilVisible(find.byTooltip('More seats'), 100, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('More seats')); // 4 -> 6, capped
+    }
     await save(tester);
 
     expect(sent?['color'], 'Red');
