@@ -56,6 +56,28 @@ type Summary struct {
 	Currency    string     `json:"currency"`
 	BookingMode string     `json:"booking_mode"`
 	Status      string     `json:"status"`
+	// BookableUntil and BookingOpen come from the rule bookings.Request enforces.
+	BookableUntil time.Time `json:"bookable_until"`
+	BookingOpen   bool      `json:"booking_open"`
+	// Driver only (GET /me/rides, GET /rides/{id}); null elsewhere.
+	PendingRequests *int `json:"pending_requests"`
+	ConfirmedSeats  *int `json:"confirmed_seats"`
+}
+
+// ApprovalCutoff: approval rides stop taking requests this long before departure (LLD booking rules).
+const ApprovalCutoff = 5 * time.Hour
+
+// BookableUntil is the last moment a seat can be requested on a ride.
+func BookableUntil(mode dbq.BookingMode, departAt time.Time) time.Time {
+	if mode == dbq.BookingModeApproval {
+		return departAt.Add(-ApprovalCutoff)
+	}
+	return departAt
+}
+
+// Bookable reports whether the ride takes requests at now, ignoring seats.
+func Bookable(status dbq.RideStatus, mode dbq.BookingMode, departAt, now time.Time) bool {
+	return status == dbq.RideStatusScheduled && now.Before(BookableUntil(mode, departAt))
 }
 
 type BookingRef struct {
@@ -88,7 +110,7 @@ type listResponse struct {
 type SummaryRow = dbq.RidesListByDriverRow
 
 // ToSummary maps a row. Plate is shown only when showPlate.
-func ToSummary(r SummaryRow, photoBase string, showPlate bool) Summary {
+func ToSummary(r SummaryRow, photoBase string, showPlate bool, now time.Time) Summary {
 	s := Summary{
 		ID: r.ID,
 		Driver: Driver{ID: r.DriverID, Name: r.DriverName, PhotoURL: photoURL(photoBase, r.DriverPhotoKey),
@@ -105,6 +127,9 @@ func ToSummary(r SummaryRow, photoBase string, showPlate bool) Summary {
 		Currency:    r.Currency,
 		BookingMode: string(r.BookingMode),
 		Status:      string(r.Status),
+
+		BookableUntil: BookableUntil(r.BookingMode, r.DepartAt).UTC(),
+		BookingOpen:   r.SeatsLeft > 0 && Bookable(r.Status, r.BookingMode, r.DepartAt, now),
 	}
 	if showPlate {
 		s.Vehicle.Plate = &r.VehiclePlate

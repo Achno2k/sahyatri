@@ -17,11 +17,12 @@ import (
 	"github.com/Achno2k/sahyatri/backend/internal/platform/db/dbq"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/httpx"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/jobs"
+	"github.com/Achno2k/sahyatri/backend/internal/rides"
 )
 
 const (
 	holdTTL         = 10 * time.Minute
-	approvalCutoff  = 5 * time.Hour // approval rides close, and approvals expire, this long before departure
+	approvalCutoff  = rides.ApprovalCutoff // approval rides close, and approvals expire, this long before departure
 	approvalTTL     = 12 * time.Hour
 	fullRefundUntil = 5 * time.Hour // passenger cancel this long or more before departure: full refund
 	rateWindow      = 7 * 24 * time.Hour
@@ -106,11 +107,8 @@ func (s *Svc) Request(ctx context.Context, caller, rideID uuid.UUID, idemKey str
 			return errOwnRide
 		}
 		now := s.now()
-		closeAt := r.DepartAt
-		if r.BookingMode == dbq.BookingModeApproval {
-			closeAt = r.DepartAt.Add(-approvalCutoff)
-		}
-		if r.Status != dbq.RideStatusScheduled || !now.Before(closeAt) {
+		closeAt := rides.BookableUntil(r.BookingMode, r.DepartAt)
+		if !rides.Bookable(r.Status, r.BookingMode, r.DepartAt, now) {
 			return errBookingClosed
 		}
 		live, err := q.HasLiveBooking(ctx, dbq.HasLiveBookingParams{RideID: rideID, PassengerID: caller})
@@ -642,6 +640,8 @@ func (s *Svc) toBooking(r dbq.GetBookingViewsRow, caller uuid.UUID) Booking {
 			DepartAt:    r.DepartAt, ArriveAt: r.DepartAt.Add(time.Duration(r.DurationS) * time.Second),
 			SeatsTotal: r.SeatsTotal, SeatsLeft: r.SeatsLeft, PricePaise: r.PricePaise, FeePaise: r.FeePaise,
 			Currency: r.RideCurrency, BookingMode: string(r.BookingMode), Status: string(r.RideStatus),
+			BookableUntil: rides.BookableUntil(r.BookingMode, r.DepartAt).UTC(),
+			BookingOpen:   r.SeatsLeft > 0 && rides.Bookable(r.RideStatus, r.BookingMode, r.DepartAt, s.now()),
 		},
 		Passenger:      Person{r.PassengerID, r.PassengerName, s.photoURL(r.PassengerPhotoKey), r.PassengerRatingAvg, r.PassengerRatingCount},
 		Seats:          r.Seats,

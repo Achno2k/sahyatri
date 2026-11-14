@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Achno2k/sahyatri/backend/internal/places"
+	"github.com/Achno2k/sahyatri/backend/internal/platform/db/dbq"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/httpx"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/testdb"
 )
@@ -24,6 +25,43 @@ func TestFeePaise(t *testing.T) {
 		if got := FeePaise(d); got != want {
 			t.Errorf("FeePaise(%d) = %d, want %d", d, got, want)
 		}
+	}
+}
+
+func TestBookable(t *testing.T) {
+	dep := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	inst, appr := dbq.BookingModeInstant, dbq.BookingModeApproval
+	if got := BookableUntil(inst, dep); !got.Equal(dep) {
+		t.Errorf("instant until %v", got)
+	}
+	if got := BookableUntil(appr, dep); !got.Equal(dep.Add(-5 * time.Hour)) {
+		t.Errorf("approval until %v", got)
+	}
+	sched := dbq.RideStatusScheduled
+	for _, c := range []struct {
+		status dbq.RideStatus
+		mode   dbq.BookingMode
+		now    time.Time
+		want   bool
+	}{
+		{sched, inst, dep.Add(-time.Second), true},
+		{sched, inst, dep, false},
+		{sched, appr, dep.Add(-5*time.Hour - time.Second), true},
+		{sched, appr, dep.Add(-5 * time.Hour), false},
+		{dbq.RideStatusCancelled, inst, dep.Add(-time.Hour), false},
+		{dbq.RideStatusInProgress, inst, dep.Add(-time.Hour), false},
+	} {
+		if got := Bookable(c.status, c.mode, dep, c.now); got != c.want {
+			t.Errorf("Bookable(%s, %s, %v) = %v", c.status, c.mode, c.now, got)
+		}
+	}
+	row := SummaryRow{DepartAt: dep, Status: sched, BookingMode: appr, SeatsLeft: 1}
+	if s := ToSummary(row, "", false, dep.Add(-6*time.Hour)); !s.BookingOpen || !s.BookableUntil.Equal(dep.Add(-5*time.Hour)) {
+		t.Errorf("open summary %+v", s)
+	}
+	row.SeatsLeft = 0
+	if s := ToSummary(row, "", false, dep.Add(-6*time.Hour)); s.BookingOpen {
+		t.Error("full ride is open")
 	}
 }
 
@@ -98,6 +136,9 @@ func TestPublish(t *testing.T) {
 		ride.Status != "scheduled" || ride.HasLiveBookings || ride.MyBooking != nil || ride.Origin != pune.point() ||
 		ride.CreatedAt.Location() != time.UTC || ride.DepartAt.Location() != time.UTC {
 		t.Fatalf("ride: %+v", ride)
+	}
+	if !ride.BookingOpen || !ride.BookableUntil.Equal(depart) || ride.BookableUntil.Location() != time.UTC {
+		t.Fatalf("bookable: %v until %v", ride.BookingOpen, ride.BookableUntil)
 	}
 	if !ride.ArriveAt.Equal(depart.Add(time.Duration(ride.DurationS) * time.Second)) {
 		t.Fatalf("arrive_at %v", ride.ArriveAt)

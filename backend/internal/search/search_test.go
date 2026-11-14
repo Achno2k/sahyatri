@@ -89,7 +89,8 @@ func TestSearchRides(t *testing.T) {
 		t.Fatal(err)
 	}
 	eq("seats 2", ids(page), []uuid.UUID{first, nearID, last})
-	if page.NextCursor != nil || page.Items[0].Vehicle.Plate != nil || page.Items[0].Driver.Name != "Ravi" {
+	if page.NextCursor != nil || page.Items[0].Vehicle.Plate != nil || page.Items[0].Driver.Name != "Ravi" ||
+		!page.Items[0].BookingOpen || !page.Items[0].BookableUntil.Equal(day) || page.Items[0].PendingRequests != nil {
 		t.Fatalf("page: %+v", page)
 	}
 

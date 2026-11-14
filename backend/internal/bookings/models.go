@@ -82,6 +82,11 @@ type RideSummary struct {
 	Currency    string     `json:"currency"`
 	BookingMode string     `json:"booking_mode"`
 	Status      string     `json:"status"`
+
+	BookableUntil   time.Time `json:"bookable_until"`
+	BookingOpen     bool      `json:"booking_open"`
+	PendingRequests *int      `json:"pending_requests"` // always null here (driver ride cards only)
+	ConfirmedSeats  *int      `json:"confirmed_seats"`  // always null here
 }
 
 type PaymentInfo struct {

@@ -134,7 +134,7 @@ func (s *service) Get(ctx context.Context, userID, rideID uuid.UUID) (Ride, erro
 	}
 	isDriver := sum.DriverID == userID
 	out := Ride{
-		Summary:         ToSummary(sum, s.photoBase, isDriver || mine != nil && mine.Status == dbq.BookingStatusConfirmed),
+		Summary:         ToSummary(sum, s.photoBase, isDriver || mine != nil && mine.Status == dbq.BookingStatusConfirmed, s.now()),
 		DistanceM:       int(det.DistanceM),
 		DurationS:       int(sum.DurationS),
 		RoutePolyline:   det.RoutePolyline,
@@ -256,7 +256,7 @@ func (s *service) ListMine(ctx context.Context, userID uuid.UUID, tab string) ([
 	}
 	out := make([]Summary, len(rows))
 	for i, r := range rows {
-		out[i] = ToSummary(r, s.photoBase, true)
+		out[i] = ToSummary(r, s.photoBase, true, s.now())
 	}
 	return out, nil
 }

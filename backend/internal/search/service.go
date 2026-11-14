@@ -44,14 +44,14 @@ func (s service) Rides(ctx context.Context, userID uuid.UUID, q Query) (Page, er
 	if err != nil {
 		return Page{}, err
 	}
-	page := Page{Items: []rides.Summary{}}
+	page, now := Page{Items: []rides.Summary{}}, time.Now()
 	if len(rows) > q.Limit {
 		rows = rows[:q.Limit]
 		c := encodeCursor(rows[len(rows)-1].DepartAt, rows[len(rows)-1].ID)
 		page.NextCursor = &c
 	}
 	for _, r := range rows {
-		page.Items = append(page.Items, rides.ToSummary(r, s.photoBase, r.DriverID == userID))
+		page.Items = append(page.Items, rides.ToSummary(r, s.photoBase, r.DriverID == userID, now))
 	}
 	return page, nil
 }
