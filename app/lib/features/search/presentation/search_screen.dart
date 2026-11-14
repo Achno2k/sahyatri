@@ -29,39 +29,56 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   int _seats = 1;
 
   List<Json>? _results; // null until the first search
+  Map<String, Object>? _query; // filters the shown results belong to; "more" pages reuse them
   String? _next;
   String? _error;
   bool _loading = false;
+  int _seq = 0; // bumped on every search and filter edit; older responses are dropped
+
+  /// A filter edit makes the shown results stale: clear them and ignore any response in flight.
+  void _edit(VoidCallback change) => setState(() {
+        change();
+        _seq++;
+        _results = null;
+        _query = null;
+        _next = null;
+        _error = null;
+        _loading = false;
+      });
 
   Future<void> _search({bool more = false}) async {
-    if (_from == null || _to == null) {
-      setState(() => _error = 'Choose where you are leaving from and going to');
-      return;
-    }
-    setState(() {
-      _loading = true;
-      _error = null;
-      if (!more) _results = null;
-    });
-    try {
-      final page = (await ref.read(apiClientProvider).get('/search/rides', query: {
+    if (!more) {
+      if (_from == null || _to == null) {
+        setState(() => _error = 'Choose where you are leaving from and going to');
+        return;
+      }
+      _query = {
         'from_lat': _from!.lat,
         'from_lng': _from!.lng,
         'to_lat': _to!.lat,
         'to_lng': _to!.lng,
         'date': DateFormat('yyyy-MM-dd').format(_date), // the India date: device time on Indian phones
         'seats': _seats,
-        if (more) 'cursor': _next,
-      })) as Json;
-      if (!mounted) return;
+      };
+    }
+    final query = {..._query!, if (more) 'cursor': _next!};
+    final seq = ++_seq;
+    setState(() {
+      _loading = true;
+      _error = null;
+      if (!more) _results = null;
+    });
+    try {
+      final page = (await ref.read(apiClientProvider).get('/search/rides', query: query)) as Json;
+      if (!mounted || seq != _seq) return;
       setState(() {
         _results = [...?(more ? _results : null), ...(page['items'] as List).cast<Json>()];
         _next = page['next_cursor'] as String?;
       });
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = bookingErrorText(e));
+      if (mounted && seq == _seq) setState(() => _error = bookingErrorText(e));
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && seq == _seq) setState(() => _loading = false);
     }
   }
 
@@ -73,7 +90,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       firstDate: today,
       lastDate: today.add(const Duration(days: 90)),
     );
-    if (d != null) setState(() => _date = d);
+    if (d != null) _edit(() => _date = d);
   }
 
   @override
@@ -85,9 +102,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          PlaceField(label: 'Leaving from', value: _from, onChanged: (p) => setState(() => _from = p)),
+          PlaceField(label: 'Leaving from', value: _from, onChanged: (p) => _edit(() => _from = p)),
           const SizedBox(height: 12),
-          PlaceField(label: 'Going to', value: _to, onChanged: (p) => setState(() => _to = p)),
+          PlaceField(label: 'Going to', value: _to, onChanged: (p) => _edit(() => _to = p)),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -102,7 +119,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ),
               ),
               const SizedBox(width: 12),
-              SeatStepper(value: _seats, max: 6, onChanged: (v) => setState(() => _seats = v)),
+              SeatStepper(value: _seats, max: 6, onChanged: (v) => _edit(() => _seats = v)),
             ],
           ),
           const SizedBox(height: 16),
@@ -124,7 +141,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               padding: const EdgeInsets.only(bottom: 12),
               child: RideCard(
                 ride: ride,
-                onTap: () => context.push('${Routes.search}/ride/${ride['id']}?seats=$_seats'),
+                onTap: () => context.push('${Routes.search}/ride/${ride['id']}?seats=${_query!['seats']}'),
               ),
             ),
           if (_loading) const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator())),
