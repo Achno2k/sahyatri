@@ -125,6 +125,13 @@ type Booking struct {
 	Payment           *PaymentInfo `json:"payment"`
 	Refund            *RefundInfo  `json:"refund"`
 	CanRate           bool         `json:"can_rate"`
+	MyRating          *MyRating    `json:"my_rating"`
+}
+
+// MyRating is the caller's own rating on a booking, visible to them before reveal.
+type MyRating struct {
+	Stars   int32   `json:"stars"`
+	Comment *string `json:"comment"`
 }
 
 type List struct {

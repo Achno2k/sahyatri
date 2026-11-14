@@ -121,7 +121,7 @@ SELECT
   p.name AS passenger_name, p.photo_key AS passenger_photo_key, p.rating_avg AS passenger_rating_avg, p.rating_count AS passenger_rating_count,
   po.id AS order_id, po.gateway_order_id, po.amount_paise AS order_amount_paise, po.currency AS order_currency, po.status AS order_status,
   coalesce(rf.amount_paise, 0)::int AS refund_amount_paise, coalesce(rf.status::text, '')::text AS refund_status, coalesce(rf.reason::text, '')::text AS refund_reason,
-  EXISTS (SELECT 1 FROM ratings rt WHERE rt.booking_id = b.id AND rt.rater_id = sqlc.arg(caller_id)) AS caller_rated
+  (mr.id IS NOT NULL)::bool AS caller_rated, mr.stars AS my_stars, mr.comment AS my_comment
 FROM bookings b
 JOIN rides r ON r.id = b.ride_id
 JOIN users d ON d.id = r.driver_id
@@ -130,6 +130,8 @@ LEFT JOIN payment_orders po ON po.booking_id = b.id
 LEFT JOIN LATERAL (
   SELECT x.amount_paise, x.status, x.reason FROM refunds x WHERE x.booking_id = b.id ORDER BY x.created_at DESC, x.id DESC LIMIT 1
 ) rf ON true
+-- Only the caller's own rating: the other side's stays hidden until reveal.
+LEFT JOIN ratings mr ON mr.booking_id = b.id AND mr.rater_id = sqlc.arg(caller_id)
 WHERE b.id = ANY(sqlc.arg(ids)::uuid[]);
 
 -- name: GetRideDriverForBooking :one

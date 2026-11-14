@@ -543,9 +543,23 @@ func TestCompleteRideAndRate(t *testing.T) {
 	if got.Status != "completed" || got.Ride.Status != "completed" || !got.CanRate || !e.get(d, b.ID).CanRate {
 		t.Fatalf("complete: %s ride %s can_rate %v", got.Status, got.Ride.Status, got.CanRate)
 	}
-	e.exec(`INSERT INTO ratings (id, booking_id, rater_id, ratee_id, stars) VALUES ($1, $2, $3, $4, 5)`, uuid.Must(uuid.NewV7()), b.ID, p, d)
+	if got.MyRating != nil {
+		t.Fatal("my_rating before rating")
+	}
+	e.exec(`INSERT INTO ratings (id, booking_id, rater_id, ratee_id, stars, comment) VALUES ($1, $2, $3, $4, 5, 'Smooth')`, uuid.Must(uuid.NewV7()), b.ID, p, d)
 	if e.get(p, b.ID).CanRate || !e.get(d, b.ID).CanRate {
 		t.Fatal("can_rate must follow the caller's own rating")
+	}
+	// Unrevealed: the rater sees their own rating, the ratee sees nothing.
+	if mr := e.get(p, b.ID).MyRating; mr == nil || mr.Stars != 5 || mr.Comment == nil || *mr.Comment != "Smooth" {
+		t.Fatalf("passenger my_rating %+v", mr)
+	}
+	if mr := e.get(d, b.ID).MyRating; mr != nil {
+		t.Fatalf("driver sees the passenger's unrevealed rating: %+v", mr)
+	}
+	e.exec(`INSERT INTO ratings (id, booking_id, rater_id, ratee_id, stars) VALUES ($1, $2, $3, $4, 3)`, uuid.Must(uuid.NewV7()), b.ID, d, p)
+	if dm, pm := e.get(d, b.ID).MyRating, e.get(p, b.ID).MyRating; dm == nil || dm.Stars != 3 || dm.Comment != nil || pm.Stars != 5 {
+		t.Fatalf("my_rating per side: driver %+v passenger %+v", dm, pm)
 	}
 	e.clock = e.clock.Add(8 * 24 * time.Hour)
 	if e.get(d, b.ID).CanRate {

@@ -652,6 +652,9 @@ func (s *Svc) toBooking(r dbq.GetBookingViewsRow, caller uuid.UUID) Booking {
 		CanRate: r.Status == dbq.BookingStatusCompleted && r.RideCompletedAt != nil &&
 			s.now().Before(r.RideCompletedAt.Add(rateWindow)) && !r.CallerRated,
 	}
+	if r.MyStars != nil {
+		b.MyRating = &MyRating{*r.MyStars, r.MyComment}
+	}
 	if r.CancelledBy.Valid {
 		by := string(r.CancelledBy.BookingActor)
 		b.CancelledBy = &by
