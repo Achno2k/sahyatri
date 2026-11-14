@@ -42,6 +42,8 @@ func main() {
 }
 
 func run() error {
+	// pgx decodes timestamptz in time.Local; the API contract is RFC 3339 UTC everywhere.
+	time.Local = time.UTC
 	cfg, err := config.Load()
 	if err != nil {
 		return err
