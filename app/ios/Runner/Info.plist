@@ -68,6 +68,13 @@
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose a profile photo so co-travellers recognise you.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Sahyatri connects to the development server on your local network.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take a profile photo so co-travellers recognise you.</string>
 	<!-- Google Sign-In callback. Replace with the REVERSED_CLIENT_ID of the iOS OAuth client
