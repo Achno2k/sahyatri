@@ -16,12 +16,15 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Achno2k/sahyatri/backend/internal/auth"
+	"github.com/Achno2k/sahyatri/backend/internal/chat"
+	"github.com/Achno2k/sahyatri/backend/internal/notifications"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/authn"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/config"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/db"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/httpx"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/jobs"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/logger"
+	"github.com/Achno2k/sahyatri/backend/internal/ratings"
 	"github.com/Achno2k/sahyatri/backend/internal/users"
 	"github.com/Achno2k/sahyatri/backend/internal/vehicles"
 )
@@ -117,6 +120,8 @@ func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *
 		}
 		presigner = s3p
 	}
+	hub := chat.NewHub()
+	notifications.Register(worker, notifications.NewService(notifications.NewRepo(pool), notifications.LogSender{Log: log}))
 	authSvc := auth.NewService(auth.NewRepo(pool), tokens, auth.Config{
 		OtpHMACKey: cfg.OTPHMACKey, OtpDevMode: cfg.OTPDevMode, SMS: sms, Photos: photos,
 		Google: auth.GoogleVerifier(cfg.GoogleClientIDs), Apple: auth.AppleVerifier(cfg.AppleClientIDs),
@@ -128,6 +133,8 @@ func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *
 			auth.Mount(v1, authed, authSvc)
 			users.Mount(authed, users.NewService(users.NewRepo(pool), photos, presigner))
 			vehicles.Mount(authed, vehicles.NewService(vehicles.NewRepo(pool)))
+			chat.Mount(v1, authed, chat.NewService(chat.NewRepo(pool), hub, photos), hub, tokens, users.OnboardedFunc(pool))
+			ratings.Mount(authed, worker, ratings.NewService(ratings.NewRepo(pool)))
 		})
 	})
 	return r
