@@ -216,6 +216,10 @@ func TestDecodeRequired(t *testing.T) {
 	far := strings.Replace(ok, `"lat":19.07,"lng":72.87`, `"lat":18.64,"lng":73.85`, 1) // ~13 km
 	must(t, decode(&CreateRequest{}, far))
 
+	// PATCH takes no endpoints: strict decoding refuses them.
+	wantErr(t, decode(&PatchRequest{}, `{"origin":{"name":"Pune","lat":18.52,"lng":73.85}}`), "validation_error", "origin")
+	wantErr(t, decode(&PatchRequest{}, `{"price_paise":1,"destination":{"name":"X","lat":1,"lng":1}}`), "validation_error", "destination")
+
 	wantErr(t, decode(&PatchRequest{}, `{"price_paise":4294967297}`), "validation_error", "price_paise")
 	must(t, decode(&PatchRequest{}, `{"price_paise":2147483647}`))
 }
