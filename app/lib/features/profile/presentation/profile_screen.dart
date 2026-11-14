@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,21 +17,25 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(meProvider);
-    return Scaffold(
-      body: switch (me) {
-        AsyncData(:final value) => _Body(me: value),
-        AsyncError(:final error) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('$error', textAlign: TextAlign.center),
-                const SizedBox(height: 12),
-                OutlinedButton(onPressed: () => ref.invalidate(meProvider), child: const Text('Try again')),
-              ]),
+    // No app bar here, so set dark status bar icons on the paper background (else the ink pages' light style stays).
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
+      child: Scaffold(
+        body: switch (me) {
+          AsyncValue(hasValue: true, :final value?) => _Body(me: value), // keeps showing during pull-to-refresh
+          AsyncError(:final error) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text('$error', textAlign: TextAlign.center),
+                  const SizedBox(height: 12),
+                  OutlinedButton(onPressed: () => ref.invalidate(meProvider), child: const Text('Try again')),
+                ]),
+              ),
             ),
-          ),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
+          _ => const Center(child: CircularProgressIndicator()),
+        },
+      ),
     );
   }
 }
@@ -53,76 +58,80 @@ class _Body extends ConsumerWidget {
           trailing: onTap == null ? null : const Icon(Icons.chevron_right, color: AppColors.muted),
           onTap: onTap,
         );
-    return ListView(
-      padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 24, 16, 24),
-      children: [
-        Row(children: [
-          ProfileAvatar(me: me),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(me.name, style: t.headlineMedium),
-              const SizedBox(height: 3),
-              Text(rating, style: t.bodyMedium?.copyWith(color: AppColors.muted)),
-            ]),
-          ),
-        ]),
-        const SizedBox(height: 20),
-        if (noBio)
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.accentSoft.withValues(alpha: 0.22),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Complete your profile', style: t.titleMedium?.copyWith(color: AppColors.brandDark)),
-              const SizedBox(height: 4),
-              Text('A few lines about you help drivers and co-travellers say yes.', style: t.bodySmall?.copyWith(color: AppColors.ink)),
-              const SizedBox(height: 8),
-              TextButton(
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  minimumSize: const Size(0, 40),
-                  foregroundColor: AppColors.brandDark,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                onPressed: () => context.go('${Routes.profile}/edit'),
-                child: const Text('Add a short bio →'),
-              ),
-            ]),
-          )
-        else
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
+    return RefreshIndicator(
+      onRefresh: () async => ref.invalidate(meProvider),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 24, 16, 24),
+        children: [
+          Row(children: [
+            ProfileAvatar(me: me),
+            const SizedBox(width: 16),
+            Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const SectionLabel('ABOUT ME'),
-                const SizedBox(height: 8),
-                Text(me.bio!, style: t.bodyMedium),
+                Text(me.name, style: t.headlineMedium),
+                const SizedBox(height: 3),
+                Text(rating, style: t.bodyMedium?.copyWith(color: AppColors.muted)),
               ]),
             ),
-          ),
-        const SizedBox(height: 20),
-        const Padding(padding: EdgeInsets.only(left: 4), child: SectionLabel('ACCOUNT')),
-        const SizedBox(height: 10),
-        Card(
-          child: Column(children: [
-            row(Icons.phone_outlined, 'Phone', subtitle: me.phone == null ? 'Not added' : phoneText(me.phone!)),
-            const Divider(height: 1),
-            row(Icons.edit_outlined, 'Edit profile', onTap: () => context.go('${Routes.profile}/edit')),
-            const Divider(height: 1),
-            row(Icons.directions_car_outlined, 'Vehicles', onTap: () => context.go('${Routes.profile}/vehicles')),
           ]),
-        ),
-        const SizedBox(height: 24),
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
-          onPressed: () => _logOut(context, ref),
-          icon: const Icon(Icons.logout, size: 18),
-          label: const Text('Log out'),
-        ),
-      ],
+          const SizedBox(height: 20),
+          if (noBio)
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.accentSoft.withValues(alpha: 0.22),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Complete your profile', style: t.titleMedium?.copyWith(color: AppColors.brandDark)),
+                const SizedBox(height: 4),
+                Text('A few lines about you help drivers and co-travellers say yes.', style: t.bodySmall?.copyWith(color: AppColors.ink)),
+                const SizedBox(height: 8),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, 40),
+                    foregroundColor: AppColors.brandDark,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () => context.go('${Routes.profile}/edit'),
+                  child: const Text('Add a short bio →'),
+                ),
+              ]),
+            )
+          else
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const SectionLabel('ABOUT ME'),
+                  const SizedBox(height: 8),
+                  Text(me.bio!, style: t.bodyMedium),
+                ]),
+              ),
+            ),
+          const SizedBox(height: 20),
+          const Padding(padding: EdgeInsets.only(left: 4), child: SectionLabel('ACCOUNT')),
+          const SizedBox(height: 10),
+          Card(
+            child: Column(children: [
+              row(Icons.phone_outlined, 'Phone', subtitle: me.phone == null ? 'Not added' : phoneText(me.phone!)),
+              const Divider(height: 1),
+              row(Icons.edit_outlined, 'Edit profile', onTap: () => context.go('${Routes.profile}/edit')),
+              const Divider(height: 1),
+              row(Icons.directions_car_outlined, 'Vehicles', onTap: () => context.go('${Routes.profile}/vehicles')),
+            ]),
+          ),
+          const SizedBox(height: 24),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
+            onPressed: () => _logOut(context, ref),
+            icon: const Icon(Icons.logout, size: 18),
+            label: const Text('Log out'),
+          ),
+        ],
+      ),
     );
   }
 
