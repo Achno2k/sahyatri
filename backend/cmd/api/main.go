@@ -15,12 +15,15 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Achno2k/sahyatri/backend/internal/auth"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/authn"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/config"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/db"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/httpx"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/jobs"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/logger"
+	"github.com/Achno2k/sahyatri/backend/internal/users"
+	"github.com/Achno2k/sahyatri/backend/internal/vehicles"
 )
 
 func main() {
@@ -101,9 +104,24 @@ func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *
 		return httpx.OK(map[string]string{"status": "ok"}), nil
 	}))
 
+	photos := users.Photos{BaseURL: cfg.PhotoBaseURL}
+	var sms auth.SMSSender = auth.NoSMS{}
+	if cfg.OTPDevMode {
+		sms = auth.LogSMS{Log: log}
+	}
+	// shortcut: S3 presigner not wired yet; the dev presigner is used even when S3_BUCKET is set.
+	var presigner users.Presigner = users.DevPresigner{Log: log}
+	authSvc := auth.NewService(auth.NewRepo(pool), tokens, auth.Config{
+		OtpHMACKey: cfg.OTPHMACKey, OtpDevMode: cfg.OTPDevMode, SMS: sms, Photos: photos,
+		Google: auth.GoogleVerifier(cfg.GoogleClientIDs), Apple: auth.AppleVerifier(cfg.AppleClientIDs),
+	})
+
 	r.Route("/v1", func(v1 chi.Router) {
 		v1.Group(func(authed chi.Router) {
 			authed.Use(tokens.Middleware)
+			auth.Mount(v1, authed, authSvc)
+			users.Mount(authed, users.NewService(users.NewRepo(pool), photos, presigner))
+			vehicles.Mount(authed, vehicles.NewService(vehicles.NewRepo(pool)))
 		})
 	})
 	return r
