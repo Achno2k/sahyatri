@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/format.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/ink_header.dart';
 import '../application/inbox_providers.dart';
 import '../application/thread_controller.dart';
 import '../data/chat_repository.dart';
@@ -66,9 +67,7 @@ class _Loader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => switch (value) {
         AsyncData(:final value) => _ThreadView(conversation: value),
-        AsyncError(:final error) => Scaffold(
-            appBar: AppBar(title: const Text('Chat')),
-            body: Center(
+        AsyncError(:final error) => _plain(Center(
               child: Padding(
                 padding: const EdgeInsets.all(28),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -79,10 +78,13 @@ class _Loader extends StatelessWidget {
                   ],
                 ]),
               ),
-            ),
-          ),
-        _ => Scaffold(appBar: AppBar(title: const Text('Chat')), body: const Center(child: CircularProgressIndicator())),
+            )),
+        _ => _plain(const Center(child: CircularProgressIndicator())),
       };
+
+  static Widget _plain(Widget body) => Scaffold(
+        body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const InkHeader(title: 'Chat'), Expanded(child: body)]),
+      );
 }
 
 class _ThreadView extends ConsumerStatefulWidget {
@@ -122,19 +124,16 @@ class _ThreadViewState extends ConsumerState<_ThreadView> {
     final c = widget.conversation;
     final meId = ref.watch(meIdProvider);
     final thread = ref.watch(threadProvider(c.id));
-    final t = Theme.of(context).textTheme;
     final me = meId.valueOrNull;
     final state = thread.valueOrNull;
     final error = thread.error ?? meId.error;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(me == null ? 'Chat' : c.other(me).name),
-          Text('${c.ride.originName} → ${c.ride.destName} · ${rideDateTime(c.ride.departAt)}', style: t.bodySmall),
-        ]),
-      ),
-      body: Column(children: [
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        InkHeader(
+          title: me == null ? 'Chat' : c.other(me).name,
+          subtitle: '${c.ride.originName} → ${c.ride.destName} · ${rideDateTime(c.ride.departAt)}',
+        ),
         Expanded(
           child: state != null && me != null
               ? _messageList(state, me)
@@ -190,24 +189,41 @@ class _ThreadViewState extends ConsumerState<_ThreadView> {
     );
   }
 
-  Widget _composer() => SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 6, 8),
-          child: Row(children: [
-            Expanded(
-              child: TextField(
-                controller: _text,
-                minLines: 1,
-                maxLines: 4,
-                textCapitalization: TextCapitalization.sentences,
-                inputFormatters: [LengthLimitingTextInputFormatter(2000)],
-                decoration: const InputDecoration(hintText: 'Message', isDense: true),
-                onSubmitted: (_) => _send(),
+  Widget _composer() => Container(
+        decoration: const BoxDecoration(color: AppColors.card, border: Border(top: BorderSide(color: AppColors.line))),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+            child: Row(children: [
+              Expanded(
+                child: TextField(
+                  controller: _text,
+                  minLines: 1,
+                  maxLines: 4,
+                  textCapitalization: TextCapitalization.sentences,
+                  inputFormatters: [LengthLimitingTextInputFormatter(2000)],
+                  decoration: InputDecoration(
+                    hintText: 'Message',
+                    isDense: true,
+                    fillColor: AppColors.paper,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: const BorderSide(color: AppColors.line)),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: const BorderSide(color: AppColors.line)),
+                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: const BorderSide(color: AppColors.ink)),
+                  ),
+                  onSubmitted: (_) => _send(),
+                ),
               ),
-            ),
-            IconButton(tooltip: 'Send', icon: const Icon(Icons.send, color: AppColors.brand), onPressed: _send),
-          ]),
+              const SizedBox(width: 8),
+              IconButton.filled(
+                tooltip: 'Send',
+                style: IconButton.styleFrom(backgroundColor: AppColors.brand, foregroundColor: Colors.white, fixedSize: const Size(46, 46)),
+                icon: const Icon(Icons.send_rounded, size: 20),
+                onPressed: _send,
+              ),
+            ]),
+          ),
         ),
       );
 }
@@ -234,7 +250,12 @@ class _Bubble extends StatelessWidget {
           decoration: BoxDecoration(
             color: mine ? AppColors.ink : AppColors.card,
             border: mine ? null : Border.all(color: AppColors.line),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(16),
+              topRight: const Radius.circular(16),
+              bottomLeft: Radius.circular(mine ? 16 : 4),
+              bottomRight: Radius.circular(mine ? 4 : 16),
+            ),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Text(body, style: t.bodyMedium?.copyWith(color: mine ? Colors.white : AppColors.ink)),
