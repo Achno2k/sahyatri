@@ -55,43 +55,21 @@ func (q *Queries) GetOrderByGatewayID(ctx context.Context, gatewayOrderID *strin
 	return i, err
 }
 
-const listRefundsToSubmit = `-- name: ListRefundsToSubmit :many
-SELECT id FROM refunds
-WHERE (status IN ('requested', 'failed') AND next_retry_at <= now())
-   OR (status = 'submitted' AND updated_at < now() - interval '15 minutes')
-ORDER BY created_at LIMIT 100
-`
-
-func (q *Queries) ListRefundsToSubmit(ctx context.Context) ([]uuid.UUID, error) {
-	rows, err := q.db.Query(ctx, listRefundsToSubmit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		items = append(items, id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listStaleCreatedOrders = `-- name: ListStaleCreatedOrders :many
+const listOrdersToReconcile = `-- name: ListOrdersToReconcile :many
 SELECT po.id, po.booking_id, po.payer_id, po.amount_paise, po.currency, po.gateway_order_id, po.status, po.created_at, po.updated_at FROM payment_orders po JOIN bookings b ON b.id = po.booking_id
-WHERE po.status = 'created' AND po.gateway_order_id IS NOT NULL AND b.hold_expires_at < now() - interval '5 minutes'
-  AND po.updated_at > now() - interval '2 days'
-ORDER BY po.created_at LIMIT 100
+WHERE po.gateway_order_id IS NOT NULL
+  AND (po.status = 'created' OR b.status IN ('expired', 'declined', 'cancelled'))
+  AND b.hold_expires_at < now() - interval '5 minutes'
+  AND po.created_at > now() - interval '2 days'
+  AND po.id > $1
+ORDER BY po.id LIMIT 100
 `
 
-// Orders still unpaid 5 min past the hold (checked for 2 days): a capture may have been missed.
-func (q *Queries) ListStaleCreatedOrders(ctx context.Context) ([]PaymentOrder, error) {
-	rows, err := q.db.Query(ctx, listStaleCreatedOrders)
+// Orders whose captures we may have missed, 5 min past the hold and for 2 days after creation:
+// still unpaid, or on a terminal booking (a further capture there must be refunded).
+// Keyset batches by id so old abandoned orders cannot starve newer ones.
+func (q *Queries) ListOrdersToReconcile(ctx context.Context, after uuid.UUID) ([]PaymentOrder, error) {
+	rows, err := q.db.Query(ctx, listOrdersToReconcile, after)
 	if err != nil {
 		return nil, err
 	}
@@ -113,6 +91,33 @@ func (q *Queries) ListStaleCreatedOrders(ctx context.Context) ([]PaymentOrder, e
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRefundsToSubmit = `-- name: ListRefundsToSubmit :many
+SELECT id FROM refunds
+WHERE (status IN ('requested', 'failed') AND next_retry_at <= now())
+   OR (status = 'submitted' AND updated_at < now() - interval '15 minutes')
+ORDER BY created_at LIMIT 100
+`
+
+func (q *Queries) ListRefundsToSubmit(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listRefundsToSubmit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

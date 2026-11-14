@@ -727,3 +727,75 @@ func TestHTTPRoutes(t *testing.T) {
 		t.Fatalf("ride cancel: %d", code)
 	}
 }
+
+func TestCancelAfterDeparture(t *testing.T) {
+	e := newEnv(t)
+	d, p := e.user("Driver"), e.user("Pass")
+	r := e.ride(d, "instant", 3, time.Hour)
+	b := e.pay1(p, e.mustRequest(p, r, 1))
+	e.clock = e.clock.Add(time.Hour)
+	_, err := e.svc.Cancel(e.ctx, p, b.ID, nil)
+	wantCode(t, err, "deadline_passed")
+	wantCode(t, e.svc.CancelRide(e.ctx, d, r, nil), "deadline_passed")
+	e.invariant(r)
+}
+
+// gatewayWithPayments is the dev gateway plus captures that only reconciliation can discover.
+type gatewayWithPayments struct {
+	payments.Dev
+	byOrder map[string][]payments.Payment
+	fetched map[string]int
+}
+
+func (g gatewayWithPayments) FetchOrderPayments(_ context.Context, orderID string) ([]payments.Payment, error) {
+	g.fetched[orderID]++
+	return g.byOrder[orderID], nil
+}
+
+func TestReconcile(t *testing.T) {
+	e := newEnv(t)
+	gw := gatewayWithPayments{Dev: payments.Dev{OrderAmount: payments.DevOrderAmount(e.pool)}, byOrder: map[string][]payments.Payment{}, fetched: map[string]int{}}
+	pay := payments.NewService(payments.NewRepo(e.pool), gw, e.svc, "", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	d := e.user("Driver")
+
+	// A paid booking, cancelled (terminal), then a second capture the webhook never delivered.
+	p := e.user("P")
+	paid := e.pay1(p, e.mustRequest(p, e.ride(d, "instant", 3, 48*time.Hour), 1))
+	if _, err := e.svc.Cancel(e.ctx, p, paid.ID, nil); err != nil {
+		t.Fatal(err)
+	}
+	paidOrder := *paid.Payment.GatewayOrderID
+	gw.byOrder[paidOrder] = []payments.Payment{
+		{ID: "dev_pay_" + paid.Payment.OrderID.String(), OrderID: paidOrder, AmountPaise: 900, Currency: "INR", Status: "captured"},
+		{ID: "pay_extra", OrderID: paidOrder, AmountPaise: 900, Currency: "INR", Status: "captured"},
+	}
+
+	// 150 abandoned unpaid orders with low IDs, then a newer order whose capture was missed.
+	e.exec(`INSERT INTO bookings (id, ride_id, passenger_id, seats, seat_price_paise, fee_total_paise, status, hold_expires_at, idempotency_key, request_hash)
+		SELECT ('00000000-0000-7000-8000-' || lpad(n::text, 12, '0'))::uuid, $1, $2, 1, 0, 900, 'expired', now() - interval '1 hour', 'old-' || n, 'h'
+		FROM generate_series(1, 150) n`, paid.Ride.ID, p)
+	e.exec(`INSERT INTO payment_orders (id, booking_id, payer_id, amount_paise, gateway_order_id, status)
+		SELECT id, id, $1, 900, 'old_' || id, 'created' FROM bookings WHERE idempotency_key LIKE 'old-%'`, p)
+	q := e.user("Q")
+	missed := e.mustRequest(q, e.ride(d, "instant", 3, 48*time.Hour), 1)
+	missedOrder := *missed.Payment.GatewayOrderID
+	gw.byOrder[missedOrder] = []payments.Payment{{ID: "pay_missed", OrderID: missedOrder, AmountPaise: 900, Currency: "INR", Status: "captured"}}
+	e.exec(`UPDATE bookings SET hold_expires_at = now() - interval '10 minutes' WHERE id IN ($1, $2)`, paid.ID, missed.ID)
+	e.clock = e.clock.Add(11 * time.Minute)
+
+	for range 2 { // a second run changes nothing
+		if err := pay.Reconcile(e.ctx, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rf := e.refunds(paid.ID)
+	if len(rf) != 2 || rf[0].reason != "passenger_cancelled" || rf[1].reason != "late_capture" {
+		t.Fatalf("paid terminal order refunds %+v", rf)
+	}
+	if got := e.get(q, missed.ID); got.Status != "expired" || got.Refund == nil || got.Refund.Reason != "late_capture" {
+		t.Fatalf("missed capture: %s %+v", got.Status, got.Refund)
+	}
+	if gw.fetched[missedOrder] != 2 || gw.fetched["old_00000000-0000-7000-8000-000000000150"] != 2 {
+		t.Fatal("reconcile did not reach every order")
+	}
+}

@@ -106,7 +106,7 @@ func (r *Razorpay) FetchRefund(ctx context.Context, paymentID, receipt string) (
 		return Refund{}, err
 	}
 	for _, rf := range res.Items {
-		if rf.Receipt == receipt {
+		if rf.Receipt == receipt && rf.Status != "failed" { // a failed refund is retried as a new one
 			return Refund{ID: rf.ID, Status: rf.Status}, nil
 		}
 	}

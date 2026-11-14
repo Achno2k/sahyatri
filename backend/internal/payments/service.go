@@ -164,8 +164,8 @@ func (s *Svc) submitRefund(ctx context.Context, id uuid.UUID) error {
 }
 
 // Reconcile is the reconcile_payments job (every 15 min): resubmits due or stuck refunds and
-// looks up payments on orders still `created` past their hold (captures we never heard about,
-// including captures on terminal bookings, which Capture refunds).
+// looks up gateway payments on unpaid orders and on orders of terminal bookings (captures we
+// never heard about; Capture applies or refunds each one, and skips ones already recorded).
 func (s *Svc) Reconcile(ctx context.Context, _ json.RawMessage) error {
 	q := s.repo.Q()
 	var errs []error
@@ -174,15 +174,24 @@ func (s *Svc) Reconcile(ctx context.Context, _ json.RawMessage) error {
 	for _, id := range ids {
 		errs = append(errs, s.submitRefund(ctx, id))
 	}
-	orders, err := q.ListStaleCreatedOrders(ctx)
-	errs = append(errs, err)
-	for _, o := range orders {
-		ps, err := s.gw.FetchOrderPayments(ctx, *o.GatewayOrderID)
-		errs = append(errs, err)
-		for _, p := range ps {
-			if p.Status == "captured" {
-				errs = append(errs, s.captureForOrder(ctx, p))
+	for after := uuid.Nil; ; {
+		orders, err := q.ListOrdersToReconcile(ctx, after)
+		if err != nil {
+			errs = append(errs, err)
+			break
+		}
+		for _, o := range orders {
+			ps, err := s.gw.FetchOrderPayments(ctx, *o.GatewayOrderID)
+			errs = append(errs, err)
+			for _, p := range ps {
+				if p.Status == "captured" {
+					errs = append(errs, s.captureForOrder(ctx, p))
+				}
 			}
+			after = o.ID
+		}
+		if len(orders) < 100 {
+			break
 		}
 	}
 	if err := errors.Join(errs...); err != nil {
