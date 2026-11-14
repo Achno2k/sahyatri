@@ -22,6 +22,8 @@ import (
 	"github.com/Achno2k/sahyatri/backend/internal/platform/httpx"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/jobs"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/logger"
+	"github.com/Achno2k/sahyatri/backend/internal/rides"
+	"github.com/Achno2k/sahyatri/backend/internal/search"
 )
 
 func main() {
@@ -91,6 +93,8 @@ func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *
 		log.Warn("PLACES_DEV_MODE=false but only the dev places provider exists; using it")
 	}
 	placesSvc := places.NewDev(places.NewDevRepo())
+	ridesSvc := rides.NewService(rides.NewRepo(pool), placesSvc, cfg.PhotoBaseURL)
+	searchSvc := search.NewService(search.NewRepo(pool), cfg.PhotoBaseURL)
 
 	r := chi.NewRouter()
 	// No RealIP: X-Forwarded-For is client-controlled and would let callers dodge the per-IP OTP limit.
@@ -110,6 +114,8 @@ func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *
 		v1.Group(func(authed chi.Router) {
 			authed.Use(tokens.Middleware)
 			places.Mount(authed, placesSvc)
+			rides.Mount(authed, ridesSvc, rides.Onboarded(pool))
+			search.Mount(authed, searchSvc)
 		})
 	})
 	return r
