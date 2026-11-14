@@ -28,7 +28,7 @@ class InkHeader extends StatelessWidget {
               IconButton(
                 tooltip: 'Back',
                 onPressed: () => Navigator.of(context).maybePop(),
-                icon: const Icon(Icons.arrow_back, color: AppColors.paper),
+                icon: const Icon(Icons.chevron_left, size: 30, color: AppColors.paper),
               ),
             if (canPop) const SizedBox(width: 4),
             Expanded(

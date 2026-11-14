@@ -116,6 +116,8 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
     final driver = ride['driver'] as Json;
     final name = driver['name'] as String? ?? '';
     final depart = at(ride['depart_at']);
+    final arrive = at(ride['arrive_at']);
+    final shift = dayShift(depart, arrive);
     final km = ((ride['distance_m'] as int) / 1000).round();
     final instant = ride['booking_mode'] == 'instant';
     final origin = (ride['origin'] as Json)['name'] as String;
@@ -126,7 +128,7 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
       children: [
         InkHeader(
           title: '$origin → $destination',
-          subtitle: '${rideDate(depart)} · ${rideTime(depart)} → ${rideTime(at(ride['arrive_at']))} · $km km',
+          subtitle: '${rideDate(depart)} · ${rideTime(depart)} → ${rideTime(arrive)}${shift == null ? '' : ' $shift'} · $km km',
         ),
         Expanded(
           child: ListView(
@@ -142,11 +144,7 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          CircleAvatar(
-                            radius: 24,
-                            backgroundColor: AppColors.lineSoft,
-                            child: Text(initials(name), style: t.titleMedium),
-                          ),
+                          DriverAvatar(name: name),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -187,12 +185,7 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(child: Text('ROUTE', style: label)),
-                          Text('${ride['seats_left']} of ${ride['seats_total']} seats left', style: t.bodySmall),
-                        ],
-                      ),
+                      Text('ROUTE', style: label),
                       const SizedBox(height: 14),
                       RouteTimeline(ride: ride),
                       if (note != null && note.isNotEmpty) ...[
@@ -235,6 +228,38 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
                   ],
                 ),
               ),
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('SEATS', style: label),
+                            const SizedBox(height: 4),
+                            Text('${ride['seats_left']} of ${ride['seats_total']} left · ${rupees(price)} each', style: t.bodySmall),
+                          ],
+                        ),
+                      ),
+                      if (_bookable && _max > 1)
+                        SeatStepper(
+                          value: _seats,
+                          max: _max,
+                          bare: true,
+                          onChanged: (v) => setState(() {
+                            _seats = v;
+                            _key = const Uuid().v4();
+                          }),
+                        )
+                      else if (_bookable)
+                        Padding(padding: const EdgeInsets.only(right: 4), child: Text('1 seat', style: t.titleMedium)),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -250,56 +275,54 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
     );
   }
 
+  bool get _mineLive => _liveBooking.contains((ride['my_booking'] as Json?)?['status']);
+
+  bool get _bookable =>
+      ride['is_driver'] != true && !_mineLive && (ride['seats_left'] as int) >= 1 && ride['status'] == 'scheduled';
+
   Widget _action(TextTheme t, int price, int fee) {
-    if (ride['is_driver'] == true) {
-      return Text("This is your ride. Passengers' requests show under Your rides.", style: t.bodyMedium);
-    }
-    final mine = ride['my_booking'] as Json?;
-    if (mine != null && _liveBooking.contains(mine['status'])) {
+    Widget note(String text) => Row(
+          children: [
+            const Icon(Icons.info_outline, size: 18, color: AppColors.muted),
+            const SizedBox(width: 10),
+            Expanded(child: Text(text, style: t.bodyMedium?.copyWith(color: AppColors.muted))),
+          ],
+        );
+    if (ride['is_driver'] == true) return note("This is your ride. Passengers' requests show under Your rides.");
+    if (_mineLive) {
+      final mine = ride['my_booking'] as Json;
       final id = mine['id'] as String;
       return mine['status'] == 'awaiting_payment'
           ? FilledButton(onPressed: () => _openPay(id), child: const Text('Continue to payment'))
           : FilledButton(onPressed: () => context.push(Routes.booking(id)), child: const Text('View booking'));
     }
-    if ((ride['seats_left'] as int) < 1 || ride['status'] != 'scheduled') {
-      return Text('This ride is not taking bookings.', style: t.bodyMedium);
-    }
+    if (!_bookable) return note('This ride is not taking bookings.');
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Pay now ${rupees(fee * _seats)}', style: t.headlineSmall),
-                  Text('${rupees(price * _seats)} to the driver after the ride', style: t.bodySmall),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            SeatStepper(
-              value: _seats,
-              max: _max,
-              bare: true,
-              onChanged: (v) => setState(() {
-                _seats = v;
-                _key = const Uuid().v4();
-              }),
-            ),
-          ],
-        ),
         if (_error != null)
           Padding(
-            padding: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.only(bottom: 10),
             child: Text(_error!, style: t.bodyMedium?.copyWith(color: AppColors.danger)),
           ),
-        const SizedBox(height: 12),
-        FilledButton(
-          onPressed: _busy ? null : _request,
-          child: Text(ride['booking_mode'] == 'instant' ? 'Book ${_seatsText()}' : 'Request ${_seatsText()}'),
+        Row(
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(rupees(price * _seats), style: t.headlineSmall),
+                Text('+ ${rupees(fee * _seats)} fee now', style: t.bodySmall),
+              ],
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: FilledButton(
+                onPressed: _busy ? null : _request,
+                child: Text(ride['booking_mode'] == 'instant' ? 'Book ${_seatsText()}' : 'Request ${_seatsText()}'),
+              ),
+            ),
+          ],
         ),
       ],
     );

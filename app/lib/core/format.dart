@@ -18,3 +18,10 @@ String initials(String name) {
   if (parts.isEmpty) return '?';
   return (parts.first.characters.first + (parts.length > 1 ? parts.last.characters.first : '')).toUpperCase();
 }
+
+/// "+1" when [arrive] is on a later local day than [depart], else null.
+String? dayShift(DateTime depart, DateTime arrive) {
+  final d = depart.toLocal(), a = arrive.toLocal();
+  final n = DateTime.utc(a.year, a.month, a.day).difference(DateTime.utc(d.year, d.month, d.day)).inDays;
+  return n > 0 ? '+$n' : null;
+}

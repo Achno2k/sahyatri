@@ -60,14 +60,7 @@ class RideCard extends StatelessWidget {
               const Divider(height: 28),
               Row(
                 children: [
-                  CircleAvatar(
-                    radius: 15,
-                    backgroundColor: AppColors.ink,
-                    child: Text(
-                      initials(name),
-                      style: t.labelSmall?.copyWith(color: AppColors.paper),
-                    ),
-                  ),
+                  DriverAvatar(name: name, radius: 15),
                   const SizedBox(width: 10),
                   Expanded(child: Text('$name · ${driverRating(driver)}', style: t.titleSmall)),
                 ],
@@ -94,6 +87,24 @@ class RideCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Driver initials on a soft circle, as on the Detail prototype. Shared by the list card and ride detail.
+class DriverAvatar extends StatelessWidget {
+  const DriverAvatar({super.key, required this.name, this.radius = 24});
+
+  final String name;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: AppColors.lineSoft,
+      child: Text(initials(name), style: radius < 20 ? t.labelSmall?.copyWith(color: AppColors.ink) : t.titleMedium),
     );
   }
 }
@@ -160,7 +171,6 @@ class RouteTimeline extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final depart = at(ride['depart_at']).toLocal();
     final arrive = at(ride['arrive_at']).toLocal();
-    final nextDay = DateUtils.dateOnly(arrive).difference(DateUtils.dateOnly(depart)).inDays;
     Widget row(String time, Widget marker, String place, {String? extra}) => Row(
           children: [
             SizedBox(
@@ -198,7 +208,7 @@ class RouteTimeline extends StatelessWidget {
           rideTime(arrive),
           Container(width: 11, height: 11, decoration: BoxDecoration(color: AppColors.brand, borderRadius: BorderRadius.circular(2))),
           (ride['destination'] as Json)['name'] as String,
-          extra: nextDay > 0 ? '+$nextDay' : null,
+          extra: dayShift(depart, arrive),
         ),
       ],
     );

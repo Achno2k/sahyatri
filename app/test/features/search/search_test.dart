@@ -158,7 +158,7 @@ void main() {
     final api = bookingApi();
     await openRide(tester, api);
 
-    expect(find.text('Pay now ₹19'), findsOneWidget);
+    expect(find.text('+ ₹19 fee now'), findsOneWidget);
     await tester.tap(find.text('Book 1 seat'));
     await tester.pumpAndSettle();
 
@@ -310,6 +310,6 @@ void main() {
 
     expect(api.count('GET /rides/r1'), 2);
     expect(find.text('Book 1 seat'), findsOneWidget);
-    expect(tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.add)).onPressed, isNull);
+    expect(find.widgetWithIcon(IconButton, Icons.add), findsNothing, reason: 'one seat left: no stepper');
   });
 }
