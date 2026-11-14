@@ -25,24 +25,37 @@ type Config struct {
 	S3Endpoint   string // optional, e.g. a local MinIO
 	PhotoBaseURL string // public base URL photos are served from; photo_url = base + "/" + key
 
+	GoogleMapsAPIKey string // server-side key for places autocomplete and routes (never sent to the app)
+
+	RazorpayKeyID         string
+	RazorpayKeySecret     string
+	RazorpayWebhookSecret string
+
+	FCMCredentialsFile string // service account JSON; empty: dev push sender (logs only)
+
 	WorkerEnabled bool // run the jobs worker loop in this process
 }
 
 func Load() (Config, error) {
 	c := Config{
-		HTTPAddr:        env("HTTP_ADDR", ":8081"),
-		DatabaseURL:     os.Getenv("DATABASE_URL"),
-		LogLevel:        env("LOG_LEVEL", "info"),
-		JWTSecret:       os.Getenv("JWT_SECRET"),
-		OTPHMACKey:      os.Getenv("OTP_HMAC_KEY"),
-		OTPDevMode:      os.Getenv("OTP_DEV_MODE") == "true",
-		GoogleClientIDs: list(os.Getenv("GOOGLE_CLIENT_IDS")),
-		AppleClientIDs:  list(os.Getenv("APPLE_CLIENT_IDS")),
-		S3Bucket:        os.Getenv("S3_BUCKET"),
-		S3Region:        env("S3_REGION", "ap-south-1"),
-		S3Endpoint:      os.Getenv("S3_ENDPOINT"),
-		PhotoBaseURL:    strings.TrimRight(os.Getenv("PHOTO_BASE_URL"), "/"),
-		WorkerEnabled:   env("WORKER_ENABLED", "true") == "true",
+		HTTPAddr:              env("HTTP_ADDR", ":8081"),
+		DatabaseURL:           os.Getenv("DATABASE_URL"),
+		LogLevel:              env("LOG_LEVEL", "info"),
+		JWTSecret:             os.Getenv("JWT_SECRET"),
+		OTPHMACKey:            os.Getenv("OTP_HMAC_KEY"),
+		OTPDevMode:            os.Getenv("OTP_DEV_MODE") == "true",
+		GoogleClientIDs:       list(os.Getenv("GOOGLE_CLIENT_IDS")),
+		AppleClientIDs:        list(os.Getenv("APPLE_CLIENT_IDS")),
+		S3Bucket:              os.Getenv("S3_BUCKET"),
+		S3Region:              env("S3_REGION", "ap-south-1"),
+		S3Endpoint:            os.Getenv("S3_ENDPOINT"),
+		PhotoBaseURL:          strings.TrimRight(os.Getenv("PHOTO_BASE_URL"), "/"),
+		GoogleMapsAPIKey:      os.Getenv("GOOGLE_MAPS_API_KEY"),
+		RazorpayKeyID:         os.Getenv("RAZORPAY_KEY_ID"),
+		RazorpayKeySecret:     os.Getenv("RAZORPAY_KEY_SECRET"),
+		RazorpayWebhookSecret: os.Getenv("RAZORPAY_WEBHOOK_SECRET"),
+		FCMCredentialsFile:    os.Getenv("FCM_CREDENTIALS_FILE"),
+		WorkerEnabled:         env("WORKER_ENABLED", "true") == "true",
 	}
 	var errs []error
 	if c.DatabaseURL == "" {

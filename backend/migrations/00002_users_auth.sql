@@ -23,6 +23,19 @@ CREATE TABLE users (
 );
 CREATE TRIGGER users_updated_at BEFORE UPDATE ON users FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+-- onboarded_at is set once, by the server, when name, gender and a verified phone all exist.
+-- +goose StatementBegin
+CREATE FUNCTION set_onboarded_at() RETURNS trigger AS $$
+BEGIN
+  IF NEW.onboarded_at IS NULL AND NEW.name <> '' AND NEW.gender IS NOT NULL AND NEW.phone_verified_at IS NOT NULL THEN
+    NEW.onboarded_at = now();
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+-- +goose StatementEnd
+CREATE TRIGGER users_onboarded BEFORE INSERT OR UPDATE ON users FOR EACH ROW EXECUTE FUNCTION set_onboarded_at();
+
 CREATE TABLE auth_identities (
   id           uuid PRIMARY KEY,
   user_id      uuid NOT NULL REFERENCES users(id),
@@ -84,6 +97,7 @@ DROP TABLE sessions;
 DROP TABLE otp_challenges;
 DROP TABLE auth_identities;
 DROP TABLE users;
+DROP FUNCTION set_onboarded_at();
 DROP TYPE session_platform;
 DROP TYPE otp_purpose;
 DROP TYPE auth_provider;
