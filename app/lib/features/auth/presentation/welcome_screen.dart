@@ -8,6 +8,7 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/routes.dart';
 import '../../../core/theme.dart';
 import '../application/auth_service.dart';
+import '../data/social_auth.dart';
 import 'brand_mark.dart';
 
 /// Signed-out landing: phone, Google and (iOS only) Apple sign-in.
@@ -56,7 +57,10 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                   children: [
                     const BrandMark(),
                     const SizedBox(height: 36),
-                    Text('Share the drive. Split the cost.', style: text.headlineLarge?.copyWith(color: AppColors.paper)),
+                    Text(
+                      'Share the drive. Split the cost.',
+                      style: text.headlineLarge?.copyWith(color: AppColors.paper),
+                    ),
                     const SizedBox(height: 14),
                     Text(
                       'Intercity carpools across India with people going your way.',
@@ -82,15 +86,17 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     onPressed: _busy ? null : () => context.push(Routes.login),
                     child: const Text('Continue with phone'),
                   ),
-                  const SizedBox(height: 12),
-                  OutlinedButton(
-                    onPressed: _busy ? null : () => _social(auth.google, 'Google'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.paper,
-                      side: const BorderSide(color: AppColors.inkBorder),
+                  if (ref.read(socialAuthProvider).googleConfigured) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: _busy ? null : () => _social(auth.google, 'Google'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.paper,
+                        side: const BorderSide(color: AppColors.inkBorder),
+                      ),
+                      child: const Text('Continue with Google'),
                     ),
-                    child: const Text('Continue with Google'),
-                  ),
+                  ],
                   if (defaultTargetPlatform == TargetPlatform.iOS) ...[
                     const SizedBox(height: 12),
                     SignInWithAppleButton(

@@ -14,8 +14,10 @@ import '../../support/fake_api.dart';
 import 'harness.dart';
 
 class FakeSocial implements SocialAuth {
-  FakeSocial([this.result = (idToken: 'id-tok', name: null)]);
+  FakeSocial([this.result = (idToken: 'id-tok', name: null), this.googleConfigured = true]);
   final SocialCredential? result;
+  @override
+  final bool googleConfigured;
   final hashedNonces = <String>[];
 
   @override
@@ -152,7 +154,6 @@ void main() {
   });
 
   testWidgets('Apple on iOS passes the first-sign-in name', (tester) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     final social = FakeSocial((idToken: 'apple-tok', name: 'Asha Rao'));
     final api = FakeApi({
       'POST /auth/apple': (_) => (200, authResponse(me(phone: false, name: 'Asha Rao'))),
@@ -168,8 +169,7 @@ void main() {
     expect(sent['name'], 'Asha Rao');
     expect(social.hashedNonces.single, sha256.convert(utf8.encode(sent['nonce'] as String)).toString());
     expect(find.byType(OnboardingScreen), findsOneWidget);
-    debugDefaultTargetPlatformOverride = null;
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('cancelled Google sheet stays on welcome without a request', (tester) async {
     final api = FakeApi();
@@ -205,5 +205,15 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(WelcomeScreen), findsOneWidget);
+  });
+
+  testWidgets('Google button is hidden when the build has no Google client ID', (tester) async {
+    await pumpAuthApp(tester, FakeApi(), social: FakeSocial(null, false));
+    expect(find.text('Continue with Google'), findsNothing);
+    expect(find.text('Continue with phone'), findsOneWidget);
+  });
+
+  test('real provider needs the client ID for the platform', () {
+    expect(const PluginSocialAuth().googleConfigured, isFalse, reason: 'tests build without dart-defines');
   });
 }
