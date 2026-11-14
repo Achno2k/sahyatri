@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:web_socket_channel/io.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../../../core/api/api_client.dart';
@@ -20,7 +21,8 @@ abstract class LiveSocket {
 typedef SocketConnector = LiveSocket Function(Uri uri);
 
 class _WsSocket implements LiveSocket {
-  _WsSocket(Uri uri) : _ch = WebSocketChannel.connect(uri);
+  // Pings let a silently dead link (phone slept, network switched) close the stream, which reconnects.
+  _WsSocket(Uri uri) : _ch = IOWebSocketChannel.connect(uri, pingInterval: const Duration(seconds: 20));
   final WebSocketChannel _ch;
 
   @override

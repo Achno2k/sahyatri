@@ -36,12 +36,15 @@ class ThreadController extends AutoDisposeFamilyAsyncNotifier<ThreadState, Strin
   Future<void>? _catchingUp;
   bool _again = false;
 
+  /// Every message up to this seq is loaded; fetches continue from here.
+  int _synced = 0;
+
   ChatRepository get _repo => ref.read(chatRepoProvider);
-  int get _lastSeq => _bySeq.isEmpty ? 0 : _bySeq.lastKey()!;
 
   @override
   Future<ThreadState> build(String id) async {
     _bySeq.clear();
+    _synced = 0;
     _disposed = false;
     final socket = ref.watch(chatSocketProvider);
     final subs = [
@@ -76,15 +79,16 @@ class ThreadController extends AutoDisposeFamilyAsyncNotifier<ThreadState, Strin
     }
   }
 
-  /// Add a confirmed message. A seq gap means something was missed: fetch instead.
+  /// Show a confirmed message at once. A seq gap means something was missed: fetch it too.
   void _merge(Message m) {
     if (_disposed) return;
-    if (m.seq > _lastSeq + 1) {
-      _catchUp();
-      return;
-    }
     _add(m);
     _emit();
+    if (m.seq == _synced + 1) {
+      _synced = m.seq;
+    } else if (m.seq > _synced + 1) {
+      _catchUp();
+    }
   }
 
   void _add(Message m) {
@@ -118,8 +122,9 @@ class ThreadController extends AutoDisposeFamilyAsyncNotifier<ThreadState, Strin
 
   Future<void> _fetchAfterLast() async {
     while (!_disposed) {
-      final page = await _repo.messages(arg, afterSeq: _lastSeq);
+      final page = await _repo.messages(arg, afterSeq: _synced);
       page.forEach(_add);
+      if (page.isNotEmpty && page.last.seq > _synced) _synced = page.last.seq;
       if (page.length < ChatRepository.pageSize) return;
     }
   }

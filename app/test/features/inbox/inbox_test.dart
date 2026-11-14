@@ -120,26 +120,32 @@ void main() {
     expect(afterSeqs(api), [0]);
   });
 
-  testWidgets('a pushed message reloads the inbox on the same socket', (tester) async {
-    var last = msg(1, body: 'first');
+  testWidgets('inbox reloads on pushed messages and after a reconnect, on one socket at a time', (tester) async {
+    var items = [conversation(last: msg(1, body: 'first'))];
     final api = FakeApi({
       'GET /me': (_) => (200, meJson()),
-      'GET /conversations': (_) => (200, {'items': [conversation(last: last)]}),
+      'GET /conversations': (_) => (200, {'items': items}),
     });
     final (_, sockets) = await pumpChat(tester, api);
     await tester.tap(navLabel('Inbox'));
     await tester.pumpAndSettle();
     expect(find.text('first'), findsOneWidget);
+    var loads = api.count('GET /conversations');
 
-    last = msg(2, body: 'second');
-    sockets.single.push(last);
+    items = [conversation(last: msg(2, body: 'second'))];
+    sockets.single.push(msg(2, body: 'second'));
     await settle(tester);
     expect(find.text('second'), findsOneWidget);
-    expect(api.count('GET /conversations'), 2);
-    sockets.single.push(msg(3));
-    await settle(tester);
-    expect(api.count('GET /conversations'), 3);
+    expect(api.count('GET /conversations'), ++loads);
     expect(sockets, hasLength(1));
+
+    // A message arrives while the socket is down: the reconnect reloads the list.
+    await sockets.single.close();
+    items = [conversation(last: msg(3, body: 'while offline'))];
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+    expect(sockets, hasLength(2));
+    expect(find.text('while offline'), findsOneWidget);
   });
 
   testWidgets('empty inbox shows a hint', (tester) async {
@@ -270,6 +276,41 @@ void main() {
     expect(ids[1], ids[0]);
     expect(find.text('Not sent. Tap to retry.'), findsNothing);
     expect(find.text('Hi'), findsOneWidget);
+  });
+
+  testWidgets('sent message shows even when the gap fetch after it fails', (tester) async {
+    final history = [msg(1, body: 'one')];
+    var offline = false;
+    final api = FakeApi({
+      'GET /me': (_) => (200, meJson()),
+      'POST /rides/r1/conversation': (_) => (200, conversation(last: history.last)),
+      'GET /conversations/c1/messages': (r) => offline ? (503, envelope('unavailable', 'down')) : messagesFrom(history)(r),
+      'POST /conversations/c1/messages': (r) {
+        final body = Map<String, dynamic>.from(r.data as Map);
+        // Seq 2 from the driver was missed; ours lands at 3.
+        history.addAll([msg(2, body: 'two'), msg(3, sender: 'u1', cid: body['client_msg_id'] as String, body: 'Mine')]);
+        return (201, history.last);
+      },
+    });
+    final (c, sockets) = await pumpChat(tester, api);
+    await openRideChat(tester, c);
+
+    offline = true;
+    await tester.enterText(find.byType(TextField), 'Mine');
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mine'), findsOneWidget);
+    expect(find.text('Sending…'), findsNothing);
+    expect(find.text('two'), findsNothing);
+
+    // Back online: the reconnect fills the gap from seq 1.
+    offline = false;
+    await sockets.single.close();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(afterSeqs(api).last, 1);
+    expect(find.text('two'), findsOneWidget);
+    expect(find.text('Mine'), findsOneWidget);
   });
 
   testWidgets('chat pushed from another tab pops back to it', (tester) async {
