@@ -28,7 +28,7 @@ void main() {
         ),
       ),
     ));
-    await tester.tap(find.text('From'));
+    await tester.tap(find.byType(PlaceField));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'pu');
     await tester.pump(const Duration(milliseconds: 300)); // debounce fires, request starts
