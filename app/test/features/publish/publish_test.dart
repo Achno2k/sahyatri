@@ -52,7 +52,7 @@ Future<FakeApi> openPublish(WidgetTester tester, {List<Map<String, Object>>? veh
 }
 
 Future<void> pickPlace(WidgetTester tester, String label, String q, String description) async {
-  await tester.tap(find.widgetWithText(PlaceField, label));
+  await tester.tap(find.widgetWithText(PlaceField, label.toUpperCase()));
   await tester.pumpAndSettle();
   await tester.enterText(find.byType(TextField).last, q);
   await tester.pump(const Duration(milliseconds: 300));
@@ -89,14 +89,17 @@ void main() {
 
     await pickPlace(tester, 'Leaving from', 'pu', 'Pune, Maharashtra');
     await pickPlace(tester, 'Going to', 'mu', 'Mumbai, Maharashtra');
-    await tester.tap(find.widgetWithText(InputDecorator, 'Date and time'));
+    await tester.tap(find.widgetWithText(InputDecorator, 'DEPARTURE'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK')); // date
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK')); // time
     await tester.pumpAndSettle();
-    expect(find.text('4'), findsNothing); // the vehicle has 3 passenger seats
-    await tapVisible(tester, find.text('2'));
+    for (var i = 0; i < 4; i++) {
+      await tapVisible(tester, find.byTooltip('More seats'));
+    }
+    expect(find.text('3'), findsOneWidget); // the vehicle has 3 passenger seats
+    await tapVisible(tester, find.byTooltip('Fewer seats'));
     await tester.enterText(find.widgetWithText(TextField, 'Price per seat'), '450');
     await tapVisible(tester, find.text('Instant'));
     await tester.enterText(find.widgetWithText(TextField, 'Note for passengers (optional)'), 'One bag each');
@@ -121,7 +124,7 @@ void main() {
     await openPublish(tester, post: (_) => (403, envelope('onboarding_required', 'Onboarding required')));
     await pickPlace(tester, 'Leaving from', 'pu', 'Pune, Maharashtra');
     await pickPlace(tester, 'Going to', 'mu', 'Mumbai, Maharashtra');
-    await tester.tap(find.widgetWithText(InputDecorator, 'Date and time'));
+    await tester.tap(find.widgetWithText(InputDecorator, 'DEPARTURE'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();

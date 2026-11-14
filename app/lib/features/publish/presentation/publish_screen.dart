@@ -9,7 +9,10 @@ import '../../../core/format.dart';
 import '../../../core/places/place.dart';
 import '../../../core/routes.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/ink_header.dart';
 import '../../../core/widgets/place_field.dart';
+import '../../search/presentation/ride_card.dart' show RouteMarkers;
+import '../../search/presentation/seat_stepper.dart';
 import '../../rides/data/rides_repo.dart';
 import '../../vehicles/data/vehicles_repository.dart';
 
@@ -125,21 +128,31 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
   Widget build(BuildContext context) {
     final vehicles = ref.watch(vehiclesProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Publish a ride')),
-      body: _published != null
-          ? _Published(ride: _published!, onAnother: _reset)
-          : switch (vehicles) {
-              AsyncData(:final value) when value.isEmpty => _NoVehicle(),
-              AsyncData(:final value) => _form(value),
-              AsyncError(:final error) => Center(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text('$error', textAlign: TextAlign.center),
-                    const SizedBox(height: 12),
-                    OutlinedButton(onPressed: () => ref.invalidate(vehiclesProvider), child: const Text('Try again')),
-                  ]),
-                ),
-              _ => const Center(child: CircularProgressIndicator()),
-            },
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkHeader(
+            title: _published != null ? 'Ride published' : 'Publish a ride',
+            subtitle: _published != null ? null : 'Passengers going your way will find it in search',
+          ),
+          Expanded(
+            child: _published != null
+                ? _Published(ride: _published!, onAnother: _reset)
+                : switch (vehicles) {
+                    AsyncData(:final value) when value.isEmpty => _NoVehicle(),
+                    AsyncData(:final value) => _form(value),
+                    AsyncError(:final error) => Center(
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text('$error', textAlign: TextAlign.center),
+                          const SizedBox(height: 12),
+                          OutlinedButton(onPressed: () => ref.invalidate(vehiclesProvider), child: const Text('Try again')),
+                        ]),
+                      ),
+                    _ => const Center(child: CircularProgressIndicator()),
+                  },
+          ),
+        ],
+      ),
     );
   }
 
@@ -150,83 +163,207 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
     final maxSeats = vehicles.where((v) => v.id == _vehicleId).firstOrNull?.passengerSeats ?? 6;
     if (_seats > maxSeats) _seats = maxSeats;
     const gap = SizedBox(height: 14);
+    final label = t.labelSmall?.copyWith(letterSpacing: 1.4, color: AppColors.muted);
     final unknownErrors = _errors.entries
         .where((e) => !const {'origin', 'destination', 'depart_at', 'vehicle_id', 'price_paise', 'seats_total', 'note'}.contains(e.key))
         .map((e) => '${e.key}: ${e.value}');
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    Widget card(String title, List<Widget> children) => Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [Text(title, style: label), const SizedBox(height: 12), ...children],
+            ),
+          ),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PlaceField(label: 'Leaving from', value: _from, onChanged: (p) => _edit('origin', () => _from = p)),
-        _ErrorText(_errors['origin']),
-        gap,
-        PlaceField(label: 'Going to', value: _to, onChanged: (p) => _edit('destination', () => _to = p)),
-        _ErrorText(_errors['destination']),
-        gap,
-        InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: _pickWhen,
-          child: InputDecorator(
-            decoration: InputDecoration(labelText: 'Date and time', errorText: _errors['depart_at']),
-            isEmpty: _departAt == null,
-            child: Text(_departAt == null ? '' : rideDateTime(_departAt!), style: t.titleMedium),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            children: [
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          const RouteMarkers(gap: 56),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                PlaceField(label: 'Leaving from', value: _from, bare: true, onChanged: (p) => _edit('origin', () => _from = p)),
+                                const Divider(),
+                                PlaceField(label: 'Going to', value: _to, bare: true, onChanged: (p) => _edit('destination', () => _to = p)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      _ErrorText(_errors['origin']),
+                      _ErrorText(_errors['destination']),
+                      const Divider(height: 24),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: _pickWhen,
+                        child: InputDecorator(
+                          decoration: InputDecoration(
+                            labelText: 'DEPARTURE',
+                            floatingLabelBehavior: FloatingLabelBehavior.always,
+                            floatingLabelStyle: label,
+                            hintText: 'Choose date and time',
+                            filled: false,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                            suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18, color: AppColors.muted),
+                          ),
+                          isEmpty: _departAt == null,
+                          child: Text(_departAt == null ? '' : rideDateTime(_departAt!), style: t.titleMedium),
+                        ),
+                      ),
+                      _ErrorText(_errors['depart_at']),
+                    ],
+                  ),
+                ),
+              ),
+              gap,
+              card('CAR AND SEATS', [
+                DropdownButtonFormField<String>(
+                  initialValue: _vehicleId,
+                  decoration: InputDecoration(labelText: 'Vehicle', errorText: _errors['vehicle_id'], fillColor: AppColors.paper),
+                  items: [
+                    for (final v in vehicles) DropdownMenuItem(value: v.id, child: Text('${v.make} ${v.model} · ${v.plate}')),
+                  ],
+                  onChanged: (id) => _edit('vehicle_id', () => _vehicleId = id),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Seats to offer', style: t.titleSmall),
+                          Text('Up to $maxSeats in this car', style: t.bodySmall),
+                        ],
+                      ),
+                    ),
+                    SeatStepper(value: _seats, max: maxSeats, bare: true, onChanged: (v) => _edit('seats_total', () => _seats = v)),
+                  ],
+                ),
+                _ErrorText(_errors['seats_total']),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _price,
+                  onChanged: (_) => _edit('price_paise', () {}),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+                  decoration: InputDecoration(
+                    labelText: 'Price per seat',
+                    fillColor: AppColors.paper,
+                    prefixText: '₹ ',
+                    helperText: 'Passengers pay this to you after the ride',
+                    errorText: _errors['price_paise'],
+                  ),
+                ),
+              ]),
+              gap,
+              card('BOOKING', [
+                _ModeOption(
+                  title: 'I approve requests',
+                  body: 'You see who asks and accept or decline.',
+                  selected: _mode == 'approval',
+                  onTap: () => setState(() => _mode = 'approval'),
+                ),
+                const SizedBox(height: 8),
+                _ModeOption(
+                  title: 'Instant',
+                  body: 'Seats are confirmed as soon as the passenger pays the fee.',
+                  selected: _mode == 'instant',
+                  onTap: () => setState(() => _mode = 'instant'),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _note,
+                  maxLength: 1000,
+                  minLines: 2,
+                  maxLines: 5,
+                  decoration: InputDecoration(labelText: 'Note for passengers (optional)', errorText: _errors['note'], alignLabelWithHint: true, fillColor: AppColors.paper),
+                ),
+              ]),
+            ],
           ),
         ),
-        gap,
-        DropdownButtonFormField<String>(
-          initialValue: _vehicleId,
-          decoration: InputDecoration(labelText: 'Vehicle', errorText: _errors['vehicle_id']),
-          items: [
-            for (final v in vehicles) DropdownMenuItem(value: v.id, child: Text('${v.make} ${v.model} · ${v.plate}')),
-          ],
-          onChanged: (id) => _edit('vehicle_id', () => _vehicleId = id),
-        ),
-        gap,
-        Text('Seats to offer', style: t.titleSmall),
-        const SizedBox(height: 8),
-        SegmentedButton<int>(
-          showSelectedIcon: false,
-          segments: [for (var i = 1; i <= maxSeats; i++) ButtonSegment(value: i, label: Text('$i'))],
-          selected: {_seats},
-          onSelectionChanged: (s) => setState(() => _seats = s.first),
-        ),
-        _ErrorText(_errors['seats_total']),
-        gap,
-        TextField(
-          controller: _price,
-          onChanged: (_) => _edit('price_paise', () {}),
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-          decoration: InputDecoration(
-            labelText: 'Price per seat',
-            prefixText: '₹ ',
-            helperText: 'Passengers pay this to you after the ride',
-            errorText: _errors['price_paise'],
+        Container(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          decoration: const BoxDecoration(color: AppColors.card, border: Border(top: BorderSide(color: AppColors.line))),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final m in [?_error, ...unknownErrors])
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(m, style: t.bodyMedium?.copyWith(color: AppColors.danger)),
+                ),
+              FilledButton(onPressed: _saving ? null : () => _publish(vehicles), child: Text(_saving ? 'Publishing…' : 'Publish ride')),
+            ],
           ),
         ),
-        gap,
-        Text('Booking', style: t.titleSmall),
-        const SizedBox(height: 8),
-        SegmentedButton<String>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: 'approval', label: Text('I approve requests')),
-            ButtonSegment(value: 'instant', label: Text('Instant')),
-          ],
-          selected: {_mode},
-          onSelectionChanged: (s) => setState(() => _mode = s.first),
-        ),
-        gap,
-        TextField(
-          controller: _note,
-          maxLength: 1000,
-          minLines: 2,
-          maxLines: 5,
-          decoration: InputDecoration(labelText: 'Note for passengers (optional)', errorText: _errors['note'], alignLabelWithHint: true),
-        ),
-        for (final m in [?_error, ...unknownErrors]) _ErrorText(m),
-        const SizedBox(height: 16),
-        FilledButton(onPressed: _saving ? null : () => _publish(vehicles), child: Text(_saving ? 'Publishing…' : 'Publish ride')),
       ],
+    );
+  }
+}
+
+/// One booking-mode choice: bordered row, brand border and tint when selected.
+class _ModeOption extends StatelessWidget {
+  const _ModeOption({required this.title, required this.body, required this.selected, required this.onTap});
+  final String title;
+  final String body;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.accentSoft.withValues(alpha: 0.22) : AppColors.paper,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: selected ? AppColors.brand : AppColors.paper, width: 1.5),
+          ),
+          child: Row(
+            children: [
+              Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, size: 20, color: selected ? AppColors.brand : AppColors.muted),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: t.titleSmall),
+                    const SizedBox(height: 2),
+                    Text(body, style: t.bodySmall),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -250,6 +387,13 @@ class _NoVehicle extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(28),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: const BoxDecoration(color: AppColors.lineSoft, shape: BoxShape.circle),
+              child: const Icon(Icons.directions_car_outlined, color: AppColors.ink, size: 30),
+            ),
+            const SizedBox(height: 14),
             Text('Add your vehicle first', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 8),
             const Text('Passengers see the car they will travel in.', textAlign: TextAlign.center),
@@ -269,19 +413,39 @@ class _Published extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(16, 28, 16, 24),
       children: [
-        const Icon(Icons.check_circle, color: AppColors.success, size: 56),
-        const SizedBox(height: 12),
-        Text('Ride published', style: t.headlineMedium, textAlign: TextAlign.center),
-        const SizedBox(height: 8),
-        Text('${ride.from} → ${ride.to}', style: t.titleMedium, textAlign: TextAlign.center),
-        Text(rideDateTime(ride.departAt), textAlign: TextAlign.center),
-        const SizedBox(height: 8),
-        Text(
-          '${ride.seatsTotal} seats at ${rupees(ride.pricePaise)} each. Passengers pay a ${rupees(ride.feePaise)} booking fee per seat in the app.',
-          style: t.bodyMedium?.copyWith(color: AppColors.muted),
-          textAlign: TextAlign.center,
+        Center(
+          child: Container(
+            width: 64,
+            height: 64,
+            decoration: const BoxDecoration(color: AppColors.successSoft, shape: BoxShape.circle),
+            child: const Icon(Icons.check, color: AppColors.success, size: 34),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text('Your ride is live', style: t.headlineMedium, textAlign: TextAlign.center),
+        const SizedBox(height: 6),
+        Text('Passengers can find and book it now.', style: t.bodyMedium?.copyWith(color: AppColors.muted), textAlign: TextAlign.center),
+        const SizedBox(height: 24),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${ride.from} → ${ride.to}', style: t.titleMedium),
+                const SizedBox(height: 2),
+                Text(rideDateTime(ride.departAt), style: t.bodySmall),
+                const Divider(height: 24),
+                Text(
+                  '${ride.seatsTotal} ${ride.seatsTotal == 1 ? 'seat' : 'seats'} at ${rupees(ride.pricePaise)} each, paid to you after the ride. '
+                  'Passengers also pay a ${rupees(ride.feePaise)} booking fee per seat in the app.',
+                  style: t.bodyMedium?.copyWith(color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
         ),
         const SizedBox(height: 24),
         FilledButton(onPressed: () => context.go(Routes.myRide(ride.id)), child: const Text('View ride')),
