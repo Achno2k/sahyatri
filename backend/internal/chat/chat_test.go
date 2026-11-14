@@ -365,8 +365,10 @@ func TestOpenBothRoutesRace(t *testing.T) {
 	pass, pTok := e.user(true)
 	ride := e.ride(driver)
 	b := e.paidBooking(ride, pass)
-	// Hold the first insert open so the second route runs while it is in flight.
-	e.exec(`CREATE FUNCTION pause_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_sleep(1); RETURN NEW; END $$`)
+	// Hold only the ride route's plain insert open, so an unserialized booking route (ON CONFLICT insert) would win
+	// and the ride route would then hit the unique constraint.
+	e.exec(`CREATE FUNCTION pause_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+		IF position('ON CONFLICT' IN current_query()) = 0 THEN PERFORM pg_sleep(1); END IF; RETURN NEW; END $$`)
 	e.exec(`CREATE TRIGGER pause_insert BEFORE INSERT ON conversations FOR EACH ROW EXECUTE FUNCTION pause_insert()`)
 	legacy := make(chan resp, 1)
 	go func() { legacy <- e.do("POST", "/v1/rides/"+ride.String()+"/conversation", pTok, nil) }()
