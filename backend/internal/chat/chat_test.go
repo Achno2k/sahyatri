@@ -349,3 +349,67 @@ func TestOpenForBooking(t *testing.T) {
 	_, bareTok := e.user(false)
 	e.want(e.do("POST", "/v1/bookings/"+b+"/conversation", bareTok, nil), 403, "")
 }
+
+func (e *env) paidBooking(ride, passenger uuid.UUID) string {
+	e.t.Helper()
+	id := uuid.Must(uuid.NewV7())
+	e.exec(`INSERT INTO bookings (id, ride_id, passenger_id, seats, seat_price_paise, fee_total_paise, status, hold_expires_at, idempotency_key, request_hash)
+		VALUES ($1, $2, $3, 1, 0, 0, 'confirmed', now(), $4, 'h')`, id, ride, passenger, id.String())
+	return id.String()
+}
+
+// Passenger opens by ride while the driver opens by booking: same conversation, no 500.
+func TestOpenBothRoutesRace(t *testing.T) {
+	e := newEnv(t)
+	driver, dTok := e.user(true)
+	pass, pTok := e.user(true)
+	ride := e.ride(driver)
+	b := e.paidBooking(ride, pass)
+	// Hold the first insert open so the second route runs while it is in flight.
+	e.exec(`CREATE FUNCTION pause_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_sleep(1); RETURN NEW; END $$`)
+	e.exec(`CREATE TRIGGER pause_insert BEFORE INSERT ON conversations FOR EACH ROW EXECUTE FUNCTION pause_insert()`)
+	legacy := make(chan resp, 1)
+	go func() { legacy <- e.do("POST", "/v1/rides/"+ride.String()+"/conversation", pTok, nil) }()
+	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(5 * time.Millisecond) {
+		var sleeping bool
+		if err := e.pool.QueryRow(context.Background(), `SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+			WHERE datname = current_database() AND wait_event = 'PgSleep')`).Scan(&sleeping); err != nil {
+			t.Fatal(err)
+		}
+		if sleeping {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("insert did not pause")
+		}
+	}
+	byBooking := e.do("POST", "/v1/bookings/"+b+"/conversation", dTok, nil)
+	byRide := <-legacy
+	e.want(byBooking, 200, "")
+	e.want(byRide, 200, "")
+	if byBooking.body["id"] != byRide.body["id"] {
+		t.Fatalf("two conversations: %v %v", byBooking.body["id"], byRide.body["id"])
+	}
+}
+
+// Both routes share the passenger's 10 new conversations per day; existing ones still open at the limit.
+func TestOpenForBookingDailyLimit(t *testing.T) {
+	e := newEnv(t)
+	driver, dTok := e.user(true)
+	pass, pTok := e.user(true)
+	var first string
+	for i := range 10 {
+		ride := e.ride(driver)
+		b := e.paidBooking(ride, pass)
+		if i%2 == 0 {
+			e.want(e.do("POST", "/v1/rides/"+ride.String()+"/conversation", pTok, nil), 200, "")
+		} else {
+			e.want(e.do("POST", "/v1/bookings/"+b+"/conversation", dTok, nil), 200, "")
+		}
+		if i == 0 {
+			first = b
+		}
+	}
+	e.want(e.do("POST", "/v1/bookings/"+e.paidBooking(e.ride(driver), pass)+"/conversation", dTok, nil), 429, "rate_limited")
+	e.want(e.do("POST", "/v1/bookings/"+first+"/conversation", dTok, nil), 200, "")
+}

@@ -797,8 +797,9 @@ paths:
         The booking's passenger or the driver of its ride; anyone else gets 404. The booking must be
         pending_approval, confirmed or completed (else 409 invalid_state). Returns the conversation for
         (ride, booking passenger), creating it if needed. Idempotent; same body as POST /rides/{id}/conversation.
-        No daily limit: each conversation needs a paid booking. The driver's GET /conversations still lists
-        it only once it has a message.
+        Creating one counts toward the passenger's 10 new conversations per day (shared with
+        POST /rides/{id}/conversation); an existing one is always returned. The driver's GET /conversations
+        still lists it only once it has a message.
       parameters: [{ $ref: '#/components/parameters/Id' }]
       responses:
         '200': { description: Existing or new conversation, content: { application/json: { schema: { $ref: '#/components/schemas/Conversation' } } } }
@@ -806,6 +807,7 @@ paths:
         '403': { $ref: '#/components/responses/OnboardingRequired' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /conversations:
     get:

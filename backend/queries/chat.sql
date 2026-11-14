@@ -61,7 +61,3 @@ SELECT * FROM messages WHERE conversation_id = $1 AND seq > $2 ORDER BY seq LIMI
 
 -- name: GetChatBooking :one
 SELECT b.ride_id, b.passenger_id, b.status, r.driver_id FROM bookings b JOIN rides r ON r.id = b.ride_id WHERE b.id = $1;
-
--- name: InsertConversationIfAbsent :exec
--- The UNIQUE (ride_id, passenger_id) constraint settles concurrent opens.
-INSERT INTO conversations (id, ride_id, passenger_id) VALUES ($1, $2, $3) ON CONFLICT (ride_id, passenger_id) DO NOTHING;

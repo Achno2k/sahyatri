@@ -146,22 +146,6 @@ func (q *Queries) InsertConversation(ctx context.Context, arg InsertConversation
 	return err
 }
 
-const insertConversationIfAbsent = `-- name: InsertConversationIfAbsent :exec
-INSERT INTO conversations (id, ride_id, passenger_id) VALUES ($1, $2, $3) ON CONFLICT (ride_id, passenger_id) DO NOTHING
-`
-
-type InsertConversationIfAbsentParams struct {
-	ID          uuid.UUID
-	RideID      uuid.UUID
-	PassengerID uuid.UUID
-}
-
-// The UNIQUE (ride_id, passenger_id) constraint settles concurrent opens.
-func (q *Queries) InsertConversationIfAbsent(ctx context.Context, arg InsertConversationIfAbsentParams) error {
-	_, err := q.db.Exec(ctx, insertConversationIfAbsent, arg.ID, arg.RideID, arg.PassengerID)
-	return err
-}
-
 const insertMessage = `-- name: InsertMessage :one
 INSERT INTO messages (id, conversation_id, seq, sender_id, client_msg_id, body)
 VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, conversation_id, seq, sender_id, client_msg_id, body, created_at

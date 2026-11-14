@@ -53,49 +53,55 @@ func (r pgRepo) Open(ctx context.Context, rideID, passengerID uuid.UUID) (uuid.U
 		if ride.DriverID == passengerID {
 			return errOwnRide
 		}
-		if err := q.LockChatPassenger(ctx, passengerID.String()); err != nil {
-			return err
-		}
-		id, err = q.GetConversationID(ctx, dbq.GetConversationIDParams{RideID: rideID, PassengerID: passengerID})
-		if !db.IsNoRows(err) {
-			return err
-		}
-		n, err := q.CountConversationsSince(ctx, passengerID)
-		if err != nil {
-			return err
-		}
-		if n >= maxNewConversationsPerDay {
-			// shortcut: Retry-After is the full window, not when the oldest conversation ages out.
-			return errRateLimited("Too many new conversations today. Try again tomorrow.", 24*time.Hour)
-		}
-		id = uuid.Must(uuid.NewV7())
-		return q.InsertConversation(ctx, dbq.InsertConversationParams{ID: id, RideID: rideID, PassengerID: passengerID})
+		id, err = getOrCreate(ctx, q, rideID, passengerID)
+		return err
 	})
 	return id, err
 }
 
-func (r pgRepo) OpenForBooking(ctx context.Context, callerID, bookingID uuid.UUID) (uuid.UUID, uuid.UUID, error) {
-	q := dbq.New(r.pool)
-	b, err := q.GetChatBooking(ctx, bookingID)
-	if db.IsNoRows(err) || (err == nil && callerID != b.PassengerID && callerID != b.DriverID) {
-		return uuid.Nil, uuid.Nil, httpx.ErrNotFound
+// getOrCreate returns the (ride, passenger) conversation, creating it within the passenger's daily limit.
+// Both open routes go through it inside a transaction, so the passenger lock serializes them.
+func getOrCreate(ctx context.Context, q *dbq.Queries, rideID, passengerID uuid.UUID) (uuid.UUID, error) {
+	if err := q.LockChatPassenger(ctx, passengerID.String()); err != nil {
+		return uuid.Nil, err
 	}
+	id, err := q.GetConversationID(ctx, dbq.GetConversationIDParams{RideID: rideID, PassengerID: passengerID})
+	if !db.IsNoRows(err) {
+		return id, err
+	}
+	n, err := q.CountConversationsSince(ctx, passengerID)
 	if err != nil {
-		return uuid.Nil, uuid.Nil, err
+		return uuid.Nil, err
 	}
-	switch b.Status {
-	case dbq.BookingStatusPendingApproval, dbq.BookingStatusConfirmed, dbq.BookingStatusCompleted:
-	default:
-		return uuid.Nil, uuid.Nil, errInvalidState
+	if n >= maxNewConversationsPerDay {
+		// shortcut: Retry-After is the full window, not when the oldest conversation ages out.
+		return uuid.Nil, errRateLimited("Too many new conversations today. Try again tomorrow.", 24*time.Hour)
 	}
-	// No daily limit here: every such conversation is backed by a paid booking.
-	if err := q.InsertConversationIfAbsent(ctx, dbq.InsertConversationIfAbsentParams{
-		ID: uuid.Must(uuid.NewV7()), RideID: b.RideID, PassengerID: b.PassengerID,
-	}); err != nil {
-		return uuid.Nil, uuid.Nil, err
-	}
-	id, err := q.GetConversationID(ctx, dbq.GetConversationIDParams{RideID: b.RideID, PassengerID: b.PassengerID})
-	return id, b.PassengerID, err
+	id = uuid.Must(uuid.NewV7())
+	return id, q.InsertConversation(ctx, dbq.InsertConversationParams{ID: id, RideID: rideID, PassengerID: passengerID})
+}
+
+func (r pgRepo) OpenForBooking(ctx context.Context, callerID, bookingID uuid.UUID) (uuid.UUID, uuid.UUID, error) {
+	var id, passengerID uuid.UUID
+	err := db.Tx(ctx, r.pool, func(tx pgx.Tx) error {
+		q := dbq.New(tx)
+		b, err := q.GetChatBooking(ctx, bookingID)
+		if db.IsNoRows(err) || (err == nil && callerID != b.PassengerID && callerID != b.DriverID) {
+			return httpx.ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		switch b.Status {
+		case dbq.BookingStatusPendingApproval, dbq.BookingStatusConfirmed, dbq.BookingStatusCompleted:
+		default:
+			return errInvalidState
+		}
+		passengerID = b.PassengerID
+		id, err = getOrCreate(ctx, q, b.RideID, b.PassengerID)
+		return err
+	})
+	return id, passengerID, err
 }
 
 func (r pgRepo) List(ctx context.Context, userID uuid.UUID, id *uuid.UUID) ([]dbq.ListConversationsRow, error) {
