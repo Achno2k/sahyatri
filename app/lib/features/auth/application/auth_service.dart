@@ -47,16 +47,16 @@ class AuthService {
         _api.post('/auth/otp/verify', data: {'phone': phone, 'code': code, 'platform': platformName}, auth: false),
       );
 
-  Future<void> google() => _social('google', _ref.read(socialAuthProvider).google);
+  Future<void> google() => _social('/auth/google', _ref.read(socialAuthProvider).google);
 
-  Future<void> apple() => _social('apple', _ref.read(socialAuthProvider).apple);
+  Future<void> apple() => _social('/auth/apple', _ref.read(socialAuthProvider).apple);
 
-  Future<void> _social(String provider, Future<SocialCredential?> Function(String hashedNonce) sheet) async {
+  Future<void> _social(String path, Future<SocialCredential?> Function(String hashedNonce) sheet) async {
     final nonce = _nonce();
     final cred = await sheet(sha256.convert(utf8.encode(nonce)).toString());
     if (cred == null) return; // user cancelled
     final name = cred.name;
-    await _signIn(_api.post('/auth/$provider', auth: false, data: {
+    await _signIn(_api.post(path, auth: false, data: {
       'id_token': cred.idToken,
       'nonce': nonce,
       'platform': platformName,
