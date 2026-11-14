@@ -89,7 +89,8 @@ func TestPublish(t *testing.T) {
 	must(t, err)
 	if ride.FeePaise != 1900 || ride.SeatsLeft != 3 || ride.SeatsTotal != 3 || !ride.IsDriver || ride.Vehicle.Plate == nil ||
 		len(ride.Stops) != 1 || ride.Stops[0].Name != "Lonavala" || ride.DistanceM < 150_000 || ride.RoutePolyline == "" ||
-		ride.Status != "scheduled" || ride.HasLiveBookings || ride.MyBooking != nil || ride.Origin != pune {
+		ride.Status != "scheduled" || ride.HasLiveBookings || ride.MyBooking != nil || ride.Origin != pune ||
+		ride.CreatedAt.Location() != time.UTC || ride.DepartAt.Location() != time.UTC {
 		t.Fatalf("ride: %+v", ride)
 	}
 	if !ride.ArriveAt.Equal(depart.Add(time.Duration(ride.DurationS) * time.Second)) {
@@ -102,7 +103,9 @@ func TestPublish(t *testing.T) {
 	if want := depart.Add(time.Duration(ride.DurationS)*time.Second + time.Hour); !runAt.Equal(want) {
 		t.Fatalf("job run_at %v, want %v", runAt, want)
 	}
-	var p struct{ RideID uuid.UUID `json:"ride_id"` }
+	var p struct {
+		RideID uuid.UUID `json:"ride_id"`
+	}
 	must(t, json.Unmarshal(payload, &p))
 	if p.RideID != ride.ID {
 		t.Fatalf("job payload %s", payload)

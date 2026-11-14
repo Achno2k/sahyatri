@@ -137,12 +137,12 @@ func (s *service) Get(ctx context.Context, userID, rideID uuid.UUID) (Ride, erro
 		Stops:           make([]Stop, len(stops)),
 		IsDriver:        isDriver,
 		HasLiveBookings: live,
-		CancelledAt:     det.CancelledAt,
-		CompletedAt:     det.CompletedAt,
-		CreatedAt:       det.CreatedAt,
+		CancelledAt:     utc(det.CancelledAt),
+		CompletedAt:     utc(det.CompletedAt),
+		CreatedAt:       det.CreatedAt.UTC(),
 	}
 	for i, st := range stops {
-		out.Stops[i] = Stop{Name: st.Name, Lat: st.Lat, Lng: st.Lng, ArriveAt: st.ArriveAt}
+		out.Stops[i] = Stop{Name: st.Name, Lat: st.Lat, Lng: st.Lng, ArriveAt: utc(st.ArriveAt)}
 	}
 	if mine != nil {
 		out.MyBooking = &BookingRef{ID: mine.ID, Status: string(mine.Status), Seats: int(mine.Seats)}
@@ -223,6 +223,15 @@ func (s *service) Update(ctx context.Context, userID, rideID uuid.UUID, in Patch
 		return Ride{}, err
 	}
 	return s.Get(ctx, userID, rideID)
+}
+
+// utc keeps API timestamps in UTC whatever the DB session time zone is.
+func utc(t *time.Time) *time.Time {
+	if t == nil {
+		return nil
+	}
+	u := t.UTC()
+	return &u
 }
 
 var tabs = map[string]dbq.RidesListByDriverParams{
