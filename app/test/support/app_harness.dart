@@ -24,12 +24,21 @@ Future<ProviderContainer> pumpApp(WidgetTester tester, FakeApi api, {Tokens? tok
   return container;
 }
 
+/// A spec-complete `Me` body (openapi `Me`).
 Map<String, Object?> meJson({bool onboarded = true}) => {
       'id': 'u1',
-      'name': 'Aditya Patel',
       'phone': '+919812345678',
+      'phone_verified_at': onboarded ? '2026-11-01T09:58:00Z' : null,
+      'name': 'Aditya Patel',
       'gender': 'male',
+      'email': null,
+      'dob': null,
+      'bio': null,
+      'photo_url': null,
       'onboarded_at': onboarded ? '2026-11-01T10:00:00Z' : null,
+      'rating_avg': null,
+      'rating_count': 0,
+      'created_at': '2026-11-01T09:55:00Z',
     };
 
 Finder navLabel(String label) => find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
