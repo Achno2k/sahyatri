@@ -102,6 +102,7 @@ class _OnboardingFormState extends ConsumerState<_OnboardingForm> {
     setState(() => _saving = true);
     try {
       final me = (await _api.patch('/me', data: {'name': name, 'gender': _gender})) as Map<String, dynamic>;
+      if (!mounted) return; // signed out while saving
       ref.read(sessionProvider.notifier).updateFromMe(me);
     } on ApiError catch (e) {
       if (!mounted) return;

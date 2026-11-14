@@ -86,7 +86,7 @@ class _PhoneOtpFormState extends State<PhoneOtpForm> {
       try {
         await widget.verify(_phone!, _code.text);
       } on ApiException {
-        _code.clear();
+        if (mounted) _code.clear();
         rethrow;
       }
     });

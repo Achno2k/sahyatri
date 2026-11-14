@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
@@ -10,6 +11,10 @@ typedef SocialCredential = ({String idToken, String? name});
 /// Native Google / Apple sheets. Both return null when the user cancels.
 /// Tests override [socialAuthProvider] with a fake.
 abstract interface class SocialAuth {
+  /// False when the build has no Google client ID for this platform. The welcome screen then hides
+  /// the button: on iOS the native SDK aborts the app (uncatchable) without a client ID and URL scheme.
+  bool get googleConfigured;
+
   Future<SocialCredential?> google(String hashedNonce);
   Future<SocialCredential?> apple(String hashedNonce);
 }
@@ -18,6 +23,10 @@ final socialAuthProvider = Provider<SocialAuth>((ref) => const PluginSocialAuth(
 
 class PluginSocialAuth implements SocialAuth {
   const PluginSocialAuth();
+
+  @override
+  bool get googleConfigured =>
+      (defaultTargetPlatform == TargetPlatform.iOS ? googleClientId : googleServerClientId).isNotEmpty;
 
   @override
   Future<SocialCredential?> google(String hashedNonce) async {

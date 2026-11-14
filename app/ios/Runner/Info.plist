@@ -71,7 +71,9 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Take a profile photo so co-travellers recognise you.</string>
 	<!-- Google Sign-In callback. Replace with the REVERSED_CLIENT_ID of the iOS OAuth client
-	     (the GOOGLE_CLIENT_ID dart-define, reversed: com.googleusercontent.apps.<id>). -->
+	     (the GOOGLE_CLIENT_ID dart-define, reversed: com.googleusercontent.apps.<id>).
+	     Set both together: the Google button only shows when GOOGLE_CLIENT_ID is set,
+	     and the native SDK aborts the app if the scheme is missing. -->
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

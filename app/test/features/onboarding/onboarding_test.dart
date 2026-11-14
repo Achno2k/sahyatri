@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sahyatri/core/api/token_store.dart';
@@ -107,6 +109,27 @@ void main() {
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
 
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+  });
+  testWidgets('a save that lands after sign out is ignored', (tester) async {
+    final reply = Completer<(int, Object?)>();
+    final api = FakeApi({
+      'GET /me': (_) => (200, me()),
+      'PATCH /me': (_) => reply.future,
+      'POST /auth/logout': (_) => (204, null),
+    });
+    await pumpAuthApp(tester, api, tokens: _tokens);
+    await tester.enterText(find.byKey(const Key('name-field')), 'Asha');
+    await tester.tap(find.text('Female'));
+    await tester.tap(button('Save and continue'));
+    await settle(tester);
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+
+    reply.complete((200, me(onboarded: true, name: 'Asha', gender: 'female')));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
     expect(find.byType(WelcomeScreen), findsOneWidget);
   });
 }
