@@ -151,7 +151,7 @@ void main() {
 
     await tester.tap(find.text('Cancel ride'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(find.text('Keep ride'));
     await tester.pumpAndSettle();
     expect(api.count('POST /rides/r1/cancel'), 0);
 

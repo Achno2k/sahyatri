@@ -174,7 +174,9 @@ class _OnboardingFormState extends ConsumerState<_OnboardingForm> {
             ),
           ),
         ),
-        Container(
+        SafeArea(
+          top: false,
+          child: Container(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
           decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
           child: Column(
@@ -192,6 +194,7 @@ class _OnboardingFormState extends ConsumerState<_OnboardingForm> {
               ),
             ],
           ),
+        ),
         ),
       ],
     );

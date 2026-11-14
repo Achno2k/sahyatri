@@ -87,7 +87,7 @@ class _PayState extends ConsumerState<_Pay> {
         const SizedBox(height: 20),
         ...switch (_b['status']) {
           'awaiting_payment' => _awaiting(context),
-          'confirmed' => _done(context, 'Seat booked', 'Your seat is confirmed. Have a good trip!'),
+          'confirmed' => _done(context, 'Seat booked', 'Your booking is confirmed. Have a good trip!'),
           'pending_approval' => _done(
               context,
               'Request sent',

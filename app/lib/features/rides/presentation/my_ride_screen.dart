@@ -85,6 +85,7 @@ class MyRideScreen extends ConsumerWidget {
                     title: 'Cancel this ride?',
                     body: 'Every passenger gets a full refund of their booking fee.',
                     action: 'Cancel ride',
+                    cancel: 'Keep ride',
                   );
                   if (ok) await act(() => repo.cancelRide(id));
                 },

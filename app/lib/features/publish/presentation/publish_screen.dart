@@ -53,12 +53,21 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
     if (date == null || !mounted) return;
     final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(start));
     if (time == null || !mounted) return;
-    setState(() => _departAt = DateTime(date.year, date.month, date.day, time.hour, time.minute));
+    _edit('depart_at', () => _departAt = DateTime(date.year, date.month, date.day, time.hour, time.minute));
   }
+
+  /// Applies a field change and drops that field's stale error.
+  void _edit(String field, VoidCallback change) => setState(() {
+        change();
+        if (_errors.containsKey(field)) _errors = {..._errors}..remove(field);
+      });
 
   Map<String, String> _validate(int? maxSeats) => {
         if (_from == null) 'origin': 'Choose where you leave from',
-        if (_to == null) 'destination': 'Choose where you are going',
+        if (_to == null)
+          'destination': 'Choose where you are going'
+        else if (_from != null && _from!.name == _to!.name)
+          'destination': 'Pick a different city from where you leave',
         if (_departAt == null)
           'depart_at': 'Choose a date and time'
         else if (!_departAt!.isAfter(DateTime.now()))
@@ -147,10 +156,10 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        PlaceField(label: 'Leaving from', value: _from, onChanged: (p) => setState(() => _from = p)),
+        PlaceField(label: 'Leaving from', value: _from, onChanged: (p) => _edit('origin', () => _from = p)),
         _ErrorText(_errors['origin']),
         gap,
-        PlaceField(label: 'Going to', value: _to, onChanged: (p) => setState(() => _to = p)),
+        PlaceField(label: 'Going to', value: _to, onChanged: (p) => _edit('destination', () => _to = p)),
         _ErrorText(_errors['destination']),
         gap,
         InkWell(
@@ -169,7 +178,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
           items: [
             for (final v in vehicles) DropdownMenuItem(value: v.id, child: Text('${v.make} ${v.model} · ${v.plate}')),
           ],
-          onChanged: (id) => setState(() => _vehicleId = id),
+          onChanged: (id) => _edit('vehicle_id', () => _vehicleId = id),
         ),
         gap,
         Text('Seats to offer', style: t.titleSmall),
@@ -184,6 +193,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
         gap,
         TextField(
           controller: _price,
+          onChanged: (_) => _edit('price_paise', () {}),
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
           decoration: InputDecoration(

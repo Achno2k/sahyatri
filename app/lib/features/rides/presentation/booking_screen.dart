@@ -67,6 +67,7 @@ class BookingScreen extends ConsumerWidget {
                     title: 'Cancel this booking?',
                     body: 'Full refund of the booking fee 5 hours or more before departure; 50% after that for confirmed seats.',
                     action: 'Cancel booking',
+                    cancel: 'Keep booking',
                   );
                   if (ok && context.mounted && await runAction(context, () => ref.read(ridesRepoProvider).cancelBooking(id))) {
                     _refresh(ref);
