@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -26,8 +28,8 @@ Map<String, Object?> summary({String mode = 'instant', int seatsLeft = 3}) => {
       'status': 'scheduled',
     };
 
-Map<String, Object?> ride({String mode = 'instant', bool isDriver = false}) => {
-      ...summary(mode: mode),
+Map<String, Object?> ride({String mode = 'instant', bool isDriver = false, int seatsLeft = 3}) => {
+      ...summary(mode: mode, seatsLeft: seatsLeft),
       'distance_m': 270000,
       'duration_s': 18600,
       'route_polyline': '',
@@ -238,5 +240,74 @@ void main() {
 
     expect(find.textContaining('This is your ride'), findsOneWidget);
     expect(find.text('Book 1 seat'), findsNothing);
+  });
+  testWidgets('editing a filter drops old results, their cursor and late responses', (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final pages = <Completer<(int, Object?)>>[];
+    final api = bookingApi(extra: {
+      'GET /places/autocomplete': (r) => (200, {
+            'items': [r.queryParameters['q'] == 'del' ? place('Delhi', 28.61, 77.21) : place('Jaipur', 26.91, 75.79)],
+          }),
+      'GET /search/rides': (_) {
+        pages.add(Completer());
+        return pages.last.future;
+      },
+    });
+    await pumpApp(tester, api, tokens: const Tokens('a1', 'r1'));
+    await pickPlace(tester, 'Leaving from', 'del', 'Delhi');
+    await pickPlace(tester, 'Going to', 'jai', 'Jaipur');
+
+    Future<void> sent(int n) async {
+      for (var i = 0; i < 50 && pages.length < n; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      expect(pages, hasLength(n));
+    }
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Search'));
+    await sent(1);
+    pages.last.complete((200, {'items': [summary()], 'next_cursor': 'c1'}));
+    await tester.pumpAndSettle();
+    expect(find.text('Show more rides'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('More seats')); // filter edit
+    await tester.pump();
+    expect(find.textContaining('Arjun Mehta'), findsNothing);
+    expect(find.text('Show more rides'), findsNothing);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Search'));
+    await sent(2);
+    final q = api.calls.last.queryParameters;
+    expect(q['seats'], 2);
+    expect(q.containsKey('cursor'), isFalse);
+
+    await tester.tap(find.byTooltip('Fewer seats')); // edit while the search is in flight
+    await tester.pump();
+    pages.last.complete((200, {'items': [summary()], 'next_cursor': null}));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Arjun Mehta'), findsNothing, reason: 'response for the old filters is ignored');
+  });
+  testWidgets('seat cap follows the reloaded ride after coming back from payment', (tester) async {
+    var left = 3;
+    final api = bookingApi(extra: {
+      'GET /rides/r1': (_) => (200, ride(seatsLeft: left)),
+      'POST /rides/r1/bookings': (_) {
+        left = 1; // someone else took seats meanwhile
+        return (201, booking('awaiting_payment', seats: 3));
+      },
+    });
+    final c = await pumpApp(tester, api, tokens: const Tokens('a1', 'r1'));
+    c.read(routerProvider).push('/search/ride/r1?seats=3');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Book 3 seats'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(api.count('GET /rides/r1'), 2);
+    expect(find.text('Book 1 seat'), findsOneWidget);
+    expect(tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.add)).onPressed, isNull);
   });
 }

@@ -58,13 +58,23 @@ class _RideDetail extends ConsumerStatefulWidget {
 }
 
 class _RideDetailState extends ConsumerState<_RideDetail> {
-  late final int _max = max(1, min(widget.ride['seats_left'] as int, 6));
   late int _seats = widget.initialSeats.clamp(1, _max);
   String _key = const Uuid().v4(); // same key for retries of the same request; new one when seats change
   bool _busy = false;
   String? _error;
 
   Json get ride => widget.ride;
+  int get _max => max(1, min(ride['seats_left'] as int, 6));
+
+  @override
+  void didUpdateWidget(_RideDetail old) {
+    super.didUpdateWidget(old);
+    if (_seats > _max) {
+      // ride reloaded with fewer seats left
+      _seats = _max;
+      _key = const Uuid().v4();
+    }
+  }
 
   Future<void> _openPay(String bookingId) async {
     await context.push('${Routes.search}/booking/$bookingId/pay');
