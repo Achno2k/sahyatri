@@ -11,4 +11,16 @@ abstract final class Routes {
   static const rides = '/rides';
   static const inbox = '/inbox';
   static const profile = '/profile';
+
+  /// Chat with the driver of a ride (inbox feature resolves or creates the conversation).
+  static String chatForRide(String rideId) => '$inbox/ride/$rideId';
+
+  /// A conversation by id.
+  static String conversation(String id) => '$inbox/c/$id';
+
+  /// Passenger's booking detail (rides feature).
+  static String booking(String id) => '$rides/booking/$id';
+
+  /// Driver's view of one published ride with its requests (rides feature).
+  static String myRide(String id) => '$rides/ride/$id';
 }
