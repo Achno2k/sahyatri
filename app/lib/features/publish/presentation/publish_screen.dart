@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/format.dart';
 import '../../../core/places/place.dart';
@@ -77,7 +78,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
     if (local.isNotEmpty) return;
     setState(() => _saving = true);
     try {
-      final ride = await ref.read(ridesRepoProvider).publish({
+      final body = await ref.read(apiClientProvider).post('/rides', data: {
         'vehicle_id': _vehicleId,
         'origin': _from!.toJson(),
         'destination': _to!.toJson(),
@@ -87,6 +88,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
         'booking_mode': _mode,
         'note': _note.text.trim().isEmpty ? null : _note.text.trim(),
       });
+      final ride = RideSummary.fromJson(body as Map<String, dynamic>);
       ref.invalidate(myRidesProvider);
       if (mounted) setState(() => _published = ride);
     } on ApiError catch (e) {

@@ -115,9 +115,6 @@ class RidesRepo {
   RidesRepo(this._api);
   final ApiClient _api;
 
-  Future<RideSummary> publish(Map<String, dynamic> ride) async =>
-      RideSummary.fromJson((await _api.post('/rides', data: ride)) as Map<String, dynamic>);
-
   Future<void> cancelRide(String id) => _api.post('/rides/$id/cancel');
   Future<void> completeRideDev(String id) => _api.post('/dev/rides/$id/complete');
   Future<void> accept(String bookingId) => _api.post('/bookings/$bookingId/accept');
