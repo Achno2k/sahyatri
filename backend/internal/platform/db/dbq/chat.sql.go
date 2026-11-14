@@ -292,6 +292,16 @@ func (q *Queries) LockChatPassenger(ctx context.Context, passengerID string) err
 	return err
 }
 
+const lockChatSender = `-- name: LockChatSender :exec
+SELECT pg_advisory_xact_lock(hashtextextended('msg:' || $1::text, 0))
+`
+
+// Serializes a sender's sends across conversations so the per-minute limit holds. Taken after the conversation lock.
+func (q *Queries) LockChatSender(ctx context.Context, senderID string) error {
+	_, err := q.db.Exec(ctx, lockChatSender, senderID)
+	return err
+}
+
 const lockConversation = `-- name: LockConversation :one
 SELECT c.id, c.last_seq, c.passenger_id, r.driver_id
 FROM conversations c JOIN rides r ON r.id = c.ride_id WHERE c.id = $1 FOR UPDATE OF c

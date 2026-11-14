@@ -8,7 +8,9 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -245,5 +247,43 @@ func TestChatLimits(t *testing.T) {
 			break
 		}
 		e.want(r, 201, "")
+	}
+}
+
+func TestMessageLimitAcrossConversations(t *testing.T) {
+	e := newEnv(t)
+	driver, _ := e.user(true)
+	pass, pTok := e.user(true)
+	var convs []string
+	for range 2 {
+		r := e.do("POST", "/v1/rides/"+e.ride(driver).String()+"/conversation", pTok, nil)
+		e.want(r, 200, "")
+		convs = append(convs, r.body["id"].(string))
+	}
+	for i := range 19 {
+		e.want(e.do("POST", "/v1/conversations/"+convs[0]+"/messages", pTok, map[string]string{"client_msg_id": fmt.Sprint(i), "body": "x"}), 201, "")
+	}
+	// Slow inserts so both sends would read 19 before either commits without the sender lock.
+	e.exec(`CREATE FUNCTION slow_msg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_sleep(0.3); RETURN NEW; END $$`)
+	e.exec(`CREATE TRIGGER slow_msg BEFORE INSERT ON messages FOR EACH ROW EXECUTE FUNCTION slow_msg()`)
+	codes := make(chan int, 2)
+	var wg sync.WaitGroup
+	for _, c := range convs {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			codes <- e.do("POST", "/v1/conversations/"+c+"/messages", pTok, map[string]string{"client_msg_id": "concurrent", "body": "x"}).code
+		}()
+	}
+	wg.Wait()
+	close(codes)
+	var got []int
+	for c := range codes {
+		got = append(got, c)
+	}
+	var n int
+	_ = e.pool.QueryRow(context.Background(), `SELECT count(*) FROM messages WHERE sender_id = $1`, pass).Scan(&n)
+	if n != 20 || !slices.Contains(got, 201) || !slices.Contains(got, 429) {
+		t.Fatalf("stored %d messages, statuses %v; want 20 and one 201 + one 429", n, got)
 	}
 }

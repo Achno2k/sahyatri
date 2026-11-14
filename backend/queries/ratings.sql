@@ -12,7 +12,9 @@ SELECT count(*) FROM ratings WHERE booking_id = $1;
 UPDATE ratings SET revealed_at = now() WHERE booking_id = $1 AND revealed_at IS NULL RETURNING ratee_id;
 
 -- name: LockUsers :exec
-SELECT id FROM users WHERE id = ANY(@ids::uuid[]) ORDER BY id FOR UPDATE;
+-- NO KEY UPDATE: does not conflict with the KEY SHARE locks rating inserts take on users (FKs),
+-- so two reveals sharing a user wait for each other instead of deadlocking.
+SELECT id FROM users WHERE id = ANY(@ids::uuid[]) ORDER BY id FOR NO KEY UPDATE;
 
 -- name: RecomputeUserRating :exec
 UPDATE users SET
