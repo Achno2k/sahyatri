@@ -63,6 +63,7 @@ class _FormState extends ConsumerState<_Form> {
       });
       if (mounted) context.pop();
     } on ApiError catch (e) {
+      if (!mounted) return; // user left while the request was in flight
       if (e.fields.isNotEmpty) {
         setState(() => _errors = e.fields);
       } else {

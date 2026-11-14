@@ -51,7 +51,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
     );
     if (date == null || !mounted) return;
     final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(start));
-    if (time == null) return;
+    if (time == null || !mounted) return;
     setState(() => _departAt = DateTime(date.year, date.month, date.day, time.hour, time.minute));
   }
 
@@ -90,12 +90,13 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
       ref.invalidate(myRidesProvider);
       if (mounted) setState(() => _published = ride);
     } on ApiError catch (e) {
+      if (!mounted) return;
       setState(() {
         _errors = e.fields;
         _error = e.code == 'onboarding_required' ? 'Finish your profile before publishing a ride.' : e.message;
       });
     } on ApiException catch (e) {
-      setState(() => _error = e.message);
+      if (mounted) setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
