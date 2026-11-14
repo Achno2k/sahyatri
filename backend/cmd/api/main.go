@@ -109,8 +109,14 @@ func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *
 	if cfg.OTPDevMode {
 		sms = auth.LogSMS{Log: log}
 	}
-	// shortcut: S3 presigner not wired yet; the dev presigner is used even when S3_BUCKET is set.
 	var presigner users.Presigner = users.DevPresigner{Log: log}
+	if cfg.S3Bucket != "" {
+		s3p, err := users.NewS3Presigner(context.Background(), cfg.S3Bucket, cfg.S3Region, cfg.S3Endpoint)
+		if err != nil {
+			panic("s3 presigner: " + err.Error()) // startup only; never serve with a broken upload config
+		}
+		presigner = s3p
+	}
 	authSvc := auth.NewService(auth.NewRepo(pool), tokens, auth.Config{
 		OtpHMACKey: cfg.OTPHMACKey, OtpDevMode: cfg.OTPDevMode, SMS: sms, Photos: photos,
 		Google: auth.GoogleVerifier(cfg.GoogleClientIDs), Apple: auth.AppleVerifier(cfg.AppleClientIDs),
