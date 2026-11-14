@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -98,47 +99,105 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final t = Theme.of(context).textTheme;
     final results = _results;
     return Scaffold(
-      appBar: AppBar(title: const Text('Find a ride')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
+        child: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 24),
+        child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PlaceField(label: 'Leaving from', value: _from, onChanged: (p) => _edit(() => _from = p)),
-          const SizedBox(height: 12),
-          PlaceField(label: 'Going to', value: _to, onChanged: (p) => _edit(() => _to = p)),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: _pickDate,
-                  child: InputDecorator(
-                    decoration: const InputDecoration(labelText: 'Date'),
-                    child: Text(rideDate(_date), style: t.titleMedium),
+          Container(
+            color: AppColors.ink,
+            padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 20, 20, 64),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('FIND A RIDE', style: t.labelSmall?.copyWith(letterSpacing: 2, color: AppColors.accentSoft)),
+                const SizedBox(height: 6),
+                Text('Where are you headed?', style: t.headlineMedium?.copyWith(color: AppColors.paper)),
+              ],
+            ),
+          ),
+          Transform.translate(
+            offset: const Offset(0, -44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          const _RouteMarkers(),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                PlaceField(label: 'Leaving from', value: _from, bare: true, onChanged: (p) => _edit(() => _from = p)),
+                                const Divider(),
+                                PlaceField(label: 'Going to', value: _to, bare: true, onChanged: (p) => _edit(() => _to = p)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Divider(),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: _pickDate,
+                              child: InputDecorator(
+                                decoration: const InputDecoration(
+                                  labelText: 'Date',
+                                  filled: false,
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  prefixIcon: Icon(Icons.calendar_today_outlined, size: 18, color: AppColors.muted),
+                                ),
+                                child: Text(rideDate(_date), style: t.titleMedium),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          SeatStepper(value: _seats, max: 6, onChanged: (v) => _edit(() => _seats = v)),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(onPressed: _loading ? null : _search, child: const Text('Find rides')),
+                      if (_error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(_error!, style: t.bodyMedium?.copyWith(color: AppColors.danger)),
+                        ),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
-              SeatStepper(value: _seats, max: 6, onChanged: (v) => _edit(() => _seats = v)),
-            ],
-          ),
-          const SizedBox(height: 16),
-          FilledButton(onPressed: _loading ? null : _search, child: const Text('Search')),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(_error!, style: const TextStyle(color: AppColors.danger)),
             ),
-          const SizedBox(height: 20),
+          ),
+          if (results != null && results.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+              child: Text(
+                '${results.length}${_next != null ? '+' : ''} ${results.length == 1 ? 'RIDE' : 'RIDES'} · ${rideDate(_date).toUpperCase()}',
+                style: t.labelSmall?.copyWith(letterSpacing: 1.2, color: AppColors.muted),
+              ),
+            ),
           if (results != null && results.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
               child: Text('No rides on this route that day. Try another date.',
                   style: t.bodyMedium?.copyWith(color: AppColors.muted), textAlign: TextAlign.center),
             ),
           for (final ride in results ?? const <Json>[])
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: RideCard(
                 ride: ride,
                 onTap: () => context.push('${Routes.search}/ride/${ride['id']}?seats=${_query!['seats']}'),
@@ -146,9 +205,35 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
           if (_loading) const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator())),
           if (!_loading && _next != null && results != null)
-            OutlinedButton(onPressed: () => _search(more: true), child: const Text('Show more rides')),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: OutlinedButton(onPressed: () => _search(more: true), child: const Text('Show more rides')),
+            ),
         ],
       ),
+      ),
+      ),
+    );
+  }
+}
+
+/// Origin dot, connecting line and destination square, as on the Find prototype.
+class _RouteMarkers extends StatelessWidget {
+  const _RouteMarkers();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 11,
+          height: 11,
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.ink, width: 2)),
+        ),
+        Container(width: 2, height: 52, color: AppColors.line),
+        Container(width: 11, height: 11, decoration: BoxDecoration(color: AppColors.brand, borderRadius: BorderRadius.circular(2))),
+      ],
     );
   }
 }

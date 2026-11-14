@@ -10,9 +10,12 @@ import '../theme.dart';
 
 /// Tappable field that opens a search sheet over GET /places/autocomplete.
 class PlaceField extends StatelessWidget {
-  const PlaceField({super.key, required this.label, required this.value, required this.onChanged});
+  const PlaceField({super.key, required this.label, required this.value, required this.onChanged, this.bare = false});
 
   final String label;
+
+  /// No box, for fields that sit inside a card.
+  final bool bare;
   final Place? value;
   final ValueChanged<Place> onChanged;
 
@@ -30,7 +33,16 @@ class PlaceField extends StatelessWidget {
         if (p != null) onChanged(p);
       },
       child: InputDecorator(
-        decoration: InputDecoration(labelText: label),
+        decoration: bare
+            ? InputDecoration(
+                labelText: label,
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              )
+            : InputDecoration(labelText: label),
         isEmpty: value == null,
         child: Text(value?.name ?? '', style: Theme.of(context).textTheme.titleMedium),
       ),

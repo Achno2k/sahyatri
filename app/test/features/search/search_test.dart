@@ -122,7 +122,7 @@ void main() {
     await pickPlace(tester, 'Leaving from', 'del', 'Delhi');
     await pickPlace(tester, 'Going to', 'jai', 'Jaipur');
     await tester.tap(find.byTooltip('More seats'));
-    await tester.tap(find.widgetWithText(FilledButton, 'Search'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Find rides'));
     await tester.pumpAndSettle();
 
     final q = api.calls.lastWhere((r) => r.path == '/search/rides').queryParameters;
@@ -138,6 +138,7 @@ void main() {
     expect(find.text('₹690'), findsOneWidget);
     expect(find.text('Instant booking'), findsOneWidget);
 
+    await tester.ensureVisible(find.textContaining('Arjun Mehta'));
     await tester.tap(find.textContaining('Arjun Mehta'));
     await tester.pumpAndSettle();
     expect(find.text('Book 2 seats'), findsOneWidget);
@@ -146,7 +147,7 @@ void main() {
   testWidgets('search without places asks for them and sends nothing', (tester) async {
     final api = bookingApi();
     await pumpApp(tester, api, tokens: const Tokens('a1', 'r1'));
-    await tester.tap(find.widgetWithText(FilledButton, 'Search'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Find rides'));
     await tester.pump();
 
     expect(find.text('Choose where you are leaving from and going to'), findsOneWidget);
@@ -266,7 +267,7 @@ void main() {
       expect(pages, hasLength(n));
     }
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Search'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Find rides'));
     await sent(1);
     pages.last.complete((200, {'items': [summary()], 'next_cursor': 'c1'}));
     await tester.pumpAndSettle();
@@ -277,7 +278,7 @@ void main() {
     expect(find.textContaining('Arjun Mehta'), findsNothing);
     expect(find.text('Show more rides'), findsNothing);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Search'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Find rides'));
     await sent(2);
     final q = api.calls.last.queryParameters;
     expect(q['seats'], 2);
