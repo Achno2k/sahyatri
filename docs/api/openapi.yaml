@@ -1,0 +1,681 @@
+openapi: 3.0.3
+info:
+  title: Sahyatri API
+  version: "1.0.0"
+  description: |
+    Phase 1 API. All paths under /v1. JSON only, snake_case fields.
+    Timestamps are RFC 3339 UTC. Dates (dob) are YYYY-MM-DD. Money is integer paise.
+    IDs are UUID v7 strings.
+
+    Errors always use one envelope:
+      {"error": {"code": "validation_error", "message": "…", "fields": {"name": "required"}}}
+    `fields` is present only for validation_error.
+
+    Auth: `Authorization: Bearer <access_token>` (JWT, 15 min). On 401 `unauthorized`, call
+    POST /auth/refresh once (one refresh at a time) and retry. Refresh tokens rotate on every use.
+servers:
+  - url: http://localhost:8081/v1
+security:
+  - bearer: []
+
+tags:
+  - name: auth
+  - name: users
+  - name: vehicles
+
+paths:
+  /auth/otp/send:
+    post:
+      tags: [auth]
+      summary: Send a login OTP by SMS
+      description: |
+        Limits: 30 s resend cooldown per phone, 5 sends per phone per hour, 20 per IP per hour.
+        Code: 6 digits, valid 5 min, 5 attempts. Sending a new code invalidates the previous one.
+        Dev mode (OTP_DEV_MODE=true): the code is always 123456.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OtpSendRequest' }
+      responses:
+        '200':
+          description: Code sent
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpSent' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/otp/verify:
+    post:
+      tags: [auth]
+      summary: Verify a login OTP and sign in (creates the user on first login)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OtpVerifyRequest' }
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '400': { $ref: '#/components/responses/OtpError' }
+        '403': { $ref: '#/components/responses/AccountDeleted' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /auth/google:
+    post:
+      tags: [auth]
+      summary: Sign in with a Google ID token (creates the user on first login)
+      description: |
+        Nonce: the app makes a random `nonce`, passes sha256_hex(nonce) to Google Sign-In,
+        and sends the raw `nonce` here. The server checks the token's nonce claim equals sha256_hex(nonce).
+        Never links accounts by email. New social users have no phone and must verify one
+        (POST /me/phone/send + /me/phone/verify) during onboarding.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SocialSignInRequest' }
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '401': { $ref: '#/components/responses/InvalidIdToken' }
+        '403': { $ref: '#/components/responses/AccountDeleted' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /auth/apple:
+    post:
+      tags: [auth]
+      summary: Sign in with an Apple identity token (creates the user on first login)
+      description: |
+        Same nonce rule as /auth/google (Apple's nonce claim is sha256_hex(nonce)).
+        Apple sends the user's name only on the first sign-in; pass it in `name` when present.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SocialSignInRequest' }
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '401': { $ref: '#/components/responses/InvalidIdToken' }
+        '403': { $ref: '#/components/responses/AccountDeleted' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      summary: Rotate the refresh token and get a new access token
+      description: |
+        Every call returns a new refresh token; store it and drop the old one.
+        A token already used is accepted once more within 60 s (lost response). Any other reuse
+        revokes the whole session (401 invalid_refresh_token): send the user to sign in.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string }
+              additionalProperties: false
+      responses:
+        '200':
+          description: New token pair
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenPair' }
+        '401':
+          description: invalid_refresh_token (unknown, expired, revoked or reused token)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Revoke the current session
+      description: The access token stays valid until it expires (max 15 min); the app should drop it.
+      responses:
+        '204': { description: Logged out }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /auth/logout-all:
+    post:
+      tags: [auth]
+      summary: Revoke every session of the current user
+      responses:
+        '204': { description: All sessions revoked }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me:
+    get:
+      tags: [users]
+      summary: Current user's own profile
+      responses:
+        '200':
+          description: Me
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    patch:
+      tags: [users]
+      summary: Edit own profile
+      description: |
+        Only name, gender, email, dob, bio are accepted; any other field is a 422.
+        Omitted field = unchanged. `null` clears email, dob or bio (name and gender cannot be cleared).
+        When name, gender and a verified phone all exist, the server sets onboarded_at.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MePatch' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /me/phone/send:
+    post:
+      tags: [users]
+      summary: Send an OTP to a phone the user wants to add (social sign-ups) or change to
+      description: Same limits as /auth/otp/send. 409 phone_taken if the phone belongs to another user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OtpSendRequest' }
+      responses:
+        '200':
+          description: Code sent
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpSent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/PhoneTaken' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /me/phone/verify:
+    post:
+      tags: [users]
+      summary: Verify the OTP and set the phone on the current user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, code]
+              properties:
+                phone: { $ref: '#/components/schemas/Phone' }
+                code: { type: string, pattern: '^[0-9]{6}$' }
+              additionalProperties: false
+      responses:
+        '200':
+          description: Phone set and verified
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '400': { $ref: '#/components/responses/OtpError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/PhoneTaken' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /me/photo-url:
+    post:
+      tags: [users]
+      summary: Get a presigned S3 PUT URL for a new profile photo
+      description: |
+        The server sets the user's photo to the returned key right away. Upload with
+        `PUT upload_url`, sending exactly the returned `headers` (Content-Type and Content-Length
+        are signed, so the body must be exactly size_bytes). Max 5 MB, JPEG/PNG/WebP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content_type, size_bytes]
+              properties:
+                content_type: { type: string, enum: [image/jpeg, image/png, image/webp] }
+                size_bytes: { type: integer, minimum: 1, maximum: 5242880 }
+              additionalProperties: false
+      responses:
+        '200':
+          description: Upload URL
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PhotoUpload' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /me/fcm-token:
+    put:
+      tags: [users]
+      summary: Set the FCM push token for the current session (device)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fcm_token]
+              properties:
+                fcm_token: { type: string, minLength: 1, maxLength: 4096 }
+              additionalProperties: false
+      responses:
+        '204': { description: Saved }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /users/{id}:
+    get:
+      tags: [users]
+      summary: Public profile of any user
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Public user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicUser' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /users/{id}/ratings:
+    get:
+      tags: [users]
+      summary: Revealed ratings a user received, newest first
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of ratings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/RatingReceived' }
+                  next_cursor:
+                    type: string
+                    nullable: true
+                    description: Pass as `cursor` for the next page; null on the last page.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /vehicles:
+    get:
+      tags: [vehicles]
+      summary: Current user's vehicles (deleted ones excluded), oldest first
+      responses:
+        '200':
+          description: Vehicles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Vehicle' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [vehicles]
+      summary: Add a vehicle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VehicleCreate' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vehicle' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /vehicles/{id}:
+    patch:
+      tags: [vehicles]
+      summary: Edit own vehicle (omitted fields unchanged)
+      description: Rides keep a snapshot of the vehicle taken at publish, so edits never change existing rides.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VehiclePatch' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vehicle' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      tags: [vehicles]
+      summary: Delete own vehicle (soft delete)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema: { type: string }
+      description: Opaque cursor from the previous page's next_cursor.
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+
+  responses:
+    ValidationError:
+      description: validation_error (fields maps field name to a short reason) or invalid_json
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+          example:
+            error: { code: validation_error, message: Some fields are invalid., fields: { phone: must be an E.164 number like +919812345678 } }
+    Unauthorized:
+      description: unauthorized (missing, malformed or expired access token)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    NotFound:
+      description: not_found (also returned for resources the caller does not own)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    RateLimited:
+      description: rate_limited. The Retry-After header gives seconds to wait.
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    OtpError:
+      description: |
+        otp_invalid (wrong code, attempts left) or
+        otp_expired (no active code: expired, already used, or 5 wrong attempts; request a new one)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    PhoneTaken:
+      description: phone_taken (the phone belongs to another account; no merge in phase 1)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    InvalidIdToken:
+      description: invalid_id_token (bad signature, issuer, audience, expiry or nonce)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    AccountDeleted:
+      description: account_deleted
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: |
+                Stable machine code. Wave 1 codes: invalid_json, validation_error, unauthorized,
+                forbidden, onboarding_required, not_found, method_not_allowed, rate_limited,
+                otp_invalid, otp_expired, phone_taken, invalid_id_token, invalid_refresh_token,
+                account_deleted, internal.
+            message: { type: string, description: Human readable, English. }
+            fields:
+              type: object
+              additionalProperties: { type: string }
+
+    Phone:
+      type: string
+      pattern: '^\+[1-9][0-9]{6,14}$'
+      description: E.164, e.g. +919812345678
+      example: '+919812345678'
+
+    Platform:
+      type: string
+      enum: [ios, android]
+
+    Gender:
+      type: string
+      enum: [male, female, other]
+
+    OtpSendRequest:
+      type: object
+      required: [phone]
+      properties:
+        phone: { $ref: '#/components/schemas/Phone' }
+      additionalProperties: false
+
+    OtpSent:
+      type: object
+      required: [expires_in_s, resend_after_s]
+      properties:
+        expires_in_s: { type: integer, example: 300 }
+        resend_after_s: { type: integer, example: 30 }
+
+    OtpVerifyRequest:
+      type: object
+      required: [phone, code, platform]
+      properties:
+        phone: { $ref: '#/components/schemas/Phone' }
+        code: { type: string, pattern: '^[0-9]{6}$' }
+        platform: { $ref: '#/components/schemas/Platform' }
+      additionalProperties: false
+
+    SocialSignInRequest:
+      type: object
+      required: [id_token, nonce, platform]
+      properties:
+        id_token: { type: string }
+        nonce: { type: string, minLength: 16, description: Raw nonce; the token must carry sha256_hex(nonce). }
+        platform: { $ref: '#/components/schemas/Platform' }
+        name:
+          type: string
+          maxLength: 60
+          description: Apple only, first sign-in. Used for new users when the token has no name.
+      additionalProperties: false
+
+    TokenPair:
+      type: object
+      required: [access_token, access_expires_at, refresh_token, refresh_expires_at]
+      properties:
+        access_token: { type: string }
+        access_expires_at: { type: string, format: date-time }
+        refresh_token: { type: string }
+        refresh_expires_at:
+          type: string
+          format: date-time
+          description: Session expiry. Slides forward 60 days on every refresh.
+
+    AuthResponse:
+      allOf:
+        - $ref: '#/components/schemas/TokenPair'
+        - type: object
+          required: [user]
+          properties:
+            user: { $ref: '#/components/schemas/Me' }
+
+    Me:
+      type: object
+      required: [id, phone, phone_verified_at, name, gender, email, dob, bio, photo_url, onboarded_at, rating_avg, rating_count, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        phone: { type: string, nullable: true, description: E.164; null for social sign-ups until verified }
+        phone_verified_at: { type: string, format: date-time, nullable: true }
+        name: { type: string, description: Empty string until set (social or phone sign-ups without a name) }
+        gender:
+          allOf: [{ $ref: '#/components/schemas/Gender' }]
+          nullable: true
+        email: { type: string, nullable: true }
+        dob: { type: string, format: date, nullable: true }
+        bio: { type: string, nullable: true }
+        photo_url: { type: string, nullable: true }
+        onboarded_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Null until name, gender and a verified phone all exist. Publish, request and chat need it (403 onboarding_required).
+        rating_avg: { type: number, format: float, nullable: true, description: 'One decimal, 1.0 to 5.0; null with no visible ratings' }
+        rating_count: { type: integer }
+        created_at: { type: string, format: date-time }
+
+    MePatch:
+      type: object
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60, description: Trimmed }
+        gender: { $ref: '#/components/schemas/Gender' }
+        email: { type: string, format: email, maxLength: 254, nullable: true }
+        dob: { type: string, format: date, nullable: true, description: Must be in the past }
+        bio: { type: string, maxLength: 500, nullable: true }
+      additionalProperties: false
+
+    PhotoUpload:
+      type: object
+      required: [upload_url, method, headers, photo_url, expires_at]
+      properties:
+        upload_url: { type: string }
+        method: { type: string, enum: [PUT] }
+        headers:
+          type: object
+          additionalProperties: { type: string }
+          description: Send exactly these headers with the PUT.
+        photo_url: { type: string, description: Where the photo is served after upload }
+        expires_at: { type: string, format: date-time }
+
+    PublicUser:
+      type: object
+      description: Never includes phone, dob, email or sessions.
+      required: [id, name, gender, bio, photo_url, rating_avg, rating_count, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        gender:
+          allOf: [{ $ref: '#/components/schemas/Gender' }]
+          nullable: true
+        bio: { type: string, nullable: true }
+        photo_url: { type: string, nullable: true }
+        rating_avg: { type: number, format: float, nullable: true }
+        rating_count: { type: integer }
+        created_at: { type: string, format: date-time, description: Member since }
+
+    UserSummary:
+      type: object
+      required: [id, name, photo_url]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        photo_url: { type: string, nullable: true }
+
+    RatingReceived:
+      type: object
+      required: [id, stars, comment, rater, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        stars: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, nullable: true }
+        rater: { $ref: '#/components/schemas/UserSummary' }
+        created_at: { type: string, format: date-time }
+
+    Vehicle:
+      type: object
+      required: [id, make, model, color, plate, passenger_seats, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        make: { type: string }
+        model: { type: string }
+        color: { type: string }
+        plate: { type: string, description: 'Uppercased, spaces and dashes removed, e.g. MH12AB1234' }
+        passenger_seats: { type: integer, minimum: 1, maximum: 6, description: Excludes the driver }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    VehicleCreate:
+      type: object
+      required: [make, model, color, plate, passenger_seats]
+      properties:
+        make: { type: string, minLength: 1, maxLength: 40 }
+        model: { type: string, minLength: 1, maxLength: 40 }
+        color: { type: string, minLength: 1, maxLength: 30 }
+        plate: { type: string, minLength: 4, maxLength: 15 }
+        passenger_seats: { type: integer, minimum: 1, maximum: 6 }
+      additionalProperties: false
+
+    VehiclePatch:
+      type: object
+      minProperties: 1
+      properties:
+        make: { type: string, minLength: 1, maxLength: 40 }
+        model: { type: string, minLength: 1, maxLength: 40 }
+        color: { type: string, minLength: 1, maxLength: 30 }
+        plate: { type: string, minLength: 4, maxLength: 15 }
+        passenger_seats: { type: integer, minimum: 1, maximum: 6 }
+      additionalProperties: false
