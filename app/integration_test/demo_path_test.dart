@@ -314,7 +314,7 @@ Future<void> signOut(WidgetTester t, String who, {bool shots = true}) async {
   await tapIt(t, find.text('Log out'));
   await waitFor(t, find.text('Log out?'));
   if (shots && who == 'driver') await shot(t, 'logout-dialog');
-  await tapIt(t, find.descendant(of: find.byType(Dialog), matching: find.text('Log out')));
+  await tapIt(t, find.text('Log out').last); // the dialog's action (Cupertino on iOS)
   await waitFor(t, find.text('Continue with phone'));
 }
 
