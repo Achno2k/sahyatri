@@ -712,7 +712,8 @@ paths:
         otherwise it expires and the payment is refunded.
         Dev mode (PAYMENTS_DEV_MODE=true, no Razorpay keys): send razorpay_order_id = payment.gateway_order_id,
         razorpay_payment_id = "dev_pay", razorpay_signature = "dev". The server ignores the client payment ID in dev mode
-        and records its own unique "dev_pay_<uuid>". It runs the same capture code path.
+        and records "dev_pay_<payment order id>": unique per booking and the same on a retry, like a real Razorpay retry.
+        It runs the same capture code path.
       parameters: [{ $ref: '#/components/parameters/Id' }]
       requestBody:
         required: true
@@ -977,7 +978,7 @@ components:
             code:
               type: string
               description: |
-                Stable machine code. Wave 1 codes: invalid_json, validation_error, unauthorized,
+                Stable machine code. Wave 1 codes: invalid_json, payload_too_large (413), validation_error, unauthorized,
                 forbidden, onboarding_required, not_found, method_not_allowed, rate_limited,
                 otp_invalid, otp_expired, phone_taken, invalid_id_token, invalid_refresh_token,
                 account_deleted, internal. Later codes: see responses Conflict, plus payment_invalid.
