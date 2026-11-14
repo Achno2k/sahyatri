@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:pinput/pinput.dart';
 
 import '../../../core/format.dart';
-import 'package:flutter/services.dart';
-
 import '../../../core/api/api_exception.dart';
 import '../../../core/theme.dart';
 import '../application/auth_service.dart';
@@ -119,6 +119,16 @@ class _PhoneOtpFormState extends State<PhoneOtpForm> {
 
   Widget _codeStep(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final box = PinTheme(
+      width: 46,
+      height: 56,
+      textStyle: text.headlineSmall?.copyWith(fontFamily: AppFonts.sans),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.line),
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -138,19 +148,23 @@ class _PhoneOtpFormState extends State<PhoneOtpForm> {
           ],
         ),
         const SizedBox(height: 8),
-        TextField(
+        Pinput(
           key: const Key('code-field'),
+          length: 6,
           controller: _code,
           autofocus: true,
-          keyboardType: TextInputType.number,
-          autofillHints: const [AutofillHints.oneTimeCode],
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-          textAlign: TextAlign.center,
-          style: text.headlineSmall?.copyWith(fontFamily: AppFonts.sans, letterSpacing: 8),
-          decoration: const InputDecoration(labelText: '6-digit code'),
-          onChanged: (v) {
-            if (v.length == 6) _submitCode();
+          defaultPinTheme: box,
+          focusedPinTheme: box.copyBorderWith(border: Border.all(color: AppColors.ink, width: 1.5)),
+          submittedPinTheme: box.copyDecorationWith(color: AppColors.paper),
+          errorPinTheme: box.copyBorderWith(border: Border.all(color: AppColors.danger, width: 1.5)),
+          forceErrorState: _error != null,
+          separatorBuilder: (_) => const SizedBox(width: 8),
+          hapticFeedbackType: HapticFeedbackType.lightImpact,
+          closeKeyboardWhenCompleted: false,
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
           },
+          onCompleted: (_) => _submitCode(),
         ),
         _ErrorLine(_error),
         const SizedBox(height: 16),
@@ -178,7 +192,7 @@ class _ErrorLine extends StatelessWidget {
       ? const SizedBox.shrink()
       : Padding(
           padding: const EdgeInsets.only(top: 8, left: 4),
-          child: Text(error!, style: const TextStyle(color: AppColors.danger, fontSize: 13)),
+          child: Text(error!, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.danger)),
         );
 }
 

@@ -90,6 +90,10 @@ void main() {
     await settle(tester);
     expect(find.text('This code has expired. Tap "Resend code" to get a new one.'), findsOneWidget);
     expect(find.byKey(const Key('code-field')), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('code-field')), '1'); // editing clears the error
+    await tester.pump();
+    expect(find.text('This code has expired. Tap "Resend code" to get a new one.'), findsNothing);
   });
 
   testWidgets('rate limited send shows a wait message', (tester) async {
