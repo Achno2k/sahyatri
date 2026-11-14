@@ -31,7 +31,8 @@ void main() {
     await tester.tap(find.text('From'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'pu');
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300)); // debounce fires, request starts
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
     expect(api.calls.single.queryParameters, {'q': 'pu'});
     await tester.tap(find.text('Pune, Maharashtra'));
