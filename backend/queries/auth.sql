@@ -2,6 +2,10 @@
 -- Serializes sends per phone so the cooldown and hourly limits hold under concurrent requests.
 SELECT pg_advisory_xact_lock(hashtextextended('otp:' || @phone::text, 0));
 
+-- name: LockOtpIP :exec
+-- Taken after LockOtpPhone (fixed order, so no deadlock); makes the per-IP limit hold across phones.
+SELECT pg_advisory_xact_lock(hashtextextended('otp-ip:' || host(sqlc.arg(ip)::inet), 0));
+
 -- name: OtpPhoneStats :one
 SELECT count(*) AS sends, COALESCE(max(created_at), 'epoch')::timestamptz AS last_at
 FROM otp_challenges WHERE phone = $1 AND created_at > now() - interval '1 hour';

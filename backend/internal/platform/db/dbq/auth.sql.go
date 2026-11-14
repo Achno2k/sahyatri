@@ -276,6 +276,16 @@ func (q *Queries) InsertRefreshToken(ctx context.Context, arg InsertRefreshToken
 	return err
 }
 
+const lockOtpIP = `-- name: LockOtpIP :exec
+SELECT pg_advisory_xact_lock(hashtextextended('otp-ip:' || host($1::inet), 0))
+`
+
+// Taken after LockOtpPhone (fixed order, so no deadlock); makes the per-IP limit hold across phones.
+func (q *Queries) LockOtpIP(ctx context.Context, ip netip.Addr) error {
+	_, err := q.db.Exec(ctx, lockOtpIP, ip)
+	return err
+}
+
 const lockOtpPhone = `-- name: LockOtpPhone :exec
 SELECT pg_advisory_xact_lock(hashtextextended('otp:' || $1::text, 0))
 `
