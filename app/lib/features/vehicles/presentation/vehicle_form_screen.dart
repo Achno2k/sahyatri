@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/api/api_exception.dart';
+import '../../../core/routes.dart';
 import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/ink_header.dart';
 import '../../search/presentation/seat_stepper.dart';
-
-import '../../../core/api/api_exception.dart';
 import '../data/vehicles_repository.dart';
 
 /// Add a vehicle ([id] null) or edit one.
@@ -81,7 +81,9 @@ class _FormState extends ConsumerState<_Form> {
     try {
       final v = widget.vehicle;
       await (v == null ? ctrl.add(fields) : ctrl.edit(v.id, fields));
-      if (mounted) context.pop();
+      if (!mounted) return;
+      // Came from Publish's "Add vehicle": go back there with the new car (QA-07).
+      GoRouterState.of(context).uri.queryParameters['then'] == 'publish' ? context.go(Routes.publish) : context.pop();
     } on ApiError catch (e) {
       if (!mounted) return; // user left while the request was in flight
       if (e.fields.isNotEmpty) {

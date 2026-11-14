@@ -43,10 +43,38 @@ class YourRidesScreen extends StatelessWidget {
                 ),
               ),
               const Expanded(child: TabBarView(children: [_PassengerTab(), _DriverTab()])),
+              const _OpenDriverTabForDrivers(),
             ],
           ),
         ),
       );
+}
+
+/// Opens on "As driver" when the user has upcoming rides to drive and no upcoming bookings (QA-12). Decides once.
+class _OpenDriverTabForDrivers extends ConsumerStatefulWidget {
+  const _OpenDriverTabForDrivers();
+
+  @override
+  ConsumerState<_OpenDriverTabForDrivers> createState() => _OpenDriverTabForDriversState();
+}
+
+class _OpenDriverTabForDriversState extends ConsumerState<_OpenDriverTabForDrivers> {
+  bool _decided = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_decided) return const SizedBox.shrink();
+    final bookings = ref.watch(myBookingsProvider('upcoming')).valueOrNull;
+    final rides = ref.watch(myRidesProvider('upcoming')).valueOrNull;
+    if (bookings != null && rides != null) {
+      _decided = true;
+      if (bookings.isEmpty && rides.isNotEmpty) {
+        final tabs = DefaultTabController.of(context);
+        WidgetsBinding.instance.addPostFrameCallback((_) => tabs.index = 1);
+      }
+    }
+    return const SizedBox.shrink();
+  }
 }
 
 class _DriverTab extends ConsumerWidget {

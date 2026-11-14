@@ -15,13 +15,16 @@ String modeLabel(Json ride) => ride['booking_mode'] == 'instant' ? 'Instant book
 
 /// One RideSummary: times, places, driver, price per seat, seats left.
 class RideCard extends StatelessWidget {
-  const RideCard({super.key, required this.ride, this.onTap, this.showDate = true});
+  const RideCard({super.key, required this.ride, this.onTap, this.showDate = true, this.mine = false});
 
   final Json ride;
 
   /// Off in lists whose header already names the date.
   final bool showDate;
   final VoidCallback? onTap;
+
+  /// The caller drives this ride: tagged so drivers searching their own route are not confused (QA-14).
+  final bool mine;
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +73,7 @@ class RideCard extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
+                  if (mine) const _Chip(icon: Icons.person_outline, label: 'Your ride', color: AppColors.paper, background: AppColors.ink),
                   _Chip(
                     icon: instant ? Icons.bolt : Icons.how_to_reg_outlined,
                     label: modeLabel(ride),

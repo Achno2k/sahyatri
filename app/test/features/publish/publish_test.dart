@@ -70,9 +70,25 @@ Future<void> tapVisible(WidgetTester tester, Finder f) async {
 }
 
 void main() {
-  testWidgets('no vehicle: asks to add one first', (tester) async {
-    await openPublish(tester, vehicles: []);
+  testWidgets('no vehicle: asks to add one first, then comes back to Publish with it', (tester) async {
+    final api = await openPublish(tester, vehicles: []);
     expect(find.text('Add your vehicle first'), findsOneWidget);
+    api.routes['POST /vehicles'] = (r) => (201, {
+          'id': 'v2',
+          ...Map<String, Object?>.from(r.data as Map),
+          'created_at': '2026-11-01T10:00:00Z',
+          'updated_at': '2026-11-01T10:00:00Z',
+        });
+
+    await tester.tap(find.text('Add vehicle'));
+    await tester.pumpAndSettle();
+    for (final (key, value) in [('Make', 'Maruti'), ('Model', 'Swift'), ('Colour', 'White'), ('Number plate', 'MH12AB1234')]) {
+      await tester.enterText(find.byKey(Key(key)), value);
+    }
+    await tapVisible(tester, find.text('Save'));
+
+    expect(find.text('Publish ride'), findsOneWidget);
+    expect(find.text('Maruti Swift · MH12AB1234'), findsOneWidget);
   });
 
   testWidgets('checks the form, then publishes with paise, UTC time and the chosen options', (tester) async {

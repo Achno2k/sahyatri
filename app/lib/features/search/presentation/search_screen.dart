@@ -12,6 +12,7 @@ import '../../../core/routes.dart';
 import '../../../core/theme.dart';
 import '../../../core/widgets/place_field.dart';
 import '../application/booking_api.dart';
+import '../../inbox/application/inbox_providers.dart' show meIdProvider;
 import 'ride_card.dart';
 import 'seat_stepper.dart';
 import '../../auth/presentation/brand_mark.dart';
@@ -101,6 +102,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final t = Theme.of(context).textTheme;
     final results = _results;
     final firstName = (ref.watch(meProvider).valueOrNull?.name ?? '').split(' ').first;
+    final meId = ref.watch(meIdProvider).valueOrNull;
     return Scaffold(
       body: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
@@ -236,6 +238,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               child: RideCard(
                 ride: ride,
                 showDate: false,
+                mine: meId != null && (ride['driver'] as Json)['id'] == meId,
                 onTap: () => context.push('${Routes.search}/ride/${ride['id']}?seats=${_query!['seats']}'),
               ),
             ),

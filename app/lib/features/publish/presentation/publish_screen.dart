@@ -446,7 +446,7 @@ class _NoVehicle extends StatelessWidget {
             const SizedBox(height: 8),
             const Text('Passengers see the car they will travel in.', textAlign: TextAlign.center),
             const SizedBox(height: 16),
-            FilledButton(onPressed: () => context.go('${Routes.profile}/vehicles/add'), child: const Text('Add vehicle')),
+            FilledButton(onPressed: () => context.go('${Routes.profile}/vehicles/add?then=publish'), child: const Text('Add vehicle')),
           ]),
         ),
       );
