@@ -1,0 +1,285 @@
+package rides
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/Achno2k/sahyatri/backend/internal/places"
+	"github.com/Achno2k/sahyatri/backend/internal/platform/httpx"
+	"github.com/Achno2k/sahyatri/backend/internal/platform/testdb"
+)
+
+func TestFeePaise(t *testing.T) {
+	for d, want := range map[int]int{0: 900, 99_999: 900, 100_000: 1900, 300_000: 1900, 300_001: 2900, 2_000_000: 2900} {
+		if got := FeePaise(d); got != want {
+			t.Errorf("FeePaise(%d) = %d, want %d", d, got, want)
+		}
+	}
+}
+
+func newUser(t *testing.T, pool *pgxpool.Pool, onboarded bool) uuid.UUID {
+	t.Helper()
+	id := uuid.Must(uuid.NewV7())
+	var gender any = "female"
+	if !onboarded {
+		gender = nil
+	}
+	phone := fmt.Sprintf("+91%010d", time.Now().UnixNano()%1e10)
+	must(t, exec(pool, `INSERT INTO users (id, phone, phone_verified_at, name, gender) VALUES ($1, $2, now(), 'Asha', $3)`, id, phone, gender))
+	return id
+}
+
+func newVehicle(t *testing.T, pool *pgxpool.Pool, owner uuid.UUID, seats int) uuid.UUID {
+	t.Helper()
+	id := uuid.Must(uuid.NewV7())
+	must(t, exec(pool, `INSERT INTO vehicles (id, owner_id, make, model, color, plate, passenger_seats) VALUES ($1, $2, 'Maruti', 'Swift', 'White', 'MH12AB1234', $3)`, id, owner, seats))
+	return id
+}
+
+func exec(pool *pgxpool.Pool, sql string, args ...any) error {
+	_, err := pool.Exec(context.Background(), sql, args...)
+	return err
+}
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// wantErr checks an API error code, and the field for validation errors.
+func wantErr(t *testing.T, err error, code, field string) {
+	t.Helper()
+	var e *httpx.Error
+	if !errors.As(err, &e) || e.Code != code || field != "" && e.Fields[field] == "" {
+		t.Fatalf("want %s on %q, got %v (%+v)", code, field, err, e)
+	}
+}
+
+var (
+	pune   = PlacePoint{"Pune", 18.5204, 73.8567}
+	mumbai = PlacePoint{"Mumbai", 19.0760, 72.8777}
+)
+
+func setup(t *testing.T) (*pgxpool.Pool, Service) {
+	pool := testdb.New(t)
+	return pool, NewService(NewRepo(pool), places.NewDev(places.NewDevRepo()), "https://cdn.test")
+}
+
+func TestPublish(t *testing.T) {
+	pool, s := setup(t)
+	ctx := context.Background()
+	driver := newUser(t, pool, true)
+	other := newUser(t, pool, true)
+	car := newVehicle(t, pool, driver, 4)
+	depart := time.Now().Add(48 * time.Hour).Truncate(time.Second)
+	in := CreateRequest{VehicleID: car, Origin: pune, Destination: mumbai, DepartAt: depart, SeatsTotal: 3,
+		PricePaise: 50000, BookingMode: "instant", Stops: []Stop{{Name: "Lonavala", Lat: 18.7546, Lng: 73.4062}}}
+	must(t, in.Validate())
+
+	ride, err := s.Create(ctx, driver, in)
+	must(t, err)
+	if ride.FeePaise != 1900 || ride.SeatsLeft != 3 || ride.SeatsTotal != 3 || !ride.IsDriver || ride.Vehicle.Plate == nil ||
+		len(ride.Stops) != 1 || ride.Stops[0].Name != "Lonavala" || ride.DistanceM < 150_000 || ride.RoutePolyline == "" ||
+		ride.Status != "scheduled" || ride.HasLiveBookings || ride.MyBooking != nil || ride.Origin != pune ||
+		ride.CreatedAt.Location() != time.UTC || ride.DepartAt.Location() != time.UTC {
+		t.Fatalf("ride: %+v", ride)
+	}
+	if !ride.ArriveAt.Equal(depart.Add(time.Duration(ride.DurationS) * time.Second)) {
+		t.Fatalf("arrive_at %v", ride.ArriveAt)
+	}
+
+	var runAt time.Time
+	var payload []byte
+	must(t, pool.QueryRow(ctx, `SELECT run_at, payload FROM jobs WHERE kind = 'complete_ride'`).Scan(&runAt, &payload))
+	if want := depart.Add(time.Duration(ride.DurationS)*time.Second + time.Hour); !runAt.Equal(want) {
+		t.Fatalf("job run_at %v, want %v", runAt, want)
+	}
+	var p struct {
+		RideID uuid.UUID `json:"ride_id"`
+	}
+	must(t, json.Unmarshal(payload, &p))
+	if p.RideID != ride.ID {
+		t.Fatalf("job payload %s", payload)
+	}
+
+	seen, err := s.Get(ctx, other, ride.ID)
+	must(t, err)
+	if seen.IsDriver || seen.Vehicle.Plate != nil {
+		t.Fatalf("other user sees %+v", seen)
+	}
+	_, err = s.Get(ctx, other, uuid.Must(uuid.NewV7()))
+	wantErr(t, err, "not_found", "")
+
+	// Rules.
+	bad := in
+	bad.VehicleID = newVehicle(t, pool, other, 4)
+	_, err = s.Create(ctx, driver, bad)
+	wantErr(t, err, "validation_error", "vehicle_id")
+	bad = in
+	bad.VehicleID = uuid.Must(uuid.NewV7())
+	_, err = s.Create(ctx, driver, bad)
+	wantErr(t, err, "validation_error", "vehicle_id")
+	bad = in
+	bad.SeatsTotal = 5
+	_, err = s.Create(ctx, driver, bad)
+	wantErr(t, err, "validation_error", "seats_total")
+	bad = in
+	bad.DepartAt = time.Now().Add(-time.Minute)
+	_, err = s.Create(ctx, driver, bad)
+	wantErr(t, err, "validation_error", "depart_at")
+	deleted := newVehicle(t, pool, driver, 4)
+	must(t, exec(pool, `UPDATE vehicles SET deleted_at = now() WHERE id = $1`, deleted))
+	bad = in
+	bad.VehicleID = deleted
+	_, err = s.Create(ctx, driver, bad)
+	wantErr(t, err, "validation_error", "vehicle_id")
+
+	var n int
+	must(t, pool.QueryRow(ctx, `SELECT count(*) FROM rides`).Scan(&n))
+	if n != 1 {
+		t.Fatalf("rejected publishes wrote rides: %d", n)
+	}
+
+	onboarded := Onboarded(pool)
+	if ok, err := onboarded(ctx, driver); !ok || err != nil {
+		t.Fatalf("onboarded driver: %v %v", ok, err)
+	}
+	if ok, err := onboarded(ctx, newUser(t, pool, false)); ok || err != nil {
+		t.Fatalf("not onboarded user: %v %v", ok, err)
+	}
+}
+
+func TestValidateCreate(t *testing.T) {
+	in := CreateRequest{Origin: PlacePoint{"", 91, 0}, Destination: mumbai, SeatsTotal: 7, PricePaise: -1, BookingMode: "x",
+		Stops: make([]Stop, 6)}
+	var e *httpx.Error
+	if !errors.As(in.Validate(), &e) {
+		t.Fatal("want validation error")
+	}
+	for _, f := range []string{"vehicle_id", "origin", "origin.name", "depart_at", "seats_total", "price_paise", "booking_mode", "stops"} {
+		if e.Fields[f] == "" {
+			t.Errorf("no error for %s: %v", f, e.Fields)
+		}
+	}
+}
+
+func TestPatch(t *testing.T) {
+	pool, s := setup(t)
+	ctx := context.Background()
+	driver := newUser(t, pool, true)
+	passenger := newUser(t, pool, true)
+	car := newVehicle(t, pool, driver, 4)
+	depart := time.Now().Add(48 * time.Hour).Truncate(time.Second)
+	ride, err := s.Create(ctx, driver, CreateRequest{VehicleID: car, Origin: pune, Destination: mumbai, DepartAt: depart,
+		SeatsTotal: 2, PricePaise: 50000, BookingMode: "instant"})
+	must(t, err)
+
+	patch := func(user uuid.UUID, body string) (Ride, error) {
+		var p PatchRequest
+		if err := json.Unmarshal([]byte(body), &p); err != nil {
+			t.Fatal(err)
+		}
+		if err := p.Validate(); err != nil {
+			return Ride{}, err
+		}
+		return s.Update(ctx, user, ride.ID, p)
+	}
+
+	_, err = patch(driver, `{}`)
+	wantErr(t, err, "validation_error", "body")
+	_, err = patch(driver, `{"price_paise": null}`)
+	wantErr(t, err, "validation_error", "price_paise")
+	_, err = patch(passenger, `{"note": "hi"}`)
+	wantErr(t, err, "not_found", "")
+
+	// No bookings: anything editable; seats re-checked against the vehicle.
+	newDepart := depart.Add(2 * time.Hour)
+	got, err := patch(driver, fmt.Sprintf(`{"note": "AC car", "seats_total": 4, "depart_at": %q, "booking_mode": "approval"}`, newDepart.Format(time.RFC3339)))
+	must(t, err)
+	if got.Note == nil || *got.Note != "AC car" || got.SeatsTotal != 4 || got.SeatsLeft != 4 || !got.DepartAt.Equal(newDepart) || got.BookingMode != "approval" {
+		t.Fatalf("patched: %+v", got)
+	}
+	var jobs int
+	must(t, pool.QueryRow(ctx, `SELECT count(*) FROM jobs WHERE kind = 'complete_ride' AND run_at = $1`,
+		newDepart.Add(time.Duration(got.DurationS)*time.Second+time.Hour)).Scan(&jobs))
+	if jobs != 1 {
+		t.Fatalf("no complete_ride job at the new due time")
+	}
+	_, err = patch(driver, `{"seats_total": 5}`)
+	wantErr(t, err, "validation_error", "seats_total")
+	bigCar := newVehicle(t, pool, driver, 6)
+	must(t, exec(pool, `UPDATE vehicles SET plate = 'KA01XY9999' WHERE id = $1`, bigCar))
+	got, err = patch(driver, fmt.Sprintf(`{"vehicle_id": %q, "seats_total": 5}`, bigCar))
+	must(t, err)
+	if got.Vehicle.Plate == nil || *got.Vehicle.Plate != "KA01XY9999" || got.SeatsTotal != 5 {
+		t.Fatalf("vehicle change: %+v", got)
+	}
+	_, err = patch(driver, fmt.Sprintf(`{"vehicle_id": %q}`, newVehicle(t, pool, passenger, 6)))
+	wantErr(t, err, "validation_error", "vehicle_id")
+
+	// A live booking locks everything but the note.
+	bookingID := uuid.Must(uuid.NewV7())
+	must(t, exec(pool, `INSERT INTO bookings (id, ride_id, passenger_id, seats, seat_price_paise, fee_total_paise, status, hold_expires_at, idempotency_key, request_hash)
+		VALUES ($1, $2, $3, 1, 50000, 1900, 'confirmed', now(), 'k', 'h')`, bookingID, ride.ID, passenger))
+	must(t, exec(pool, `UPDATE rides SET seats_left = seats_left - 1 WHERE id = $1`, ride.ID))
+	_, err = patch(driver, `{"price_paise": 1}`)
+	wantErr(t, err, "ride_locked", "")
+	got, err = patch(driver, `{"note": null}`)
+	must(t, err)
+	if got.Note != nil || !got.HasLiveBookings {
+		t.Fatalf("note clear while locked: %+v", got)
+	}
+
+	// The confirmed passenger sees the plate and their booking.
+	seen, err := s.Get(ctx, passenger, ride.ID)
+	must(t, err)
+	if seen.Vehicle.Plate == nil || seen.MyBooking == nil || seen.MyBooking.ID != bookingID || seen.MyBooking.Status != "confirmed" {
+		t.Fatalf("passenger view: %+v %+v", seen.Vehicle, seen.MyBooking)
+	}
+
+	must(t, exec(pool, `UPDATE rides SET status = 'cancelled', cancelled_at = now() WHERE id = $1`, ride.ID))
+	_, err = patch(driver, `{"note": "x"}`)
+	wantErr(t, err, "invalid_state", "")
+}
+
+func TestListMine(t *testing.T) {
+	pool, s := setup(t)
+	ctx := context.Background()
+	driver := newUser(t, pool, true)
+	car := newVehicle(t, pool, driver, 4)
+	ids := make([]uuid.UUID, 4)
+	for i := range ids {
+		r, err := s.Create(ctx, driver, CreateRequest{VehicleID: car, Origin: pune, Destination: mumbai,
+			DepartAt: time.Now().Add(time.Duration(10-i) * time.Hour), SeatsTotal: 1, BookingMode: "instant"})
+		must(t, err)
+		ids[i] = r.ID
+	}
+	must(t, exec(pool, `UPDATE rides SET status = 'completed' WHERE id = $1`, ids[0]))
+	must(t, exec(pool, `UPDATE rides SET status = 'cancelled' WHERE id = $1`, ids[1]))
+
+	up, err := s.ListMine(ctx, driver, "upcoming")
+	must(t, err)
+	if len(up) != 2 || up[0].ID != ids[3] || up[1].ID != ids[2] || up[0].Vehicle.Plate == nil {
+		t.Fatalf("upcoming (soonest first): %+v", up)
+	}
+	past, _ := s.ListMine(ctx, driver, "past")
+	cancelled, _ := s.ListMine(ctx, driver, "cancelled")
+	if len(past) != 1 || past[0].ID != ids[0] || len(cancelled) != 1 || cancelled[0].ID != ids[1] {
+		t.Fatalf("past %v cancelled %v", past, cancelled)
+	}
+	_, err = s.ListMine(ctx, driver, "")
+	wantErr(t, err, "validation_error", "tab")
+	other, _ := s.ListMine(ctx, newUser(t, pool, true), "upcoming")
+	if other == nil || len(other) != 0 {
+		t.Fatalf("other driver: %v", other)
+	}
+}

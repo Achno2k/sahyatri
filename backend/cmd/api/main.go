@@ -16,12 +16,15 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Achno2k/sahyatri/backend/internal/auth"
+	"github.com/Achno2k/sahyatri/backend/internal/places"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/authn"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/config"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/db"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/httpx"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/jobs"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/logger"
+	"github.com/Achno2k/sahyatri/backend/internal/rides"
+	"github.com/Achno2k/sahyatri/backend/internal/search"
 	"github.com/Achno2k/sahyatri/backend/internal/users"
 	"github.com/Achno2k/sahyatri/backend/internal/vehicles"
 )
@@ -89,6 +92,12 @@ func run() error {
 func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *jobs.Worker) http.Handler {
 	tokens := authn.NewTokens(cfg.JWTSecret)
 	_ = worker
+	if os.Getenv("PLACES_DEV_MODE") == "false" {
+		log.Warn("PLACES_DEV_MODE=false but only the dev places provider exists; using it")
+	}
+	placesSvc := places.NewDev(places.NewDevRepo())
+	ridesSvc := rides.NewService(rides.NewRepo(pool), placesSvc, cfg.PhotoBaseURL)
+	searchSvc := search.NewService(search.NewRepo(pool), cfg.PhotoBaseURL)
 
 	r := chi.NewRouter()
 	// No RealIP: X-Forwarded-For is client-controlled and would let callers dodge the per-IP OTP limit.
@@ -128,6 +137,9 @@ func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *
 			auth.Mount(v1, authed, authSvc)
 			users.Mount(authed, users.NewService(users.NewRepo(pool), photos, presigner))
 			vehicles.Mount(authed, vehicles.NewService(vehicles.NewRepo(pool)))
+			places.Mount(authed, placesSvc)
+			rides.Mount(authed, ridesSvc, users.OnboardedFunc(pool))
+			search.Mount(authed, searchSvc)
 		})
 	})
 	return r

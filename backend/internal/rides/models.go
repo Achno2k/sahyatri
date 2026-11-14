@@ -1,0 +1,188 @@
+package rides
+
+import (
+	"time"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+
+	"github.com/Achno2k/sahyatri/backend/internal/places"
+	"github.com/Achno2k/sahyatri/backend/internal/platform/db/dbq"
+	"github.com/Achno2k/sahyatri/backend/internal/platform/httpx"
+)
+
+type PlacePoint struct {
+	Name string  `json:"name"`
+	Lat  float64 `json:"lat"`
+	Lng  float64 `json:"lng"`
+}
+
+type Stop struct {
+	Name     string     `json:"name"`
+	Lat      float64    `json:"lat"`
+	Lng      float64    `json:"lng"`
+	ArriveAt *time.Time `json:"arrive_at"`
+}
+
+type Driver struct {
+	ID          uuid.UUID `json:"id"`
+	Name        string    `json:"name"`
+	PhotoURL    *string   `json:"photo_url"`
+	RatingAvg   *float64  `json:"rating_avg"`
+	RatingCount int       `json:"rating_count"`
+}
+
+type Vehicle struct {
+	Make  string  `json:"make"`
+	Model string  `json:"model"`
+	Color string  `json:"color"`
+	Plate *string `json:"plate"` // driver and confirmed passengers only
+}
+
+// Summary is the RideSummary schema (search results, my rides).
+type Summary struct {
+	ID          uuid.UUID  `json:"id"`
+	Driver      Driver     `json:"driver"`
+	Vehicle     Vehicle    `json:"vehicle"`
+	Origin      PlacePoint `json:"origin"`
+	Destination PlacePoint `json:"destination"`
+	DepartAt    time.Time  `json:"depart_at"`
+	ArriveAt    time.Time  `json:"arrive_at"`
+	SeatsTotal  int        `json:"seats_total"`
+	SeatsLeft   int        `json:"seats_left"`
+	PricePaise  int        `json:"price_paise"`
+	FeePaise    int        `json:"fee_paise"`
+	Currency    string     `json:"currency"`
+	BookingMode string     `json:"booking_mode"`
+	Status      string     `json:"status"`
+}
+
+type BookingRef struct {
+	ID     uuid.UUID `json:"id"`
+	Status string    `json:"status"`
+	Seats  int       `json:"seats"`
+}
+
+// Ride is the full Ride schema.
+type Ride struct {
+	Summary
+	DistanceM       int         `json:"distance_m"`
+	DurationS       int         `json:"duration_s"`
+	RoutePolyline   string      `json:"route_polyline"`
+	Note            *string     `json:"note"`
+	Stops           []Stop      `json:"stops"`
+	IsDriver        bool        `json:"is_driver"`
+	HasLiveBookings bool        `json:"has_live_bookings"`
+	MyBooking       *BookingRef `json:"my_booking"`
+	CancelledAt     *time.Time  `json:"cancelled_at"`
+	CompletedAt     *time.Time  `json:"completed_at"`
+	CreatedAt       time.Time   `json:"created_at"`
+}
+
+type listResponse struct {
+	Items []Summary `json:"items"`
+}
+
+// SummaryRow is the shared select list of RidesGetSummary, RidesListByDriver and SearchRides.
+type SummaryRow = dbq.RidesListByDriverRow
+
+// ToSummary maps a row. Plate is shown only when showPlate.
+func ToSummary(r SummaryRow, photoBase string, showPlate bool) Summary {
+	s := Summary{
+		ID: r.ID,
+		Driver: Driver{ID: r.DriverID, Name: r.DriverName, PhotoURL: photoURL(photoBase, r.DriverPhotoKey),
+			RatingAvg: r.DriverRatingAvg, RatingCount: int(r.DriverRatingCount)},
+		Vehicle:     Vehicle{Make: r.VehicleMake, Model: r.VehicleModel, Color: r.VehicleColor},
+		Origin:      PlacePoint{r.OriginName, r.OriginLat, r.OriginLng},
+		Destination: PlacePoint{r.DestName, r.DestLat, r.DestLng},
+		DepartAt:    r.DepartAt.UTC(),
+		ArriveAt:    r.DepartAt.Add(time.Duration(r.DurationS) * time.Second).UTC(),
+		SeatsTotal:  int(r.SeatsTotal),
+		SeatsLeft:   int(r.SeatsLeft),
+		PricePaise:  int(r.PricePaise),
+		FeePaise:    int(r.FeePaise),
+		Currency:    r.Currency,
+		BookingMode: string(r.BookingMode),
+		Status:      string(r.Status),
+	}
+	if showPlate {
+		s.Vehicle.Plate = &r.VehiclePlate
+	}
+	return s
+}
+
+func photoURL(base string, key *string) *string {
+	if key == nil {
+		return nil
+	}
+	u := base + "/" + *key
+	return &u
+}
+
+// CreateRequest is the RideCreate body.
+type CreateRequest struct {
+	VehicleID   uuid.UUID  `json:"vehicle_id"`
+	Origin      PlacePoint `json:"origin"`
+	Destination PlacePoint `json:"destination"`
+	DepartAt    time.Time  `json:"depart_at"`
+	SeatsTotal  int        `json:"seats_total"`
+	PricePaise  int        `json:"price_paise"`
+	BookingMode string     `json:"booking_mode"`
+	Note        *string    `json:"note"`
+	Stops       []Stop     `json:"stops"`
+}
+
+func (c *CreateRequest) Validate() error {
+	v := httpx.Fields{}
+	v.Check(c.VehicleID != uuid.Nil, "vehicle_id", "required")
+	checkPoint(v, "origin", c.Origin)
+	checkPoint(v, "destination", c.Destination)
+	v.Check(!c.DepartAt.IsZero(), "depart_at", "required")
+	v.Check(c.SeatsTotal >= 1 && c.SeatsTotal <= 6, "seats_total", "must be 1 to 6")
+	v.Check(c.PricePaise >= 0, "price_paise", "must be 0 or more")
+	v.Check(validMode(c.BookingMode), "booking_mode", "must be instant or approval")
+	v.Check(c.Note == nil || utf8.RuneCountInString(*c.Note) <= 1000, "note", "max 1000 characters")
+	v.Check(len(c.Stops) <= 5, "stops", "max 5")
+	for _, s := range c.Stops {
+		v.Check(s.Name != "" && utf8.RuneCountInString(s.Name) <= 200 && places.ValidLatLng(s.Lat, s.Lng), "stops", "each needs a name (max 200) and a valid lat/lng")
+	}
+	return v.Err()
+}
+
+func checkPoint(v httpx.Fields, field string, p PlacePoint) {
+	v.Check(p.Name != "" && utf8.RuneCountInString(p.Name) <= 200, field+".name", "must be 1 to 200 characters")
+	v.Check(places.ValidLatLng(p.Lat, p.Lng), field, "lat must be -90 to 90 and lng -180 to 180")
+}
+
+func validMode(m string) bool {
+	return m == string(dbq.BookingModeInstant) || m == string(dbq.BookingModeApproval)
+}
+
+// PatchRequest is the RidePatch body. Only note may be null.
+type PatchRequest struct {
+	Note        httpx.Opt[string]    `json:"note"`
+	DepartAt    httpx.Opt[time.Time] `json:"depart_at"`
+	SeatsTotal  httpx.Opt[int]       `json:"seats_total"`
+	PricePaise  httpx.Opt[int]       `json:"price_paise"`
+	BookingMode httpx.Opt[string]    `json:"booking_mode"`
+	VehicleID   httpx.Opt[uuid.UUID] `json:"vehicle_id"`
+}
+
+// locked reports whether any field other than note is set.
+func (p *PatchRequest) locked() bool {
+	return p.DepartAt.Set || p.SeatsTotal.Set || p.PricePaise.Set || p.BookingMode.Set || p.VehicleID.Set
+}
+
+func (p *PatchRequest) Validate() error {
+	v := httpx.Fields{}
+	if !p.Note.Set && !p.locked() {
+		return httpx.Invalid("body", "at least one field is required")
+	}
+	v.Check(p.Note.Null || utf8.RuneCountInString(p.Note.V) <= 1000, "note", "max 1000 characters")
+	v.Check(!p.DepartAt.Null, "depart_at", "cannot be null")
+	v.Check(!p.SeatsTotal.Null && (!p.SeatsTotal.Set || p.SeatsTotal.V >= 1 && p.SeatsTotal.V <= 6), "seats_total", "must be 1 to 6")
+	v.Check(!p.PricePaise.Null && p.PricePaise.V >= 0, "price_paise", "must be 0 or more")
+	v.Check(!p.BookingMode.Null && (!p.BookingMode.Set || validMode(p.BookingMode.V)), "booking_mode", "must be instant or approval")
+	v.Check(!p.VehicleID.Null && (!p.VehicleID.Set || p.VehicleID.V != uuid.Nil), "vehicle_id", "required")
+	return v.Err()
+}

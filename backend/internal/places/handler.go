@@ -1,0 +1,46 @@
+package places
+
+import (
+	"net/http"
+	"strconv"
+	"unicode/utf8"
+
+	"github.com/Achno2k/sahyatri/backend/internal/platform/httpx"
+)
+
+type handler struct{ s Service }
+
+func (h handler) autocomplete(r *http.Request) (httpx.Response, error) {
+	q := r.URL.Query().Get("q")
+	if n := utf8.RuneCountInString(q); n < 2 || n > 100 {
+		return httpx.Response{}, httpx.Invalid("q", "must be 2 to 100 characters")
+	}
+	items, err := h.s.Autocomplete(r.Context(), q)
+	if err != nil {
+		return httpx.Response{}, err
+	}
+	return httpx.OK(placesResponse{Items: items}), nil
+}
+
+func (h handler) route(r *http.Request) (httpx.Response, error) {
+	v := httpx.Fields{}
+	from := QueryLatLng(r, v, "from_lat", "from_lng")
+	to := QueryLatLng(r, v, "to_lat", "to_lng")
+	if err := v.Err(); err != nil {
+		return httpx.Response{}, err
+	}
+	route, err := h.s.Route(r.Context(), from, to)
+	if err != nil {
+		return httpx.Response{}, err
+	}
+	return httpx.OK(route), nil
+}
+
+// QueryLatLng reads a required lat/lng pair from the query string, recording failures in v.
+func QueryLatLng(r *http.Request, v httpx.Fields, latKey, lngKey string) LatLng {
+	lat, err := strconv.ParseFloat(r.URL.Query().Get(latKey), 64)
+	v.Check(err == nil && lat >= -90 && lat <= 90, latKey, "must be a number from -90 to 90")
+	lng, err := strconv.ParseFloat(r.URL.Query().Get(lngKey), 64)
+	v.Check(err == nil && lng >= -180 && lng <= 180, lngKey, "must be a number from -180 to 180")
+	return LatLng{Lat: lat, Lng: lng}
+}
