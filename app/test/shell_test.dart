@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sahyatri/core/api/token_store.dart';
 import 'package:sahyatri/features/auth/presentation/welcome_screen.dart';
@@ -20,7 +21,8 @@ void main() {
     }
     await tester.tap(navLabel('Inbox'));
     await tester.pumpAndSettle();
-    expect(find.text('Messages with co-travellers.'), findsOneWidget);
+    // Tab screens belong to features; the shell only promises the selected tab.
+    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 3);
   });
 
   testWidgets('user without onboarded_at goes to onboarding', (tester) async {
