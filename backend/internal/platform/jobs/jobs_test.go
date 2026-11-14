@@ -22,6 +22,19 @@ func TestBackoff(t *testing.T) {
 	}
 }
 
+func TestOutcomeCtx(t *testing.T) {
+	parent, cancelParent := context.WithCancel(context.Background())
+	ctx, cancel := outcomeCtx(parent)
+	defer cancel()
+	cancelParent()
+	if ctx.Err() != nil {
+		t.Fatal("outcome ctx cancelled with its parent")
+	}
+	if dl, ok := ctx.Deadline(); !ok || time.Until(dl) > 10*time.Second {
+		t.Fatalf("outcome ctx deadline %v %v", dl, ok)
+	}
+}
+
 func TestWorker(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

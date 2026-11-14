@@ -75,8 +75,8 @@ func (w *Worker) RunOnce(ctx context.Context) (bool, error) {
 	}
 	log := w.log.With(slog.String("job_id", j.ID.String()), slog.String("kind", j.Kind), slog.Int("attempt", int(j.Attempts)))
 	runErr := w.run(ctx, j.Kind, j.Payload)
-	// Record the outcome even during shutdown, or the job stays locked for 5 minutes.
-	ctx = context.WithoutCancel(ctx)
+	ctx, cancel := outcomeCtx(ctx)
+	defer cancel()
 	if runErr == nil {
 		return true, w.q.CompleteJob(ctx, j.ID)
 	}
@@ -97,6 +97,12 @@ func (w *Worker) run(ctx context.Context, kind string, payload []byte) (err erro
 		}
 	}()
 	return h(ctx, payload)
+}
+
+// outcomeCtx outlives a shutdown cancel (else the job stays locked for 5 minutes) but is bounded,
+// so a stuck database cannot hang process exit.
+func outcomeCtx(parent context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(parent), 10*time.Second)
 }
 
 // Backoff is the delay before retry n (n = attempts so far, from 1): 2^n seconds, capped at 1 hour.
