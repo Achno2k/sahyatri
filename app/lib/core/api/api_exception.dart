@@ -32,7 +32,7 @@ class ApiError extends ApiException {
         status: status,
         code: '${err['code'] ?? 'unknown'}',
         message: '${err['message'] ?? 'Something went wrong'}',
-        fields: f is Map ? f.map((k, v) => MapEntry('$k', '$v')) : const {},
+        fields: f is Map ? f.map((k, v) => MapEntry('$k', _sentence('$v'))) : const {},
       );
     }
     return ApiError(status: status, code: 'http_$status', message: 'Something went wrong ($status)');
@@ -49,3 +49,6 @@ ApiException mapDioException(DioException e) {
   final r = e.response;
   return r != null ? ApiError.fromResponse(r) : const NetworkError();
 }
+
+/// Server field messages are lower case ("must be a valid email"); show them as sentences.
+String _sentence(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);

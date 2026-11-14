@@ -18,7 +18,13 @@ class HomeShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // Back on another tab's root goes to Search first instead of closing the app (QA-08).
+    return PopScope(
+      canPop: shell.currentIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) shell.goBranch(0);
+      },
+      child: Scaffold(
       body: shell,
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
@@ -28,6 +34,7 @@ class HomeShell extends StatelessWidget {
           onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
           destinations: [for (final (icon, label) in _tabs) NavigationDestination(icon: Icon(icon), label: label)],
         ),
+      ),
       ),
     );
   }

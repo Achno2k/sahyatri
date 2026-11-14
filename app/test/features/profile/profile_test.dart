@@ -90,7 +90,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('Email (optional)')), 'bad@');
     await tester.enterText(find.byKey(const Key('Bio (optional)')), 'Happy to stop for chai.');
     await tapVisible(tester, find.text('Save'));
-    expect(find.text('must be a valid email'), findsOneWidget);
+    expect(find.text('Must be a valid email'), findsOneWidget);
     expect(sent.single.keys.toSet(), {'name', 'gender', 'email', 'dob', 'bio'});
     expect(sent.single['dob'], isNull);
 

@@ -59,7 +59,7 @@ void main() {
     await tester.tap(button('Save and continue'));
     await tester.pumpAndSettle();
 
-    expect(find.text('must be at most 60 characters'), findsOneWidget);
+    expect(find.text('Must be at most 60 characters'), findsOneWidget);
   });
 
   testWidgets('social sign-up must verify a phone; a taken number says so', (tester) async {
