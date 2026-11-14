@@ -1,0 +1,249 @@
+package chat_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/coder/websocket"
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/Achno2k/sahyatri/backend/internal/chat"
+	"github.com/Achno2k/sahyatri/backend/internal/notifications"
+	"github.com/Achno2k/sahyatri/backend/internal/platform/authn"
+	"github.com/Achno2k/sahyatri/backend/internal/platform/jobs"
+	"github.com/Achno2k/sahyatri/backend/internal/platform/testdb"
+	"github.com/Achno2k/sahyatri/backend/internal/users"
+)
+
+type env struct {
+	t      *testing.T
+	pool   *pgxpool.Pool
+	srv    *httptest.Server
+	tokens *authn.Tokens
+	worker *jobs.Worker
+	n      int
+}
+
+func newEnv(t *testing.T) *env {
+	pool := testdb.New(t)
+	log := slog.New(slog.DiscardHandler)
+	tokens := authn.NewTokens("test-secret-test-secret-test-secret!")
+	hub := chat.NewHub()
+	photos := users.Photos{BaseURL: "https://cdn.test"}
+	worker := jobs.NewWorker(pool, log)
+	notifications.Register(worker, notifications.NewService(notifications.NewRepo(pool), notifications.LogSender{Log: log}))
+	r := chi.NewRouter()
+	r.Route("/v1", func(v1 chi.Router) {
+		v1.Group(func(authed chi.Router) {
+			authed.Use(tokens.Middleware)
+			chat.Mount(v1, authed, chat.NewService(chat.NewRepo(pool), hub, photos), hub, tokens, users.OnboardedFunc(pool))
+		})
+	})
+	srv := httptest.NewServer(r)
+	t.Cleanup(srv.Close)
+	return &env{t: t, pool: pool, srv: srv, tokens: tokens, worker: worker}
+}
+
+func (e *env) exec(sql string, args ...any) {
+	e.t.Helper()
+	if _, err := e.pool.Exec(context.Background(), sql, args...); err != nil {
+		e.t.Fatal(err)
+	}
+}
+
+// user inserts a user (onboarded unless bare) and returns its ID and an access token.
+func (e *env) user(onboarded bool) (uuid.UUID, string) {
+	e.t.Helper()
+	e.n++
+	id := uuid.Must(uuid.NewV7())
+	if onboarded {
+		e.exec(`INSERT INTO users (id, phone, phone_verified_at, name, gender) VALUES ($1, $2, now(), $3, 'male')`, id, fmt.Sprintf("+9190000000%02d", e.n), fmt.Sprintf("U%d", e.n))
+	} else {
+		e.exec(`INSERT INTO users (id, name) VALUES ($1, '')`, id)
+	}
+	tok, _, err := e.tokens.Issue(id, uuid.Must(uuid.NewV7()))
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	return id, tok
+}
+
+func (e *env) ride(driver uuid.UUID) uuid.UUID {
+	e.t.Helper()
+	vid, rid := uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())
+	e.exec(`INSERT INTO vehicles (id, owner_id, make, model, color, plate, passenger_seats) VALUES ($1, $2, 'M', 'S', 'W', 'MH12', 4)`, vid, driver)
+	e.exec(`INSERT INTO rides (id, driver_id, vehicle_id, vehicle_make, vehicle_model, vehicle_color, vehicle_plate,
+		origin_name, origin_point, dest_name, dest_point, depart_at, distance_m, duration_s, route_polyline,
+		seats_total, seats_left, price_paise, fee_paise, booking_mode)
+		VALUES ($1, $2, $3, 'M','S','W','MH12','Pune', 'POINT(73.8 18.5)', 'Mumbai', 'POINT(72.8 19.0)', now() + interval '1 day', 150000, 10800, '', 4, 4, 50000, 1900, 'instant')`, rid, driver, vid)
+	return rid
+}
+
+type resp struct {
+	code int
+	body map[string]any
+}
+
+func (e *env) do(method, path, token string, body any) resp {
+	e.t.Helper()
+	var buf bytes.Buffer
+	if body != nil {
+		_ = json.NewEncoder(&buf).Encode(body)
+	}
+	req, _ := http.NewRequest(method, e.srv.URL+path, &buf)
+	req.Header.Set("Authorization", "Bearer "+token)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	defer res.Body.Close()
+	out := resp{code: res.StatusCode}
+	_ = json.NewDecoder(res.Body).Decode(&out.body)
+	return out
+}
+
+func (e *env) want(r resp, code int, errCode string) {
+	e.t.Helper()
+	if r.code != code {
+		e.t.Fatalf("status %d, want %d: %v", r.code, code, r.body)
+	}
+	if errCode != "" {
+		if got := r.body["error"].(map[string]any)["code"]; got != errCode {
+			e.t.Fatalf("error code %v, want %s", got, errCode)
+		}
+	}
+}
+
+func items(r resp) []any { return r.body["items"].([]any) }
+
+func TestChatFlow(t *testing.T) {
+	e := newEnv(t)
+	driver, dTok := e.user(true)
+	pass, pTok := e.user(true)
+	_, oTok := e.user(true)
+	_, newTok := e.user(false)
+	rideID := e.ride(driver)
+	openPath := "/v1/rides/" + rideID.String() + "/conversation"
+
+	e.want(e.do("POST", openPath, newTok, nil), 403, "onboarding_required")
+	e.want(e.do("POST", openPath, dTok, nil), 409, "own_ride")
+	e.want(e.do("POST", "/v1/rides/"+uuid.NewString()+"/conversation", pTok, nil), 404, "not_found")
+	c := e.do("POST", openPath, pTok, nil)
+	e.want(c, 200, "")
+	convID := c.body["id"].(string)
+	if c.body["last_message"] != nil || c.body["last_seq"] != 0.0 || c.body["driver"].(map[string]any)["id"] != driver.String() ||
+		c.body["ride"].(map[string]any)["origin_name"] != "Pune" {
+		t.Fatalf("conversation %v", c.body)
+	}
+	if again := e.do("POST", openPath, pTok, nil); again.body["id"] != convID {
+		t.Fatal("open twice made two conversations")
+	}
+	// The driver sees it only once it has a message.
+	if n := len(items(e.do("GET", "/v1/conversations", dTok, nil))); n != 0 {
+		t.Fatalf("driver sees %d empty conversations", n)
+	}
+
+	// Live socket for the driver.
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	wsURL := "ws" + strings.TrimPrefix(e.srv.URL, "http") + "/v1/ws?access_token=" + dTok
+	ws, _, err := websocket.Dial(ctx, wsURL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ws.CloseNow()
+	if _, res, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(e.srv.URL, "http")+"/v1/ws?access_token=bad", nil); err == nil || res.StatusCode != 401 {
+		t.Fatalf("bad token socket: %v", err)
+	}
+	time.Sleep(50 * time.Millisecond) // let the server register the socket
+
+	msgs := "/v1/conversations/" + convID + "/messages"
+	e.want(e.do("POST", msgs, pTok, map[string]string{"client_msg_id": "c1", "body": strings.Repeat("x", 2001)}), 422, "validation_error")
+	e.want(e.do("POST", msgs, oTok, map[string]string{"client_msg_id": "c1", "body": "hi"}), 404, "not_found")
+	m := e.do("POST", msgs, pTok, map[string]string{"client_msg_id": "c1", "body": "Hi, is the seat free?"})
+	e.want(m, 201, "")
+	if m.body["seq"] != 1.0 || m.body["sender_id"] != pass.String() {
+		t.Fatalf("message %v", m.body)
+	}
+	_, data, err := ws.Read(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f struct {
+		Type    string         `json:"type"`
+		Message map[string]any `json:"message"`
+	}
+	if err := json.Unmarshal(data, &f); err != nil || f.Type != "message" || f.Message["id"] != m.body["id"] {
+		t.Fatalf("frame %s (%v)", data, err)
+	}
+	// Repeat client_msg_id returns the stored message.
+	rep := e.do("POST", msgs, pTok, map[string]string{"client_msg_id": "c1", "body": "different"})
+	e.want(rep, 200, "")
+	if rep.body["id"] != m.body["id"] {
+		t.Fatal("repeat stored a new message")
+	}
+	e.want(e.do("POST", msgs, dTok, map[string]string{"client_msg_id": "c1", "body": "Yes!"}), 201, "")
+
+	l := e.do("GET", msgs+"?after_seq=1", pTok, nil)
+	e.want(l, 200, "")
+	if got := items(l); len(got) != 1 || got[0].(map[string]any)["seq"] != 2.0 {
+		t.Fatalf("after_seq=1: %v", l.body)
+	}
+	e.want(e.do("GET", msgs, oTok, nil), 404, "not_found")
+	e.want(e.do("GET", msgs+"?after_seq=-1", pTok, nil), 422, "validation_error")
+
+	cl := e.do("GET", "/v1/conversations", dTok, nil)
+	e.want(cl, 200, "")
+	if got := items(cl); len(got) != 1 || got[0].(map[string]any)["last_message"].(map[string]any)["body"] != "Yes!" {
+		t.Fatalf("driver conversations %v", cl.body)
+	}
+	var pushes int
+	_ = e.pool.QueryRow(context.Background(), `SELECT count(*) FROM jobs WHERE kind = 'send_push'`).Scan(&pushes)
+	if pushes != 2 {
+		t.Fatalf("send_push jobs %d, want 2", pushes)
+	}
+	for range 2 {
+		if ran, err := e.worker.RunOnce(context.Background()); !ran || err != nil {
+			t.Fatalf("worker ran=%v err=%v", ran, err)
+		}
+	}
+	var failed int
+	_ = e.pool.QueryRow(context.Background(), `SELECT count(*) FROM jobs WHERE done_at IS NULL`).Scan(&failed)
+	if failed != 0 {
+		t.Fatalf("%d push jobs not done", failed)
+	}
+}
+
+func TestChatLimits(t *testing.T) {
+	e := newEnv(t)
+	driver, _ := e.user(true)
+	_, pTok := e.user(true)
+	var conv string
+	for i := range 11 {
+		r := e.do("POST", "/v1/rides/"+e.ride(driver).String()+"/conversation", pTok, nil)
+		if i == 10 {
+			e.want(r, 429, "rate_limited")
+			break
+		}
+		e.want(r, 200, "")
+		conv = r.body["id"].(string)
+	}
+	for i := range 21 {
+		r := e.do("POST", "/v1/conversations/"+conv+"/messages", pTok, map[string]string{"client_msg_id": fmt.Sprint(i), "body": "x"})
+		if i == 20 {
+			e.want(r, 429, "rate_limited")
+			break
+		}
+		e.want(r, 201, "")
+	}
+}
