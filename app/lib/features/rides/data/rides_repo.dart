@@ -18,7 +18,9 @@ class RideSummary {
         status = j['status'] as String,
         driverName = (j['driver'] as Map)['name'] as String,
         vehicle = _vehicle(j['vehicle'] as Map),
-        note = j['note'] as String?;
+        note = j['note'] as String?,
+        pendingRequests = j['pending_requests'] as int?,
+        confirmedSeats = j['confirmed_seats'] as int?;
 
   /// Raw fields, for shared widgets that read the API shape (RouteTimeline).
   final Map<String, dynamic> json;
@@ -35,6 +37,10 @@ class RideSummary {
   final String driverName;
   final String vehicle;
   final String? note;
+
+  /// Driver only (GET /me/rides, /rides/{id}); null elsewhere and on APIs without these fields.
+  final int? pendingRequests;
+  final int? confirmedSeats;
 
   static String _vehicle(Map v) => [
         '${v['make']} ${v['model']} · ${v['color']}',
@@ -54,6 +60,7 @@ class Booking {
         feeTotalPaise = j['fee_total_paise'] as int,
         status = j['status'] as String,
         canRate = j['can_rate'] as bool? ?? false,
+        myStars = (j['my_rating'] as Map?)?['stars'] as int?,
         refundPaise = (j['refund'] as Map?)?['amount_paise'] as int?;
 
   final String id;
@@ -65,6 +72,9 @@ class Booking {
   final int feeTotalPaise;
   final String status;
   final bool canRate;
+
+  /// Stars the caller gave on this booking (`my_rating`), null when not rated.
+  final int? myStars;
   final int? refundPaise;
 
   /// Passenger can still cancel.

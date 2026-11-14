@@ -244,6 +244,16 @@ void main() {
     expect(find.textContaining('This is your ride'), findsOneWidget);
     expect(find.text('Book 1 seat'), findsNothing);
   });
+
+  testWidgets("server's booking_open wins over the local cutoff", (tester) async {
+    final api = bookingApi(mode: 'approval', extra: {
+      'GET /rides/r1': (_) => (200, {...ride(mode: 'approval'), 'booking_open': false, 'bookable_until': '2026-01-01T00:00:00Z'}),
+    });
+    await openRide(tester, api);
+
+    expect(find.textContaining('Requests close 5 hours before departure'), findsOneWidget);
+    expect(find.text('Request 1 seat'), findsNothing);
+  });
   testWidgets('editing a filter drops old results, their cursor and late responses', (tester) async {
     tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1;

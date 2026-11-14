@@ -56,6 +56,9 @@ class BookingScreen extends ConsumerWidget {
                 },
                 child: Text('Rate ${b.ride.driverName}'),
               ),
+            ] else if (b.myStars != null) ...[
+              const SizedBox(height: 12),
+              Text('You rated ${b.myStars} ★', textAlign: TextAlign.center, style: t.bodyMedium?.copyWith(color: AppColors.muted)),
             ],
             if (b.isLive) ...[
               const SizedBox(height: 10),

@@ -23,15 +23,22 @@ class MyRideScreen extends ConsumerWidget {
     ref.invalidate(myRidesProvider);
   }
 
-  /// Opens the chat with this passenger. Only the passenger can start one, so before they write there is none (IOS-05).
+  /// Opens the chat with this passenger (IOS-05). APIs without POST /bookings/{id}/conversation answer 404;
+  /// then only a chat the passenger already started can be found.
   Future<void> _message(BuildContext context, WidgetRef ref, Booking b) async {
     final messenger = ScaffoldMessenger.of(context);
     void say(String m) => messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(m)));
+    final repo = ref.read(chatRepoProvider);
     try {
-      final chats = await ref.read(chatRepoProvider).list();
-      final chat = chats.where((c) => c.ride.id == id && c.passenger.id == b.passengerId).firstOrNull;
+      Conversation? chat;
+      try {
+        chat = await repo.openForBooking(b.id);
+      } on ApiError catch (e) {
+        if (e.status != 404) rethrow;
+        chat = (await repo.list()).where((c) => c.ride.id == id && c.passenger.id == b.passengerId).firstOrNull;
+      }
       if (!context.mounted) return;
       if (chat == null) return say("${b.passengerName} hasn't messaged yet. Their chat appears in Inbox when they do.");
       await context.push(Routes.conversation(chat.id), extra: chat);
@@ -162,6 +169,9 @@ class _BookingCard extends StatelessWidget {
             if (b.canRate) ...[
               const SizedBox(height: 10),
               OutlinedButton(onPressed: onRate, child: Text('Rate ${b.passengerName}')),
+            ] else if (b.myStars != null) ...[
+              const SizedBox(height: 10),
+              Text('You rated ${b.myStars} ★', style: t.bodyMedium?.copyWith(color: AppColors.muted)),
             ],
           ]),
         ),

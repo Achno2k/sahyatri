@@ -87,6 +87,10 @@ class ChatRepository {
   Future<Conversation> openForRide(String rideId) async =>
       Conversation.fromJson((await _api.post('/rides/$rideId/conversation')) as Map<String, dynamic>);
 
+  /// POST /bookings/{id}/conversation: the chat for one booking, from the driver's or the passenger's side.
+  Future<Conversation> openForBooking(String bookingId) async =>
+      Conversation.fromJson((await _api.post('/bookings/$bookingId/conversation')) as Map<String, dynamic>);
+
   Future<List<Message>> messages(String conversationId, {required int afterSeq}) async {
     final body = (await _api.get(
       '/conversations/$conversationId/messages',

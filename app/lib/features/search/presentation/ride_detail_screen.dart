@@ -277,10 +277,15 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
 
   bool get _mineLive => _liveBooking.contains((ride['my_booking'] as Json?)?['status']);
 
-  bool get _closed => !bookingOpen(ride['booking_mode'] as String, at(ride['depart_at']));
+  /// Past the booking cutoff. The server's bookable_until decides; the local 5 h rule covers APIs without it.
+  bool get _closed => ride['bookable_until'] != null
+      ? !DateTime.now().isBefore(at(ride['bookable_until']))
+      : !bookingOpen(ride['booking_mode'] as String, at(ride['depart_at']));
 
   bool get _bookable =>
-      ride['is_driver'] != true && !_mineLive && (ride['seats_left'] as int) >= 1 && ride['status'] == 'scheduled' && !_closed;
+      ride['is_driver'] != true &&
+      !_mineLive &&
+      (ride['booking_open'] as bool? ?? ((ride['seats_left'] as int) >= 1 && ride['status'] == 'scheduled' && !_closed));
 
   Widget _action(TextTheme t, int price, int fee) {
     Widget note(String text) => Row(

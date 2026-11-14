@@ -89,7 +89,7 @@ class _DriverTab extends ConsumerWidget {
             for (final r in rides)
               _Tile(
                 ride: r,
-                footer: '${r.seatsTotal - r.seatsLeft}/${r.seatsTotal} seats booked',
+                footer: _driverFooter(r),
                 trailing: r.seatsLeft < r.seatsTotal ? '${rupees(r.pricePaise * (r.seatsTotal - r.seatsLeft))} to collect' : '${rupees(r.pricePaise)} / seat',
                 status: r.status,
                 onTap: () => context.push(Routes.myRide(r.id)),
@@ -221,4 +221,11 @@ class _Tile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// QA-13: confirmed seats and pending requests when the API sends them, else seats taken (holds included).
+String _driverFooter(RideSummary r) {
+  final booked = '${r.confirmedSeats ?? r.seatsTotal - r.seatsLeft}/${r.seatsTotal} seats booked';
+  final pending = r.pendingRequests ?? 0;
+  return pending > 0 ? '$booked · $pending pending' : booked;
 }

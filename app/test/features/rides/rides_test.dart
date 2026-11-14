@@ -25,7 +25,9 @@ Map<String, Object?> ride({String status = 'scheduled', int seatsLeft = 3}) => {
       'note': null,
     };
 
-Map<String, Object?> booking(String id, {String status = 'pending_approval', bool canRate = false, String rideStatus = 'scheduled'}) => {
+Map<String, Object?> booking(String id,
+        {String status = 'pending_approval', bool canRate = false, String rideStatus = 'scheduled', Map<String, dynamic>? myRating}) =>
+    {
       'id': id,
       'ride': ride(status: rideStatus),
       'passenger': {'id': 'u2', 'name': 'Meera Rao', 'photo_url': null, 'rating_avg': null, 'rating_count': 0},
@@ -35,6 +37,7 @@ Map<String, Object?> booking(String id, {String status = 'pending_approval', boo
       'currency': 'INR',
       'status': status,
       'can_rate': canRate,
+      'my_rating': myRating,
       'refund': null,
     };
 
@@ -58,14 +61,18 @@ Finder inDialog(String text) => find.descendant(of: find.byType(AlertDialog), ma
 
 void main() {
   testWidgets('lists bookings as passenger and rides as driver', (tester) async {
-    await openRides(tester, {});
+    await openRides(tester, {
+      'GET /me/rides': (r) => (200, {
+            'items': r.queryParameters['tab'] == 'upcoming' ? [{...ride(), 'pending_requests': 1, 'confirmed_seats': 0}] : [],
+          }),
+    });
     expect(find.text('Pune'), findsOneWidget);
     expect(find.text('Confirmed'), findsOneWidget);
 
     await tester.tap(find.text('As driver'));
     await tester.pumpAndSettle();
     expect(find.text('Pune'), findsOneWidget);
-    expect(find.textContaining('0/3 seats booked'), findsOneWidget);
+    expect(find.text('0/3 seats booked · 1 pending'), findsOneWidget);
   });
 
   testWidgets('driver accepts one request and declines another', (tester) async {
@@ -77,6 +84,7 @@ void main() {
         statuses['b1'] = 'confirmed';
         return (200, booking('b1', status: 'confirmed'));
       },
+      'GET /conversations': (_) => (200, {'items': []}),
       'POST /bookings/b2/decline': (_) {
         statuses['b2'] = 'declined';
         return (200, booking('b2', status: 'declined'));
@@ -98,6 +106,12 @@ void main() {
     expect(api.count('POST /bookings/b2/decline'), 1);
     expect(find.text('Declined'), findsOneWidget);
     expect(find.text('Accept'), findsNothing);
+
+    // No POST /bookings/{id}/conversation on this API (404): falls back to the inbox list.
+    await tester.tap(find.text('Message Meera'));
+    await tester.pumpAndSettle();
+    expect(api.count('POST /bookings/b1/conversation'), 1);
+    expect(find.textContaining("hasn't messaged yet"), findsOneWidget);
   });
 
   testWidgets('driver marks the ride completed (test) and rates the passenger', (tester) async {
@@ -106,7 +120,7 @@ void main() {
     final api = await openRides(tester, {
       'GET /rides/r1': (_) => (200, ride(status: done ? 'completed' : 'scheduled')),
       'GET /rides/r1/bookings': (_) => (200, {
-            'items': [booking('b1', status: done ? 'completed' : 'confirmed', canRate: done && rating == null)],
+            'items': [booking('b1', status: done ? 'completed' : 'confirmed', canRate: done && rating == null, myRating: rating)],
           }),
       'POST /dev/rides/r1/complete': (_) {
         done = true;
@@ -136,6 +150,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(rating, {'stars': 4, 'comment': 'On time'});
     expect(find.text('Rate Meera Rao'), findsNothing);
+    expect(find.text('You rated 4 ★'), findsOneWidget);
   });
 
   testWidgets('driver cancels the ride after confirming', (tester) async {
@@ -166,7 +181,7 @@ void main() {
     var status = 'confirmed';
     Map<String, dynamic>? rating;
     final api = await openRides(tester, {
-      'GET /bookings/b1': (_) => (200, booking('b1', status: status, canRate: status == 'completed' && rating == null)),
+      'GET /bookings/b1': (_) => (200, booking('b1', status: status, canRate: status == 'completed' && rating == null, myRating: rating)),
       'POST /bookings/b1/cancel': (_) => (409, envelope('invalid_state', 'This booking can no longer be cancelled.')),
       'POST /bookings/b1/rating': (r) {
         rating = Map<String, dynamic>.from(r.data as Map);
@@ -196,5 +211,6 @@ void main() {
     await tester.tap(find.text('Submit rating'));
     await tester.pumpAndSettle();
     expect(rating, {'stars': 5, 'comment': null});
+    expect(find.text('You rated 5 ★'), findsOneWidget);
   });
 }
