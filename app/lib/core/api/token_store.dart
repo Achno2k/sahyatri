@@ -2,6 +2,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class Tokens {
   const Tokens(this.access, this.refresh);
+
+  /// From a TokenPair or AuthResponse body.
+  factory Tokens.fromJson(Map<String, dynamic> j) => Tokens(j['access_token'] as String, j['refresh_token'] as String);
   final String access;
   final String refresh;
 }

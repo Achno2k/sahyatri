@@ -69,7 +69,7 @@ class ApiClient {
     if (current == null) return null;
     try {
       final r = await _bare.post('/auth/refresh', data: {'refresh_token': current.refresh});
-      final next = Tokens(r.data['access_token'] as String, r.data['refresh_token'] as String);
+      final next = Tokens.fromJson(r.data as Map<String, dynamic>);
       await tokens.save(next);
       return next;
     } on DioException catch (e) {

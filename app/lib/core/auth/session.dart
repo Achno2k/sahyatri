@@ -39,17 +39,24 @@ class SessionController extends Notifier<AuthStatus> {
     await reloadMe();
   }
 
-  /// Store tokens from a sign-in response, then route by onboarding state.
-  Future<void> signIn(Tokens t) async {
-    await _tokens.save(t);
-    await reloadMe();
+  /// Store tokens from an AuthResponse body (`/auth/otp/verify`, `/auth/google`, `/auth/apple`)
+  /// and route by the returned user's onboarding state.
+  Future<void> signIn(Map<String, dynamic> authResponse) async {
+    await _tokens.save(Tokens.fromJson(authResponse));
+    state = _statusFor(authResponse['user'] as Map<String, dynamic>);
   }
+
+  /// Apply a fresh /me body (after PATCH /me or phone verify) without another request.
+  void updateFromMe(Map<String, dynamic> me) => state = _statusFor(me);
+
+  AuthStatus _statusFor(Map<String, dynamic> me) =>
+      me['onboarded_at'] == null ? AuthStatus.needsOnboarding : AuthStatus.signedIn;
 
   /// Re-read /me and set the status from `onboarded_at`. Returns the /me body.
   Future<Map<String, dynamic>?> reloadMe() async {
     try {
       final me = (await _api.get('/me')) as Map<String, dynamic>;
-      state = me['onboarded_at'] == null ? AuthStatus.needsOnboarding : AuthStatus.signedIn;
+      state = _statusFor(me);
       return me;
     } on ApiError catch (e) {
       if (e.isUnauthorized) {
@@ -66,10 +73,9 @@ class SessionController extends Notifier<AuthStatus> {
 
   /// Revoke the session server side (best effort) and wipe local tokens.
   Future<void> signOut() async {
-    final t = await _tokens.read();
-    if (t != null) {
+    if (await _tokens.read() != null) {
       try {
-        await _api.post('/auth/logout', data: {'refresh_token': t.refresh});
+        await _api.post('/auth/logout');
       } on ApiException {
         // Offline or already revoked: local sign-out still happens.
       }
