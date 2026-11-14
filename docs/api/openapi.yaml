@@ -789,6 +789,24 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
+  /bookings/{id}/conversation:
+    post:
+      tags: [chat]
+      summary: Open (or get) the conversation for a booking, from either side (needs onboarding)
+      description: |
+        The booking's passenger or the driver of its ride; anyone else gets 404. The booking must be
+        pending_approval, confirmed or completed (else 409 invalid_state). Returns the conversation for
+        (ride, booking passenger), creating it if needed. Idempotent; same body as POST /rides/{id}/conversation.
+        No daily limit: each conversation needs a paid booking. The driver's GET /conversations still lists
+        it only once it has a message.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Existing or new conversation, content: { application/json: { schema: { $ref: '#/components/schemas/Conversation' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/OnboardingRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
   /conversations:
     get:
       tags: [chat]
@@ -1271,7 +1289,7 @@ components:
 
     RideSummary:
       type: object
-      required: [id, driver, vehicle, origin, destination, depart_at, arrive_at, seats_total, seats_left, price_paise, fee_paise, currency, booking_mode, status]
+      required: [id, driver, vehicle, origin, destination, depart_at, arrive_at, seats_total, seats_left, price_paise, fee_paise, currency, booking_mode, status, bookable_until, booking_open, pending_requests, confirmed_seats]
       properties:
         id: { type: string, format: uuid }
         driver: { $ref: '#/components/schemas/Driver' }
@@ -1287,6 +1305,21 @@ components:
         currency: { type: string, enum: [INR] }
         booking_mode: { $ref: '#/components/schemas/BookingMode' }
         status: { $ref: '#/components/schemas/RideStatus' }
+        bookable_until:
+          type: string
+          format: date-time
+          description: 'Last moment a seat can be requested: depart_at for instant rides, depart_at - 5 h for approval rides'
+        booking_open:
+          type: boolean
+          description: 'status is scheduled, seats_left > 0 and now is before bookable_until. Server time decides; the app should not re-derive it.'
+        pending_requests:
+          type: integer
+          nullable: true
+          description: 'Bookings in pending_approval. Driver only, in GET /me/rides and GET /rides/{id}; null everywhere else.'
+        confirmed_seats:
+          type: integer
+          nullable: true
+          description: 'Sum of seats in confirmed bookings. Driver only, in GET /me/rides and GET /rides/{id}; null everywhere else.'
 
     Ride:
       allOf:
@@ -1343,7 +1376,7 @@ components:
 
     Booking:
       type: object
-      required: [id, ride, passenger, seats, seat_price_paise, fee_total_paise, currency, status, hold_expires_at, approval_expires_at, cancelled_by, cancel_reason, paid_at, confirmed_at, closed_at, created_at, payment, refund, can_rate]
+      required: [id, ride, passenger, seats, seat_price_paise, fee_total_paise, currency, status, hold_expires_at, approval_expires_at, cancelled_by, cancel_reason, paid_at, confirmed_at, closed_at, created_at, payment, refund, can_rate, my_rating]
       properties:
         id: { type: string, format: uuid }
         ride: { $ref: '#/components/schemas/RideSummary' }
@@ -1370,6 +1403,17 @@ components:
           nullable: true
           description: Present for the passenger only
         can_rate: { type: boolean, description: 'Caller can rate the other side of this booking now' }
+        my_rating:
+          allOf: [{ $ref: '#/components/schemas/MyRating' }]
+          nullable: true
+          description: 'The rating the caller gave on this booking, shown even before reveal. The other side''s rating is never included.'
+
+    MyRating:
+      type: object
+      required: [stars, comment]
+      properties:
+        stars: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, nullable: true }
 
     RatingSubmitted:
       type: object
