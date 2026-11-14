@@ -183,6 +183,7 @@ void main() {
     final api = bookingApi(mode: 'approval');
     await openRide(tester, api);
 
+    await tester.scrollUntilVisible(find.text('Driver approves requests'), 200);
     expect(find.text('Driver approves requests'), findsOneWidget);
     await tester.tap(find.text('Request 1 seat'));
     await tester.pumpAndSettle();

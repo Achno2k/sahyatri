@@ -11,6 +11,7 @@ import '../../../core/format.dart';
 import '../../../core/routes.dart';
 import '../../../core/theme.dart';
 import '../application/booking_api.dart';
+import '../../../core/widgets/ink_header.dart';
 import 'ride_card.dart';
 import 'seat_stepper.dart';
 
@@ -27,18 +28,23 @@ class RideDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    Widget plain(Widget child) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [const InkHeader(title: 'Ride'), Expanded(child: child)],
+        );
     return Scaffold(
-      appBar: AppBar(title: const Text('Ride')),
       body: ref.watch(rideProvider(rideId)).when(
             data: (ride) => _RideDetail(ride: ride, initialSeats: seats),
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(e is ApiException ? bookingErrorText(e) : 'Something went wrong'),
-                  TextButton(onPressed: () => ref.invalidate(rideProvider(rideId)), child: const Text('Try again')),
-                ],
+            loading: () => plain(const Center(child: CircularProgressIndicator())),
+            error: (e, _) => plain(
+              Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(e is ApiException ? bookingErrorText(e) : 'Something went wrong'),
+                    TextButton(onPressed: () => ref.invalidate(rideProvider(rideId)), child: const Text('Try again')),
+                  ],
+                ),
               ),
             ),
           ),
@@ -107,33 +113,158 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
     final note = ride['note'] as String?;
     final fee = ride['fee_paise'] as int;
     final price = ride['price_paise'] as int;
+    final driver = ride['driver'] as Json;
+    final name = driver['name'] as String? ?? '';
+    final depart = at(ride['depart_at']);
+    final km = ((ride['distance_m'] as int) / 1000).round();
+    final instant = ride['booking_mode'] == 'instant';
+    final origin = (ride['origin'] as Json)['name'] as String;
+    final destination = (ride['destination'] as Json)['name'] as String;
+    final label = t.labelSmall?.copyWith(letterSpacing: 1.4, color: AppColors.muted);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        InkHeader(
+          title: '$origin → $destination',
+          subtitle: '${rideDate(depart)} · ${rideTime(depart)} → ${rideTime(at(ride['arrive_at']))} · $km km',
+        ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
-              RideCard(ride: ride),
-              const SizedBox(height: 16),
-              _Line('Car', '${vehicle['color']} ${vehicle['make']} ${vehicle['model']}'
-                  '${vehicle['plate'] == null ? '' : ' · ${vehicle['plate']}'}'),
-              _Line('Leaves', rideDateTime(at(ride['depart_at']))),
-              _Line('Arrives', rideDateTime(at(ride['arrive_at']))),
-              _Line('Distance', '${((ride['distance_m'] as int) / 1000).round()} km'),
-              if (note != null && note.isNotEmpty) _Line('Note from the driver', note),
-              const SizedBox(height: 8),
-              Text(
-                ride['booking_mode'] == 'instant'
-                    ? 'Instant booking: your seat is confirmed as soon as you pay the booking fee.'
-                    : 'The driver approves each request. You pay the booking fee now; it is refunded if they decline.',
-                style: t.bodySmall,
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('CAR OWNER', style: label),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 24,
+                            backgroundColor: AppColors.lineSoft,
+                            child: Text(initials(name), style: t.titleMedium),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(name, style: t.titleMedium),
+                                const SizedBox(height: 2),
+                                Text(driver['rating_avg'] == null ? 'No ratings yet' : driverRating(driver), style: t.bodySmall),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(12)),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('${vehicle['make']} ${vehicle['model']} · ${vehicle['color']}', style: t.titleSmall),
+                            if (vehicle['plate'] != null) ...[
+                              const SizedBox(height: 2),
+                              Text('${vehicle['plate']}', style: t.bodySmall),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(child: Text('ROUTE', style: label)),
+                          Text('${ride['seats_left']} of ${ride['seats_total']} seats left', style: t.bodySmall),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(rideTime(depart), style: t.titleMedium),
+                              const SizedBox(height: 22),
+                              Text(rideTime(at(ride['arrive_at'])), style: t.titleMedium),
+                            ],
+                          ),
+                          const SizedBox(width: 12),
+                          const Padding(padding: EdgeInsets.only(top: 6), child: RouteMarkers(gap: 30)),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(origin, style: t.bodyLarge),
+                                const SizedBox(height: 20),
+                                Text(destination, style: t.bodyLarge),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (note != null && note.isNotEmpty) ...[
+                        const Divider(height: 28),
+                        Text('NOTE FROM THE DRIVER', style: label),
+                        const SizedBox(height: 6),
+                        Text(note, style: t.bodyMedium),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: instant ? AppColors.accentSoft.withValues(alpha: 0.22) : AppColors.lineSoft,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(instant ? Icons.bolt : Icons.how_to_reg_outlined, size: 18, color: AppColors.brandDark),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(modeLabel(ride), style: t.titleSmall?.copyWith(color: AppColors.brandDark)),
+                          const SizedBox(height: 2),
+                          Text(
+                            instant
+                                ? 'Your seat is confirmed as soon as you pay the booking fee.'
+                                : 'You pay the booking fee now; it is refunded if they decline.',
+                            style: t.bodySmall?.copyWith(color: AppColors.ink),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
         ),
         Container(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + MediaQuery.paddingOf(context).bottom),
           decoration: const BoxDecoration(
             color: AppColors.card,
             border: Border(top: BorderSide(color: AppColors.line)),
@@ -164,30 +295,31 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
       children: [
         Row(
           children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Pay now ${rupees(fee * _seats)}', style: t.headlineSmall),
+                  Text('${rupees(price * _seats)} to the driver after the ride', style: t.bodySmall),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
             SeatStepper(
               value: _seats,
               max: _max,
+              bare: true,
               onChanged: (v) => setState(() {
                 _seats = v;
                 _key = const Uuid().v4();
               }),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text('Pay now ${rupees(fee * _seats)}', style: t.titleMedium),
-                  Text('${rupees(price * _seats)} to the driver after the ride', style: t.bodySmall),
-                ],
-              ),
             ),
           ],
         ),
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text(_error!, style: const TextStyle(color: AppColors.danger)),
+            child: Text(_error!, style: t.bodyMedium?.copyWith(color: AppColors.danger)),
           ),
         const SizedBox(height: 12),
         FilledButton(
@@ -199,25 +331,4 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
   }
 
   String _seatsText() => _seats == 1 ? '1 seat' : '$_seats seats';
-}
-
-class _Line extends StatelessWidget {
-  const _Line(this.label, this.value);
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(width: 110, child: Text(label, style: t.bodySmall)),
-          Expanded(child: Text(value, style: t.bodyMedium)),
-        ],
-      ),
-    );
-  }
 }

@@ -10,3 +10,10 @@ String rupees(int paise) => paise % 100 == 0 ? _inr.format(paise ~/ 100) : _inrP
 String rideDateTime(DateTime t) => DateFormat('EEE, d MMM · HH:mm').format(t.toLocal());
 String rideDate(DateTime t) => DateFormat('EEE, d MMM').format(t.toLocal());
 String rideTime(DateTime t) => DateFormat('HH:mm').format(t.toLocal());
+
+/// "Arjun Shah" -> "AS", "Arjun" -> "A", "" -> "?".
+String initials(String name) {
+  final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+  if (parts.isEmpty) return '?';
+  return (parts.first[0] + (parts.length > 1 ? parts.last[0] : '')).toUpperCase();
+}

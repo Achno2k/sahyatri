@@ -79,7 +79,7 @@ class RideCard extends StatelessWidget {
                     radius: 15,
                     backgroundColor: AppColors.ink,
                     child: Text(
-                      name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                      initials(name),
                       style: t.labelSmall?.copyWith(color: AppColors.paper),
                     ),
                   ),
