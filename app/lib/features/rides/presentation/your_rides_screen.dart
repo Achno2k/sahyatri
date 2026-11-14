@@ -6,7 +6,7 @@ import '../../../core/format.dart';
 import '../../../core/routes.dart';
 import '../../../core/theme.dart';
 import '../../../core/widgets/ink_header.dart';
-import '../../search/presentation/ride_card.dart' show DriverAvatar, RouteMarkers;
+import '../../search/presentation/ride_card.dart' show DriverAvatar, RouteTimeline;
 import '../data/rides_repo.dart';
 import 'widgets.dart';
 
@@ -25,8 +25,7 @@ class YourRidesScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                 child: Container(
-                  height: 44,
-                  padding: const EdgeInsets.all(4),
+                  padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(color: AppColors.lineSoft, borderRadius: BorderRadius.circular(12)),
                   child: TabBar(
                     indicatorSize: TabBarIndicatorSize.tab,
@@ -39,7 +38,7 @@ class YourRidesScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(9),
                       border: Border.all(color: AppColors.line),
                     ),
-                    tabs: const [Tab(text: 'As passenger'), Tab(text: 'As driver')],
+                    tabs: const [Tab(height: 48, text: 'As passenger'), Tab(height: 48, text: 'As driver')],
                   ),
                 ),
               ),
@@ -61,15 +60,13 @@ class _DriverTab extends ConsumerWidget {
           (rides) => Column(children: [
             for (final r in rides)
               _Tile(
-                when: r.departAt,
-                from: r.from,
-                to: r.to,
+                ride: r,
                 footer: '${r.seatsTotal - r.seatsLeft}/${r.seatsTotal} seats booked',
-                trailing: '${rupees(r.pricePaise)} / seat',
-                status: rideStatusLabel[r.status] ?? r.status,
+                trailing: r.seatsLeft < r.seatsTotal ? '${rupees(r.pricePaise * (r.seatsTotal - r.seatsLeft))} to collect' : '${rupees(r.pricePaise)} / seat',
+                status: r.status,
                 onTap: () => context.push(Routes.myRide(r.id)),
               ),
-            if (rides.isEmpty) _Empty(tab == 'upcoming' ? 'No rides coming up. Publish one from the Publish tab.' : 'No past rides yet.'),
+            if (rides.isEmpty) tab == 'upcoming' ? _Empty('No rides coming up.', action: 'Publish a ride', to: Routes.publish) : const _Empty('No past rides yet.'),
           ]),
         );
     return RefreshIndicator(
@@ -95,16 +92,14 @@ class _PassengerTab extends ConsumerWidget {
           (bookings) => Column(children: [
             for (final b in bookings)
               _Tile(
-                when: b.ride.departAt,
-                from: b.ride.from,
-                to: b.ride.to,
+                ride: b.ride,
                 driver: b.ride.driverName,
                 footer: '${b.ride.driverName} · ${b.seats} seat${b.seats == 1 ? '' : 's'}',
                 trailing: rupees(b.seatPricePaise * b.seats),
-                status: bookingStatusLabel[b.status] ?? b.status,
+                status: b.status,
                 onTap: () => context.push(Routes.booking(b.id)),
               ),
-            if (bookings.isEmpty) _Empty(tab == 'upcoming' ? 'No trips booked. Find a ride from the Search tab.' : 'No past trips yet.'),
+            if (bookings.isEmpty) tab == 'upcoming' ? _Empty('No trips booked.', action: 'Find a ride', to: Routes.search) : const _Empty('No past trips yet.'),
           ]),
         );
     return RefreshIndicator(
@@ -131,36 +126,37 @@ class _Heading extends StatelessWidget {
 }
 
 class _Empty extends StatelessWidget {
-  const _Empty(this.text);
+  const _Empty(this.text, {this.action, this.to});
   final String text;
+  final String? action;
+  final String? to;
 
   @override
   Widget build(BuildContext context) => Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        padding: EdgeInsets.fromLTRB(16, 18, 16, action == null ? 18 : 8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: AppColors.line),
         ),
-        child: Text(text, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted), textAlign: TextAlign.center),
+        child: Column(children: [
+          Text(text, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted), textAlign: TextAlign.center),
+          if (action != null) TextButton(onPressed: () => context.go(to!), child: Text(action!)),
+        ]),
       );
 }
 
 /// Date and status, the route with markers, then who/seats and the money line.
 class _Tile extends StatelessWidget {
   const _Tile({
-    required this.when,
-    required this.from,
-    required this.to,
+    required this.ride,
     required this.footer,
     required this.trailing,
     required this.status,
     required this.onTap,
     this.driver,
   });
-  final DateTime when;
-  final String from;
-  final String to;
+  final RideSummary ride;
   final String? driver;
   final String footer;
   final String trailing;
@@ -180,21 +176,11 @@ class _Tile extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Expanded(child: Text(rideDateTime(when), style: t.titleSmall)),
+                Expanded(child: Text(rideDate(ride.departAt), style: t.titleSmall)),
                 StatusChip(status),
               ]),
               const SizedBox(height: 14),
-              Row(children: [
-                const RouteMarkers(gap: 18),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(from, style: t.titleMedium),
-                    const SizedBox(height: 10),
-                    Text(to, style: t.titleMedium),
-                  ]),
-                ),
-              ]),
+              RouteTimeline(ride: ride.json),
               const Divider(height: 28),
               Row(children: [
                 if (driver != null) ...[DriverAvatar(name: driver!, radius: 13), const SizedBox(width: 8)],

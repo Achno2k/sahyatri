@@ -164,7 +164,7 @@ class RouteTimeline extends StatelessWidget {
 
   final Json ride;
 
-  static const _timeWidth = 64.0;
+  static const _timeWidth = 72.0;
 
   @override
   Widget build(BuildContext context) {

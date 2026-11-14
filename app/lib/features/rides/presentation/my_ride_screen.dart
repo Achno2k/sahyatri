@@ -45,7 +45,7 @@ class MyRideScreen extends ConsumerWidget {
                   ),
                   if (ride.note != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(ride.note!)),
                   const SizedBox(height: 8),
-                  StatusChip(rideStatusLabel[ride.status] ?? ride.status),
+                  StatusChip(ride.status),
                 ]),
               ),
             ),
@@ -118,7 +118,7 @@ class _BookingCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Expanded(child: Text('${b.passengerName} · ${b.seats} seat${b.seats == 1 ? '' : 's'}', style: t.titleSmall)),
-              StatusChip(bookingStatusLabel[b.status] ?? b.status),
+              StatusChip(b.status),
             ]),
             if (b.status == 'pending_approval') ...[
               const SizedBox(height: 10),

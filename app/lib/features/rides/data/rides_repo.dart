@@ -5,7 +5,8 @@ import '../../../core/api/api_client.dart';
 /// openapi `RideSummary` (and the `Ride` fields the driver screen uses).
 class RideSummary {
   RideSummary.fromJson(Map<String, dynamic> j)
-      : id = j['id'] as String,
+      : json = j,
+        id = j['id'] as String,
         from = (j['origin'] as Map)['name'] as String,
         to = (j['destination'] as Map)['name'] as String,
         departAt = DateTime.parse(j['depart_at'] as String),
@@ -19,6 +20,8 @@ class RideSummary {
         vehicle = _vehicle(j['vehicle'] as Map),
         note = j['note'] as String?;
 
+  /// Raw fields, for shared widgets that read the API shape (RouteTimeline).
+  final Map<String, dynamic> json;
   final String id;
   final String from;
   final String to;

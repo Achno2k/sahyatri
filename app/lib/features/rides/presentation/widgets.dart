@@ -55,24 +55,28 @@ class RideHeader extends StatelessWidget {
   }
 }
 
+/// Booking or ride status code as a toned chip: green when settled, peach while waiting, beige otherwise.
 class StatusChip extends StatelessWidget {
-  const StatusChip(this.label, {super.key});
-  final String label;
+  const StatusChip(this.status, {super.key});
+  final String status;
 
-  static const _good = {'Confirmed', 'Completed'};
-  static const _waiting = {'Waiting for payment', 'Waiting for the driver', 'In progress'};
+  static const _good = {'confirmed', 'completed'};
+  static const _waiting = {'awaiting_payment', 'pending_approval', 'in_progress'};
 
   @override
   Widget build(BuildContext context) {
-    final (bg, fg) = _good.contains(label)
+    final (bg, fg) = _good.contains(status)
         ? (AppColors.successSoft, AppColors.success)
-        : _waiting.contains(label)
+        : _waiting.contains(status)
             ? (AppColors.accentSoft.withValues(alpha: 0.22), AppColors.brandDark)
             : (AppColors.lineSoft, AppColors.ink);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
-      child: Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: fg)),
+      child: Text(
+        bookingStatusLabel[status] ?? rideStatusLabel[status] ?? status,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: fg),
+      ),
     );
   }
 }

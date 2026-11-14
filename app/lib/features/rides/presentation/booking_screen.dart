@@ -34,7 +34,7 @@ class BookingScreen extends ConsumerWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   RideHeader(ride: b.ride, extra: '${b.ride.driverName} · ${b.ride.vehicle}'),
                   const SizedBox(height: 10),
-                  StatusChip(bookingStatusLabel[b.status] ?? b.status),
+                  StatusChip(b.status),
                   const SizedBox(height: 10),
                   Text('${b.seats} seat${b.seats == 1 ? '' : 's'} · ${rupees(b.seatPricePaise)} per seat, paid to the driver'),
                   Text('Booking fee paid in app: ${rupees(b.feeTotalPaise)}'),
