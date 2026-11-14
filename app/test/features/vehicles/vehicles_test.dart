@@ -74,7 +74,7 @@ void main() {
       await tester.tap(find.byTooltip('Fewer seats')); // 4 -> 2
     }
     await save(tester);
-    expect(find.text('not a valid plate'), findsOneWidget);
+    expect(find.text('Not a valid plate'), findsOneWidget);
 
     await tester.enterText(field('Number plate'), 'MH 12 AB 1234');
     await save(tester);

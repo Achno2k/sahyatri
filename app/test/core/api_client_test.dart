@@ -149,7 +149,7 @@ void main() {
       throwsA(isA<ApiError>()
           .having((e) => e.code, 'code', 'validation')
           .having((e) => e.message, 'message', 'Check the form')
-          .having((e) => e.fields, 'fields', {'plate': 'required'})),
+          .having((e) => e.fields, 'fields', {'plate': 'Required'})),
     );
   });
 }
