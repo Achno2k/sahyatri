@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sahyatri/core/api/api_client.dart';
 import 'package:sahyatri/core/api/token_store.dart';
@@ -10,6 +11,7 @@ import '../support/fake_api.dart';
 
 void main() {
   testWidgets('search, pick a place, field shows it', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
     final api = FakeApi({
       'GET /places/autocomplete': (r) => (200, {
             'items': [
