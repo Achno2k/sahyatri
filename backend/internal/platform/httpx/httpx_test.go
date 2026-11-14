@@ -47,6 +47,10 @@ func TestDecodeErrors(t *testing.T) {
 		{"empty", "", "invalid_json", 400, ""},
 		{"malformed", "{", "invalid_json", 400, ""},
 		{"two objects", `{"name":"a"}{}`, "invalid_json", 400, ""},
+		{"trailing bracket", `{"name":"a"}]`, "invalid_json", 400, ""},
+		{"trailing brace", `{"name":"a"}}`, "invalid_json", 400, ""},
+		{"oversized suffix", `{"name":"a"}` + strings.Repeat(" ", maxBody) + `{}`, "payload_too_large", 413, ""},
+		{"trailing whitespace ok", "{\"name\":\"a\"}\n  ", "", 200, ""},
 		{"unknown field", `{"name":"a","phone":"x"}`, "validation_error", 422, "phone"},
 		{"wrong type", `{"name":5}`, "validation_error", 422, "name"},
 		{"validate", `{"name":""}`, "validation_error", 422, "name"},
@@ -55,7 +59,7 @@ func TestDecodeErrors(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			var b body
 			rec, env := serve(decodeHandler(&b), c.body)
-			if rec.Code != c.status || env["error"]["code"] != c.code {
+			if rec.Code != c.status || (c.code != "" && env["error"]["code"] != c.code) {
 				t.Fatalf("got %d %v, want %d %s", rec.Code, env, c.status, c.code)
 			}
 			if c.field != "" {

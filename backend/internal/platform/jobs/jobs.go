@@ -75,6 +75,8 @@ func (w *Worker) RunOnce(ctx context.Context) (bool, error) {
 	}
 	log := w.log.With(slog.String("job_id", j.ID.String()), slog.String("kind", j.Kind), slog.Int("attempt", int(j.Attempts)))
 	runErr := w.run(ctx, j.Kind, j.Payload)
+	// Record the outcome even during shutdown, or the job stays locked for 5 minutes.
+	ctx = context.WithoutCancel(ctx)
 	if runErr == nil {
 		return true, w.q.CompleteJob(ctx, j.ID)
 	}

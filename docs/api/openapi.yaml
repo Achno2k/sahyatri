@@ -256,7 +256,8 @@ paths:
       tags: [users]
       summary: Get a presigned S3 PUT URL for a new profile photo
       description: |
-        The server sets the user's photo to the returned key right away. Upload with
+        The server sets the user's photo to the returned key right away, so if the upload fails photo_url points
+        to a missing object: show the placeholder avatar on any image load error. Upload with
         `PUT upload_url`, sending exactly the returned `headers` (Content-Type and Content-Length
         are signed, so the body must be exactly size_bytes). Max 5 MB, JPEG/PNG/WebP.
       requestBody:
@@ -710,7 +711,8 @@ paths:
         The booking moves to confirmed (instant) or pending_approval (approval) if the hold has not passed;
         otherwise it expires and the payment is refunded.
         Dev mode (PAYMENTS_DEV_MODE=true, no Razorpay keys): send razorpay_order_id = payment.gateway_order_id,
-        razorpay_payment_id = any string starting "dev_pay_", razorpay_signature = "dev". It runs the same capture code path.
+        razorpay_payment_id = "dev_pay", razorpay_signature = "dev". The server ignores the client payment ID in dev mode
+        and records its own unique "dev_pay_<uuid>". It runs the same capture code path.
       parameters: [{ $ref: '#/components/parameters/Id' }]
       requestBody:
         required: true

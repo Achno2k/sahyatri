@@ -3,6 +3,7 @@
 package httpx
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"io"
@@ -112,12 +113,19 @@ type Validatable interface{ Validate() error }
 
 // Decode reads a JSON body into dst (unknown fields rejected, 1 MB max) and runs dst.Validate if present.
 func Decode(r *http.Request, dst any) error {
-	dec := json.NewDecoder(io.LimitReader(r.Body, maxBody))
+	b, err := io.ReadAll(io.LimitReader(r.Body, maxBody+1))
+	if err != nil {
+		return E(http.StatusBadRequest, "invalid_json", "Could not read the request body.")
+	}
+	if len(b) > maxBody {
+		return E(http.StatusRequestEntityTooLarge, "payload_too_large", "Request body is too large.")
+	}
+	dec := json.NewDecoder(bytes.NewReader(b))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(dst); err != nil {
 		return decodeError(err)
 	}
-	if dec.More() {
+	if err := dec.Decode(&struct{}{}); err != io.EOF {
 		return E(http.StatusBadRequest, "invalid_json", "Body must be a single JSON object.")
 	}
 	if v, ok := dst.(Validatable); ok {
