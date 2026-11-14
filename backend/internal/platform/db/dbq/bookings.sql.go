@@ -563,7 +563,7 @@ func (q *Queries) InsertRefund(ctx context.Context, arg InsertRefundParams) (Ref
 
 const listPassengerBookingIDs = `-- name: ListPassengerBookingIDs :many
 SELECT b.id FROM bookings b JOIN rides r ON r.id = b.ride_id
-WHERE b.passenger_id = $1 AND b.status = ANY($2::booking_status[])
+WHERE b.passenger_id = $1 AND b.status::text = ANY($2::text[])
 ORDER BY
   CASE WHEN $3::bool THEN r.depart_at END ASC,
   CASE WHEN NOT $3::bool THEN r.depart_at END DESC,
@@ -573,10 +573,11 @@ LIMIT 200
 
 type ListPassengerBookingIDsParams struct {
 	PassengerID uuid.UUID
-	Statuses    []BookingStatus
+	Statuses    []string
 	Ascending   bool
 }
 
+// shortcut: capped at 200 with no pagination (spec has none); add keyset paging if lists grow.
 func (q *Queries) ListPassengerBookingIDs(ctx context.Context, arg ListPassengerBookingIDsParams) ([]uuid.UUID, error) {
 	rows, err := q.db.Query(ctx, listPassengerBookingIDs, arg.PassengerID, arg.Statuses, arg.Ascending)
 	if err != nil {

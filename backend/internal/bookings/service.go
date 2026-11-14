@@ -179,12 +179,12 @@ func (s *Svc) Get(ctx context.Context, caller, id uuid.UUID) (Booking, error) {
 }
 
 var tabs = map[string]struct {
-	statuses []dbq.BookingStatus
+	statuses []string
 	asc      bool
 }{
-	"upcoming":  {[]dbq.BookingStatus{dbq.BookingStatusAwaitingPayment, dbq.BookingStatusPendingApproval, dbq.BookingStatusConfirmed}, true},
-	"past":      {[]dbq.BookingStatus{dbq.BookingStatusCompleted}, false},
-	"cancelled": {[]dbq.BookingStatus{dbq.BookingStatusCancelled, dbq.BookingStatusDeclined, dbq.BookingStatusExpired}, false},
+	"upcoming":  {[]string{"awaiting_payment", "pending_approval", "confirmed"}, true},
+	"past":      {[]string{"completed"}, false},
+	"cancelled": {[]string{"cancelled", "declined", "expired"}, false},
 }
 
 func (s *Svc) ListMine(ctx context.Context, caller uuid.UUID, tab string) ([]Booking, error) {

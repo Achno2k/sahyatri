@@ -96,8 +96,9 @@ VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
 -- name: ListPassengerBookingIDs :many
+-- shortcut: capped at 200 with no pagination (spec has none); add keyset paging if lists grow.
 SELECT b.id FROM bookings b JOIN rides r ON r.id = b.ride_id
-WHERE b.passenger_id = sqlc.arg(passenger_id) AND b.status = ANY(sqlc.arg(statuses)::booking_status[])
+WHERE b.passenger_id = sqlc.arg(passenger_id) AND b.status::text = ANY(sqlc.arg(statuses)::text[])
 ORDER BY
   CASE WHEN sqlc.arg(ascending)::bool THEN r.depart_at END ASC,
   CASE WHEN NOT sqlc.arg(ascending)::bool THEN r.depart_at END DESC,
