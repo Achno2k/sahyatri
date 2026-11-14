@@ -12,6 +12,42 @@ import (
 	"github.com/google/uuid"
 )
 
+const ridesBookingCounts = `-- name: RidesBookingCounts :many
+SELECT ride_id,
+  count(*) FILTER (WHERE status = 'pending_approval')::int AS pending_requests,
+  coalesce(sum(seats) FILTER (WHERE status = 'confirmed'), 0)::int AS confirmed_seats
+FROM bookings
+WHERE ride_id = ANY($1::uuid[]) AND status IN ('pending_approval', 'confirmed')
+GROUP BY ride_id
+`
+
+type RidesBookingCountsRow struct {
+	RideID          uuid.UUID
+	PendingRequests int32
+	ConfirmedSeats  int32
+}
+
+// Driver ride cards: one query for any number of rides, served by the (ride_id, status) index.
+func (q *Queries) RidesBookingCounts(ctx context.Context, rideIds []uuid.UUID) ([]RidesBookingCountsRow, error) {
+	rows, err := q.db.Query(ctx, ridesBookingCounts, rideIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RidesBookingCountsRow
+	for rows.Next() {
+		var i RidesBookingCountsRow
+		if err := rows.Scan(&i.RideID, &i.PendingRequests, &i.ConfirmedSeats); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const ridesGetDetail = `-- name: RidesGetDetail :one
 SELECT distance_m, route_polyline, note, cancelled_at, completed_at, created_at FROM rides WHERE id = $1
 `

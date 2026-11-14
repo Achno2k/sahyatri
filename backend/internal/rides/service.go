@@ -152,7 +152,36 @@ func (s *service) Get(ctx context.Context, userID, rideID uuid.UUID) (Ride, erro
 	if mine != nil {
 		out.MyBooking = &BookingRef{ID: mine.ID, Status: string(mine.Status), Seats: int(mine.Seats)}
 	}
+	if isDriver {
+		sums := []Summary{out.Summary}
+		if err := s.addCounts(ctx, sums); err != nil {
+			return Ride{}, err
+		}
+		out.Summary = sums[0]
+	}
 	return out, nil
+}
+
+// addCounts fills the driver-only booking counts of sums in one query.
+func (s *service) addCounts(ctx context.Context, sums []Summary) error {
+	ids := make([]uuid.UUID, len(sums))
+	for i, x := range sums {
+		ids[i] = x.ID
+	}
+	rows, err := s.repo.BookingCounts(ctx, ids)
+	if err != nil {
+		return err
+	}
+	byID := make(map[uuid.UUID]dbq.RidesBookingCountsRow, len(rows))
+	for _, r := range rows {
+		byID[r.RideID] = r
+	}
+	for i := range sums {
+		c := byID[sums[i].ID]
+		pending, seats := int(c.PendingRequests), int(c.ConfirmedSeats)
+		sums[i].PendingRequests, sums[i].ConfirmedSeats = &pending, &seats
+	}
+	return nil
 }
 
 func (s *service) Update(ctx context.Context, userID, rideID uuid.UUID, in PatchRequest) (Ride, error) {
@@ -258,5 +287,5 @@ func (s *service) ListMine(ctx context.Context, userID uuid.UUID, tab string) ([
 	for i, r := range rows {
 		out[i] = ToSummary(r, s.photoBase, true, s.now())
 	}
-	return out, nil
+	return out, s.addCounts(ctx, out)
 }

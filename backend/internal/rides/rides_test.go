@@ -383,6 +383,31 @@ func TestListMine(t *testing.T) {
 	if len(past) != 1 || past[0].ID != ids[0] || len(cancelled) != 1 || cancelled[0].ID != ids[1] {
 		t.Fatalf("past %v cancelled %v", past, cancelled)
 	}
+	// Driver counts: pending_approval count and confirmed seats; other statuses ignored.
+	book := func(ride uuid.UUID, status string, seats int) {
+		t.Helper()
+		must(t, exec(pool, `INSERT INTO bookings (id, ride_id, passenger_id, seats, seat_price_paise, fee_total_paise, status, hold_expires_at, idempotency_key, request_hash)
+			VALUES ($1, $2, $3, $4, 0, 0, $5, now(), 'k', 'h')`, uuid.Must(uuid.NewV7()), ride, newUser(t, pool, true), seats, status))
+	}
+	book(ids[3], "pending_approval", 1)
+	book(ids[3], "pending_approval", 2)
+	book(ids[3], "confirmed", 2)
+	book(ids[3], "confirmed", 1)
+	book(ids[3], "awaiting_payment", 1)
+	book(ids[3], "cancelled", 3)
+	book(ids[2], "declined", 1)
+	up, err = s.ListMine(ctx, driver, "upcoming")
+	must(t, err)
+	if *up[0].PendingRequests != 2 || *up[0].ConfirmedSeats != 3 || *up[1].PendingRequests != 0 || *up[1].ConfirmedSeats != 0 {
+		t.Fatalf("counts: %d/%d, %d/%d", *up[0].PendingRequests, *up[0].ConfirmedSeats, *up[1].PendingRequests, *up[1].ConfirmedSeats)
+	}
+	if r, err := s.Get(ctx, driver, ids[3]); err != nil || *r.PendingRequests != 2 || *r.ConfirmedSeats != 3 {
+		t.Fatalf("driver detail: %v %+v", err, r.Summary)
+	}
+	if r, err := s.Get(ctx, newUser(t, pool, true), ids[3]); err != nil || r.PendingRequests != nil || r.ConfirmedSeats != nil {
+		t.Fatalf("non-driver sees counts: %v %+v", err, r.Summary)
+	}
+
 	_, err = s.ListMine(ctx, driver, "")
 	wantErr(t, err, "validation_error", "tab")
 	other, _ := s.ListMine(ctx, newUser(t, pool, true), "upcoming")

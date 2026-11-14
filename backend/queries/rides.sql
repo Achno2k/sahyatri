@@ -76,3 +76,12 @@ FROM rides r JOIN users u ON u.id = r.driver_id
 WHERE r.driver_id = @driver_id AND r.status::text = ANY (@statuses::text[])
 ORDER BY CASE WHEN @oldest_first::bool THEN r.depart_at END ASC, r.depart_at DESC, r.id
 LIMIT 200;
+
+-- name: RidesBookingCounts :many
+-- Driver ride cards: one query for any number of rides, served by the (ride_id, status) index.
+SELECT ride_id,
+  count(*) FILTER (WHERE status = 'pending_approval')::int AS pending_requests,
+  coalesce(sum(seats) FILTER (WHERE status = 'confirmed'), 0)::int AS confirmed_seats
+FROM bookings
+WHERE ride_id = ANY(@ride_ids::uuid[]) AND status IN ('pending_approval', 'confirmed')
+GROUP BY ride_id;

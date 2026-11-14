@@ -31,6 +31,8 @@ type Repo interface {
 	ListStops(ctx context.Context, rideID uuid.UUID) ([]dbq.RidesListStopsRow, error)
 	MyBooking(ctx context.Context, rideID, passengerID uuid.UUID) (*dbq.RidesMyBookingRow, error)
 	ListByDriver(ctx context.Context, p dbq.RidesListByDriverParams) ([]SummaryRow, error)
+	// BookingCounts returns pending_approval counts and confirmed seats; rides with neither are absent.
+	BookingCounts(ctx context.Context, rideIDs []uuid.UUID) ([]dbq.RidesBookingCountsRow, error)
 }
 
 type pgRepo struct {
@@ -114,4 +116,8 @@ func (r *pgRepo) MyBooking(ctx context.Context, rideID, passengerID uuid.UUID) (
 
 func (r *pgRepo) ListByDriver(ctx context.Context, p dbq.RidesListByDriverParams) ([]SummaryRow, error) {
 	return r.q.RidesListByDriver(ctx, p)
+}
+
+func (r *pgRepo) BookingCounts(ctx context.Context, rideIDs []uuid.UUID) ([]dbq.RidesBookingCountsRow, error) {
+	return r.q.RidesBookingCounts(ctx, rideIDs)
 }
