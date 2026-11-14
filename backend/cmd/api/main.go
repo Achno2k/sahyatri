@@ -15,6 +15,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Achno2k/sahyatri/backend/internal/places"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/authn"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/config"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/db"
@@ -86,6 +87,10 @@ func run() error {
 func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *jobs.Worker) http.Handler {
 	tokens := authn.NewTokens(cfg.JWTSecret)
 	_ = worker
+	if os.Getenv("PLACES_DEV_MODE") == "false" {
+		log.Warn("PLACES_DEV_MODE=false but only the dev places provider exists; using it")
+	}
+	placesSvc := places.NewDev(places.NewDevRepo())
 
 	r := chi.NewRouter()
 	// No RealIP: X-Forwarded-For is client-controlled and would let callers dodge the per-IP OTP limit.
@@ -104,6 +109,7 @@ func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *
 	r.Route("/v1", func(v1 chi.Router) {
 		v1.Group(func(authed chi.Router) {
 			authed.Use(tokens.Middleware)
+			places.Mount(authed, placesSvc)
 		})
 	})
 	return r
