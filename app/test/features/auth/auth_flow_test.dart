@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -187,6 +188,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Sign-in failed. Please try again.'), findsOneWidget);
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+  });
+  testWidgets('a code rejected after the user left the screen is ignored', (tester) async {
+    final reply = Completer<(int, Object?)>();
+    final api = otpApi(verify: (_) => reply.future);
+    await pumpAuthApp(tester, api);
+    await openCodeStep(tester);
+    await tester.enterText(find.byKey(const Key('code-field')), '000000');
+    await settle(tester);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    reply.complete((400, envelope('otp_invalid', 'x')));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
     expect(find.byType(WelcomeScreen), findsOneWidget);
   });
 }
