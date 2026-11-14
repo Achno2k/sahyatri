@@ -89,7 +89,7 @@ void main() {
     await settle(tester);
 
     expect(body(api, 'POST /me/phone/verify'), {'phone': '+919812345678', 'code': '123456'});
-    expect(find.text('+919812345678 verified'), findsOneWidget);
+    expect(find.text('+91 98123 45678 verified'), findsOneWidget);
 
     await tester.tap(find.text('Female'));
     await tester.tap(button('Save and continue'));

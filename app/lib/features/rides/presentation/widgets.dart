@@ -87,6 +87,8 @@ Future<bool> showRatingSheet(BuildContext context, {required String bookingId, r
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      useRootNavigator: true, // cover the tab bar (IOS-10)
+      showDragHandle: true,
       builder: (_) => _RatingSheet(bookingId: bookingId, who: who),
     ) ??
     false;
@@ -132,7 +134,7 @@ class _RatingSheetState extends ConsumerState<_RatingSheet> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('Rate ${widget.who}', style: t.headlineSmall),
         const SizedBox(height: 4),

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -228,20 +229,34 @@ class SectionLabel extends StatelessWidget {
 /// Yes/no dialog; true when the user confirmed.
 Future<bool> confirm(BuildContext context,
     {required String title, required String body, required String action, String cancel = 'Cancel'}) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (c) => AlertDialog(
-      title: Text(title),
-      content: Text(body),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(cancel)),
-        TextButton(
-          style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-          onPressed: () => Navigator.pop(c, true),
-          child: Text(action),
-        ),
-      ],
-    ),
-  );
+  // Cupertino alert on iOS, Material elsewhere (IOS-09).
+  final ios = Theme.of(context).platform == TargetPlatform.iOS;
+  final ok = await (ios
+      ? showCupertinoDialog<bool>(
+          context: context,
+          builder: (c) => CupertinoAlertDialog(
+            title: Text(title),
+            content: Text(body),
+            actions: [
+              CupertinoDialogAction(onPressed: () => Navigator.pop(c, false), child: Text(cancel)),
+              CupertinoDialogAction(isDestructiveAction: true, onPressed: () => Navigator.pop(c, true), child: Text(action)),
+            ],
+          ),
+        )
+      : showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: Text(title),
+            content: Text(body),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: Text(cancel)),
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                onPressed: () => Navigator.pop(c, true),
+                child: Text(action),
+              ),
+            ],
+          ),
+        ));
   return ok ?? false;
 }

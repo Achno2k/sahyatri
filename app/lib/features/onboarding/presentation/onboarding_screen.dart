@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/auth/session.dart';
+import '../../../core/format.dart';
 import '../../../core/theme.dart';
 import '../../auth/application/auth_service.dart';
 import '../../auth/presentation/auth_header.dart';
@@ -162,7 +163,7 @@ class _OnboardingFormState extends ConsumerState<_OnboardingForm> {
                     children: [
                       const Icon(Icons.check_circle, color: AppColors.success, size: 20),
                       const SizedBox(width: 8),
-                      Text('$_verifiedPhone verified', style: text.bodyMedium),
+                      Text('${phoneText(_verifiedPhone!)} verified', style: text.bodyMedium),
                     ],
                   )
                 else ...[
