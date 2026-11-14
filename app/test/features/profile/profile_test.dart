@@ -7,30 +7,16 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:sahyatri/core/api/api_client.dart';
-import 'package:sahyatri/core/api/token_store.dart';
 import 'package:sahyatri/features/auth/presentation/welcome_screen.dart';
 import 'package:sahyatri/features/profile/data/me_repository.dart';
 import 'package:sahyatri/features/profile/presentation/profile_screen.dart';
 import 'package:sahyatri/main.dart';
 
-import '../../support/app_harness.dart' show navLabel;
+import '../../support/app_harness.dart' show meJson, navLabel;
 import '../../support/fake_api.dart';
 
-Map<String, Object?> fullMe({num? ratingAvg, int ratingCount = 0, String? bio = 'Drive to Jaipur most months.'}) => {
-      'id': 'u1',
-      'phone': '+919812345678',
-      'phone_verified_at': '2026-11-01T10:00:00Z',
-      'name': 'Aditya Patel',
-      'gender': 'male',
-      'email': null,
-      'dob': null,
-      'bio': bio,
-      'photo_url': null,
-      'onboarded_at': '2026-11-01T10:00:00Z',
-      'rating_avg': ratingAvg,
-      'rating_count': ratingCount,
-      'created_at': '2026-11-01T10:00:00Z',
-    };
+Map<String, Object?> fullMe({num? ratingAvg, int ratingCount = 0, String? bio = 'Drive to Jaipur most months.'}) =>
+    {...meJson(), 'bio': bio, 'rating_avg': ratingAvg, 'rating_count': ratingCount};
 
 /// The real app, signed in, opened on the Profile tab. [picker] and [upload] stand in for the gallery and S3.
 Future<ProviderContainer> openProfile(
