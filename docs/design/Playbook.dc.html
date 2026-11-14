@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Playbook — game changers and pricing</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8A3F12}a:hover{color:#5E2A0B}
+</style>
+</helmet>
+<div style="width: 1280px; height: 3600px; box-sizing: border-box; background: #F6F2EA; color: #1C2230; font-family: Inter, system-ui, sans-serif; padding: 72px 80px; display: flex; flex-direction: column; gap: 56px">
+
+  <header style="display: flex; flex-direction: column; gap: 16px; max-width: 960px">
+    <span style="font-size: 13px; letter-spacing: 2.4px; color: #8A3F12; font-weight: 700">PLAYBOOK</span>
+    <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 56px; line-height: 1.08; letter-spacing: -1px">BlaBlaCar is the cheapest way to share a car. Sahyatri is the safest.</h1>
+    <p style="margin: 0; font-size: 18px; line-height: 1.6; color: #3F4553">Do not fight on price — free beats ₹19 every time. Fight on trust: the ride a parent is happy to see their daughter take, and the passenger a car owner is happy to let in. The fee pays for that trust, and the trust is what people pay for.</p>
+  </header>
+
+  <section aria-label="Game changers" style="display: flex; flex-direction: column; gap: 20px">
+    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 32px">10 game changers</h2>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+      <sc-for list="{{changers}}" as="c" hint-placeholder-count="10">
+        <div style="{{c.card}}">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <span style="{{c.num}}">{{c.n}}</span>
+            <span style="font-size: 19px; font-weight: 700">{{c.title}}</span>
+          </div>
+          <span style="font-size: 15px; line-height: 1.55; color: {{c.body}}">{{c.text}}</span>
+          <span style="font-size: 13px; font-weight: 600; color: {{c.whyColor}}">{{c.why}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section aria-label="Pricing" style="display: flex; flex-direction: column; gap: 20px">
+    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 32px">Pricing: a small, flat Suvidha fee</h2>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+      <sc-for list="{{tiers}}" as="t" hint-placeholder-count="4">
+        <div style="{{t.card}}">
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: 1px; color: {{t.labelColor}}">{{t.label}}</span>
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 44px; font-weight: 700; line-height: 1">{{t.price}}</span>
+          <span style="font-size: 14px; line-height: 1.5; color: {{t.noteColor}}">{{t.note}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+      <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 16px; font-weight: 700">Why it can work</span>
+        <span style="font-size: 14.5px; color: #3F4553; line-height: 1.55">₹19 on a ₹690 Delhi–Jaipur seat is under 3%. The rider pays ₹709 against ₹3,000+ for a cab on the same route. Car owners pay nothing, so supply is not taxed.</span>
+      </div>
+      <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 16px; font-weight: 700">Rules that build trust</span>
+        <span style="font-size: 14.5px; color: #3F4553; line-height: 1.55">Shown before booking. GST included. Charged only on completed rides. Refunded in full if the car owner cancels. No surge pricing, ever — not even at Diwali.</span>
+      </div>
+      <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 16px; font-weight: 700">Simple maths</span>
+        <span style="font-size: 14.5px; color: #3F4553; line-height: 1.55">Every 1 lakh paid seats a month at ₹19 ≈ ₹19 lakh a month before GST, payment and insurance costs. Later revenue: company commute circles (B2B), optional higher insurance cover.</span>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="Small details" style="display: flex; flex-direction: column; gap: 20px">
+    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 32px">Small details that make a big difference</h2>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px">
+      <sc-for list="{{minor}}" as="m" hint-placeholder-count="18">
+        <div style="display: flex; gap: 10px; align-items: flex-start; background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 14px; padding: 14px 16px">
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#B9581C" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          <span style="font-size: 14px; line-height: 1.5; color: #1C2230">{{m}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section aria-label="Roadmap" style="display: flex; flex-direction: column; gap: 20px">
+    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 32px">Roadmap</h2>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+      <sc-for list="{{phases}}" as="p" hint-placeholder-count="4">
+        <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 12px; font-weight: 700; letter-spacing: 1.2px; color: #8A3F12">{{p.when}}</span>
+          <span style="font-size: 18px; font-weight: 700">{{p.title}}</span>
+          <sc-for list="{{p.items}}" as="i" hint-placeholder-count="4">
+            <span style="font-size: 14px; color: #3F4553; line-height: 1.5">• {{i}}</span>
+          </sc-for>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section aria-label="Risks" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+    <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 20px; padding: 26px; display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 26px">Risks and answers</h2>
+      <sc-for list="{{risks}}" as="r" hint-placeholder-count="5">
+        <div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid #EEE8DE">
+          <span style="font-size: 15px; font-weight: 700">{{r.risk}}</span>
+          <span style="font-size: 14px; color: #3F4553; line-height: 1.5">{{r.answer}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="background: #1C2230; color: #F6F2EA; border-radius: 20px; padding: 26px; display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 26px">Numbers to watch from day one</h2>
+      <sc-for list="{{metrics}}" as="m" hint-placeholder-count="6">
+        <div style="display: flex; justify-content: space-between; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid #343D50">
+          <span style="font-size: 15px; color: #E9E5DD">{{m.name}}</span>
+          <span style="font-size: 15px; font-weight: 700; color: #F0A066; text-align: right; flex-shrink: 0">{{m.target}}</span>
+        </div>
+      </sc-for>
+      <span style="font-size: 13px; color: #AEB4BF; line-height: 1.5">Targets are starting goals to set, not market data.</span>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":3600}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const darkCard = "background: #1C2230; color: #F6F2EA; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 12px";
+    const lightCard = "background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 12px";
+    const numDark = "width: 36px; height: 36px; border-radius: 50%; background: #E07B39; color: #1C2230; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; flex-shrink: 0";
+    const numLight = "width: 36px; height: 36px; border-radius: 50%; background: #1C2230; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; flex-shrink: 0";
+    const raw = [
+      { title: "No verification, no ride", text: "Parichay: Aadhaar via DigiLocker + live face match for every member. Car owners add licence, RC, insurance and PUC checks. BlaBlaCar lets people ride with half-done checks; we never do.", why: "Fixes: ~30% of BlaBlaCar trips without an ID-verified driver", hero: true },
+      { title: "Live selfie every booking + Ride PIN", text: "A 5-second liveness selfie on each booking, shown to everyone in the car. At pickup: faces match, plate matches, then the PIN. Stops borrowed accounts and 'my cousin is driving today'.", why: "Nobody in India does this for carpools", hero: true },
+      { title: "Raksha: live trip safety", text: "Live location to family over WhatsApp (no app needed), alerts when the car leaves the route or stops too long, hold-to-SOS that reaches 112, a human desk and your contacts at once. SMS fallback on patchy highways.", why: "Fixes: no live location sharing on BlaBlaCar", hero: true },
+      { title: "Sakhi: built for women", text: "Women-only rides with women car owners, gender read from Aadhaar so it cannot be faked, same-gender seating, women-staffed SOS desk, night-ride protection.", why: "The ride families say yes to", hero: true },
+      { title: "Seat guarantee", text: "Money held in escrow. Car owner cancels late: full refund + ₹100 credit + we find another seat. Everyone's 'shows up %' is public; repeat offenders sink in search.", why: "Fixes: the #1 BlaBlaCar complaint", hero: false },
+      { title: "Fair-share price cap", text: "Seat price can never exceed fuel + tolls + a ₹4/km running cost, split among everyone in the car (₹770 max on Delhi–Jaipur). Keeps rides a legal cost-share and protects car owners from RTO fines.", why: "A legal shield and a trust signal", hero: false },
+      { title: "Milan points", text: "Curated pickup spots — petrol pumps, toll plazas, metro gates — rated for lighting, CCTV and washrooms. No more 'stand near the flyover'.", why: "Safer and faster pickups", hero: false },
+      { title: "Bharat-first", text: "Hindi, Marathi, Tamil and more from day one. Voice search ('kal subah Jaipur'). Booking and tracking links work inside WhatsApp.", why: "Reaches the half of rides outside top corridors", hero: false },
+      { title: "Trusted circles", text: "Verified office or college email circles for repeat routes like Gurugram–Delhi or Pune–Mumbai. Ride with people from your company first.", why: "Seeds supply and a B2B revenue line", hero: false },
+      { title: "Calm-driving badge", text: "Earned from passengers' feedback, not tracked by GPS. Gentle break reminders after 2.5 hours. Car owners are hosts, not cab drivers: no speed scores, no quotas.", why: "Highway safety, not just personal safety", hero: false }
+    ];
+    const changers = raw.map((c, i) => ({
+      ...c,
+      n: String(i + 1),
+      card: c.hero ? darkCard : lightCard,
+      num: c.hero ? numDark : numLight,
+      body: c.hero ? "#C9CED6" : "#3F4553",
+      whyColor: c.hero ? "#F0A066" : "#1F5139"
+    }));
+    const tierCard = (dark) => dark
+      ? "background: #B9581C; color: #FFFFFF; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 10px"
+      : "background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 10px";
+    const tiers = [
+      { label: "UP TO 100 KM", price: "₹9", note: "Per seat. Short hops like Gurugram–Delhi.", dark: false },
+      { label: "100–300 KM", price: "₹19", note: "Per seat. Most intercity trips, like Delhi–Jaipur.", dark: true },
+      { label: "300 KM AND MORE", price: "₹29", note: "Per seat. Long trips, like Pune–Goa.", dark: false },
+      { label: "SAHYATRI PASS", price: "₹149", note: "A month. No Suvidha fee on any ride. For people who ride 8+ times a month.", dark: false }
+    ].map((t) => ({
+      ...t,
+      card: tierCard(t.dark),
+      labelColor: t.dark ? "#FFE3CF" : "#8A3F12",
+      noteColor: t.dark ? "#FFFFFF" : "#3F4553"
+    }));
+    return {
+      changers,
+      tiers,
+      minor: [
+        "Car owner pays ₹0, always",
+        "First 3 rides fee-free for new riders",
+        "Full number plate shown only after booking",
+        "Masked calls — numbers never shared",
+        "Trip selfies auto-deleted after 24 hours",
+        "Aadhaar number never stored",
+        "Max 2 in the back option",
+        "Luggage size shown per seat",
+        "AC, music, smoking, pets, chattiness preferences",
+        "Planned rest stop shown on the route",
+        "Toll and fuel split shown openly",
+        "Women can ask for the front seat",
+        "Car owners see riders' selfies too",
+        "Return trip suggested after booking",
+        "Ride alerts when no seat is available yet",
+        "Booking for a parent, with live tracking for you",
+        "Power button ×5 triggers SOS",
+        "No surge pricing during festivals"
+      ],
+      phases: [
+        { when: "MONTHS 0–3", title: "Build and get legal", items: ["Legal opinion per state", "Apply for Aadhaar face auth; DigiLocker, Vahan, Sarathi APIs", "Escrow via a licensed payment partner", "Insurance partner for trip cover"] },
+        { when: "MONTHS 3–6", title: "Launch two corridors", items: ["Delhi–Jaipur and Pune–Mumbai", "Seed car owners via office and college circles", "First 3 rides free", "24×7 safety desk live"] },
+        { when: "MONTHS 6–12", title: "Sakhi and scale", items: ["Sakhi rides with women car owner drives", "Hindi + Marathi app and voice search", "WhatsApp booking", "Expand to top 15 corridors in safe states"] },
+        { when: "YEAR 2", title: "Network effects", items: ["Company commute circles (B2B)", "More languages", "Bus and train fallback when no car is available", "Calm-driving badge rewards"] }
+      ],
+      risks: [
+        { risk: "Verification puts people off signing up", answer: "Make it 2 minutes with DigiLocker, do it once, and show the verified badge as a perk that gets requests accepted." },
+        { risk: "BlaBlaCar copies the safety features", answer: "Our moat is the brand promise and community: women, families and company circles who choose 'safe' over 'free'." },
+        { risk: "Riders pay off-app to dodge ₹19", answer: "Seat guarantee, insurance and SOS only work on paid bookings; masked numbers make side deals harder." },
+        { risk: "State transport action", answer: "Fair-share cap, no commission from car owners, start in carpool-friendly states, keep legal counsel on retainer." },
+        { risk: "Chicken-and-egg supply", answer: "Launch on two corridors only, seed car owners from company circles, and keep the car owner side free forever." }
+      ],
+      metrics: [
+        { name: "Rides with every person fully verified", target: "100%" },
+        { name: "Late cancellations by car owners", target: "under 2%" },
+        { name: "SOS answered by a human", target: "under 60 s" },
+        { name: "Bookings paid in-app", target: "over 90%" },
+        { name: "Women's share of riders", target: "track monthly" },
+        { name: "Riders who book again in 30 days", target: "track monthly" }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

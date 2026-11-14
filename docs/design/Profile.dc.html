@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sahyatri — Profile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B9581C}a:hover{color:#8A3F12}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F2EA; color: #1C2230; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="background: #FFFFFF; padding-top: 44px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid #E4DED3" role="tablist" aria-label="Profile sections">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+      <button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+    </sc-for>
+  </div>
+
+  <div style="flex-grow: 1; min-height: 0; overflow-y: auto">
+    <sc-if value="{{about}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 10px; padding: 16px 14px 20px 14px">
+        <div style="display: flex; align-items: center; gap: 14px; padding: 4px 4px 8px 4px">
+          <span style="position: relative; width: 76px; height: 76px; border-radius: 50%; background: #E07B39; border: 3px solid #1C2230; box-sizing: border-box; color: #1C2230; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; flex-shrink: 0">AP
+            <span style="position: absolute; right: -4px; bottom: -4px; width: 26px; height: 26px; border-radius: 50%; background: #2D6A4F; border: 2px solid #F6F2EA; display: flex; align-items: center; justify-content: center">
+              <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#FFFFFF" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </span>
+          </span>
+          <span style="display: flex; flex-direction: column; gap: 3px">
+            <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 26px; font-weight: 700">Aditya P.</span>
+            <span style="font-size: 13px; color: #5B6270">Trusted Sahyatri · 4.9 ★ · Hindi, English</span>
+          </span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 14px">
+          <span style="display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 20px; font-weight: 700">₹6,840</span>
+            <span style="font-size: 12px; color: #5B6270">saved vs cabs</span>
+          </span>
+          <span style="display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 20px; font-weight: 700">12</span>
+            <span style="font-size: 12px; color: #5B6270">rides in total</span>
+          </span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <a href="Find.dc.html" style="display: flex; flex-direction: column; gap: 6px; background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 14px; text-decoration: none; color: #1C2230">
+            <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #8A3F12">AS A PASSENGER</span>
+            <span style="font-size: 14px; font-weight: 700">10 trips</span>
+            <span style="font-size: 12px; color: #3F4553; line-height: 1.45">4.9 ★ from car owners · shows up 100%</span>
+            <span style="font-size: 12px; color: #8A3F12; font-weight: 600">Search rides →</span>
+          </a>
+          <a href="MyRides.dc.html" style="display: flex; flex-direction: column; gap: 6px; background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 14px; text-decoration: none; color: #1C2230">
+            <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #1F5139">AS A CAR OWNER</span>
+            <span style="font-size: 14px; font-weight: 700">2 rides · 6 passengers</span>
+            <span style="font-size: 12px; color: #3F4553; line-height: 1.45">4.8 ★ from passengers · ₹3,900 earned</span>
+            <span style="font-size: 12px; color: #1F5139; font-weight: 600">Your rides →</span>
+          </a>
+        </div>
+
+        <sc-if value="{{incomplete}}" hint-placeholder-val="{{ true }}">
+          <div style="background: #F5E6D8; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+            <span style="font-size: 16px; font-weight: 700; color: #4F240A">Complete your profile</span>
+            <span style="font-size: 13px; color: #6E3210; line-height: 1.45">Full profiles get accepted faster by car owners and co-travellers.</span>
+            <span style="font-size: 13px; font-weight: 600; color: #4F240A">5 of 6 done</span>
+            <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px">
+              <span style="height: 6px; border-radius: 3px; background: #B9581C"></span><span style="height: 6px; border-radius: 3px; background: #B9581C"></span><span style="height: 6px; border-radius: 3px; background: #B9581C"></span><span style="height: 6px; border-radius: 3px; background: #B9581C"></span><span style="height: 6px; border-radius: 3px; background: #B9581C"></span><span style="height: 6px; border-radius: 3px; background: #E9CDB4"></span>
+            </div>
+            <button onClick="{{addBio}}" style="align-self: flex-start; border: none; background: none; padding: 4px 0; color: #8A3F12; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit">Add a mini bio</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{hasBio}}" hint-placeholder-val="{{ false }}">
+          <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #5B6270">ABOUT ME</span>
+            <span style="font-size: 14px; line-height: 1.5">Work in tech in Noida. Drive to Jaipur and Lucknow most months. Happy to stop for chai.</span>
+          </div>
+        </sc-if>
+
+        <section aria-label="Verified" style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 16px; font-weight: 700">Parichay verified</span>
+          <sc-for list="{{checks}}" as="c" hint-placeholder-count="6">
+            <div style="display: flex; align-items: center; gap: 12px">
+              <span style="width: 22px; height: 22px; border-radius: 50%; background: #2D6A4F; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+                <svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#FFFFFF" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              </span>
+              <span style="display: flex; flex-direction: column; gap: 1px">
+                <span style="font-size: 14px; font-weight: 500">{{c.t}}</span>
+                <span style="font-size: 12px; color: #5B6270">{{c.s}}</span>
+              </span>
+            </div>
+          </sc-for>
+        </section>
+
+        <section aria-label="Reliability" style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 16px; font-weight: 700">Your carpooling reliability</span>
+          <div style="display: flex; align-items: center; gap: 12px">
+            <span style="font-size: 22px; font-weight: 700; color: #1F5139">100%</span>
+            <span style="font-size: 13px; color: #3F4553; line-height: 1.45">Shows up every time. Never cancelled late as a passenger or car owner.</span>
+          </div>
+        </section>
+
+        <section aria-label="Travel preferences" style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 16px; font-weight: 700; margin-bottom: 4px">Travel preferences</span>
+          <span style="font-size: 12px; color: #5B6270; margin-bottom: 4px">Tap one to change it</span>
+          <sc-for list="{{prefs}}" as="p" hint-placeholder-count="4">
+            <button onClick="{{p.cycle}}" aria-label="{{p.aria}}" style="display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; border: none; background: transparent; cursor: pointer; font-family: inherit; text-align: left">
+              <span style="width: 34px; height: 34px; border-radius: 10px; background: #F1ECE3; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #3F4553; flex-shrink: 0">{{p.tag}}</span>
+              <span style="flex-grow: 1; font-size: 14px; color: #1C2230">{{p.value}}</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3" stroke="#5B6270" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </button>
+          </sc-for>
+        </section>
+
+        <section aria-label="Vehicles" style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 16px; font-weight: 700">Vehicles</span>
+          <div style="display: flex; align-items: center; gap: 12px">
+            <span style="width: 44px; height: 44px; border-radius: 12px; background: #F1ECE3; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-4l2-5h12l2 5v4M4 16h16M4 16v2M20 16v2" stroke="#1C2230" stroke-width="1.7" fill="none" stroke-linejoin="round"></path><circle cx="7.5" cy="13.5" r="1" fill="#1C2230"></circle><circle cx="16.5" cy="13.5" r="1" fill="#1C2230"></circle></svg>
+            </span>
+            <span style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
+              <span style="font-size: 14.5px; font-weight: 600">Hyundai Venue · White</span>
+              <span style="font-size: 12px; color: #1F5139; font-weight: 600">RC yours · insurance to Jan 2027 · PUC valid</span>
+            </span>
+          </div>
+          <button style="align-self: flex-start; border: none; background: none; padding: 4px 0; color: #8A3F12; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit">+ Add vehicle</button>
+        </section>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{account}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; padding: 6px 0 20px 0">
+        <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+          <div style="display: flex; flex-direction: column; background: #FFFFFF; margin-top: 10px; border-top: 1px solid #E4DED3; border-bottom: 1px solid #E4DED3">
+            <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #5B6270; padding: 12px 20px 4px 20px">{{g.title}}</span>
+            <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="4">
+              <a href="{{r.href}}" style="display: flex; align-items: center; gap: 12px; padding: 14px 20px; text-decoration: none; color: #1C2230">
+                <span style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
+                  <span style="font-size: 15px; font-weight: 500">{{r.label}}</span>
+                  <span style="font-size: 12px; color: #5B6270">{{r.sub}}</span>
+                </span>
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="#5B6270" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              </a>
+            </sc-for>
+          </div>
+        </sc-for>
+        <div style="display: flex; flex-direction: column; padding: 14px 20px; gap: 4px">
+          <a href="Main.dc.html" style="font-size: 15px; font-weight: 600; padding: 10px 0">Log out</a>
+          <a href="#" style="font-size: 15px; font-weight: 600; padding: 10px 0; color: #8C1D18">Close my account and delete my data</a>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+
+  <nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #FFFFFF; border-top: 1px solid #E4DED3; padding: 8px 4px 24px 4px">
+    <a href="Find.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5B6270; font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>Search</a>
+    <a href="Publish.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5B6270; font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>Publish</a>
+    <a href="MyRides.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5B6270; font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8" fill="none"></rect><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>Your rides</a>
+    <a href="Inbox.dc.html" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5B6270; font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1 1 0 011 1v9a1 1 0 01-1 1h-8l-4 3v-3H5a1 1 0 01-1-1V6a1 1 0 011-1z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"></path></svg>Inbox<span style="position: absolute; top: 0; left: 50%; margin-left: 4px; min-width: 18px; height: 18px; border-radius: 9px; background: #B3261E; color: #FFFFFF; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center">3</span></a>
+    <a href="Profile.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #B9581C; font-size: 11px; font-weight: 600; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4" stroke="currentColor" stroke-width="2" fill="none"></circle><path d="M4.5 20c1.2-3.5 4-5 7.5-5s6.3 1.5 7.5 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"></path></svg>Profile</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: "about", bio: false, chat: 0, music: 0, smoke: 0, pets: 0 };
+  }
+  renderVals() {
+    const s = this.state;
+    const on = "height: 50px; border: none; border-bottom: 3px solid #B9581C; background: transparent; color: #8A3F12; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit";
+    const off = "height: 50px; border: none; border-bottom: 3px solid transparent; background: transparent; color: #5B6270; font-size: 15px; font-weight: 500; cursor: pointer; font-family: inherit";
+    const tabs = [
+      { id: "about", label: "About you" },
+      { id: "account", label: "Account" }
+    ].map((t) => ({ ...t, on: s.tab === t.id ? "true" : "false", style: s.tab === t.id ? on : off, pick: () => this.setState({ tab: t.id }) }));
+    const prefDefs = [
+      { key: "chat", tag: "Talk", opts: ["Chatty once I'm comfortable", "I prefer a quiet ride", "Love a good chat"] },
+      { key: "music", tag: "Music", opts: ["It's all about the playlist", "Soft music is fine", "Silence, please"] },
+      { key: "smoke", tag: "Smoke", opts: ["No smoking, even on breaks", "Smoke breaks outside the car are okay"] },
+      { key: "pets", tag: "Pets", opts: ["Pets depending on the animal", "No pets, please", "Pets welcome"] }
+    ];
+    const prefs = prefDefs.map((p) => ({
+      tag: p.tag,
+      value: p.opts[s[p.key] % p.opts.length],
+      aria: p.tag + ": " + p.opts[s[p.key] % p.opts.length] + ". Tap to change",
+      cycle: () => this.setState({ [p.key]: (s[p.key] + 1) % p.opts.length })
+    }));
+    return {
+      tabs,
+      about: s.tab === "about",
+      account: s.tab === "account",
+      incomplete: !s.bio,
+      hasBio: s.bio,
+      addBio: () => this.setState({ bio: true }),
+      checks: [
+        { t: "Aadhaar via DigiLocker", s: "Name and gender confirmed · XXXX 4821" },
+        { t: "Live face match", s: "Matched to Aadhaar photo" },
+        { t: "Phone number", s: "+91 98•••• 4410" },
+        { t: "Email", s: "adi•••@gmail.com" },
+        { t: "Driving licence", s: "Valid till 2034" },
+        { t: "Car RC, insurance, PUC", s: "Hyundai Venue · checked on Vahan" }
+      ],
+      prefs,
+      groups: [
+        { title: "SAFETY", rows: [
+          { label: "Safety centre", sub: "SOS, trusted contacts, night rides", href: "Safety.dc.html" },
+          { label: "Ratings", sub: "4.9 ★ from 11 ratings", href: "#" },
+          { label: "Saved co-travellers", sub: "People you'd ride with again", href: "#" },
+          { label: "Blocked members", sub: "None", href: "#" }
+        ] },
+        { title: "MONEY", rows: [
+          { label: "Payout method", sub: "UPI · adi•••@okaxis", href: "#" },
+          { label: "Payouts", sub: "₹3,900 received as car owner", href: "#" },
+          { label: "Payment methods", sub: "Google Pay", href: "#" },
+          { label: "Payments and refunds", sub: "Fees, refunds and receipts", href: "#" },
+          { label: "Sahyatri Pass", sub: "₹149/month · no Suvidha fee on any ride", href: "#" }
+        ] },
+        { title: "APP", rows: [
+          { label: "Language", sub: "English · हिन्दी", href: "#" },
+          { label: "Notifications", sub: "Ride alerts, requests, offers", href: "#" },
+          { label: "Help and 24×7 desk", sub: "Talk to a person in under 2 minutes", href: "#" }
+        ] },
+        { title: "LEGAL", rows: [
+          { label: "Terms and conditions", sub: "", href: "#" },
+          { label: "Data and privacy", sub: "Download or delete your data", href: "#" }
+        ] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

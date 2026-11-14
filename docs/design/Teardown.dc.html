@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BlaBlaCar teardown</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8A3F12}a:hover{color:#5E2A0B}
+</style>
+</helmet>
+<div style="width: 1280px; height: 3700px; box-sizing: border-box; background: #F6F2EA; color: #1C2230; font-family: Inter, system-ui, sans-serif; padding: 72px 80px; display: flex; flex-direction: column; gap: 52px">
+
+  <header style="display: flex; flex-direction: column; gap: 16px; max-width: 980px">
+    <span style="font-size: 13px; letter-spacing: 2.4px; color: #8A3F12; font-weight: 700">TEARDOWN · 24 OCTOBER 2026</span>
+    <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 54px; line-height: 1.08; letter-spacing: -1px">BlaBlaCar, step by step — and where Sahyatri goes the other way</h1>
+    <p style="margin: 0; font-size: 17px; line-height: 1.6; color: #3F4553">Walked through blablacar.in (search Delhi → Jaipur for Mon 26 Oct, results, a ride page, Book and Negotiate up to the login wall), read their India help centre, and went through 16 screenshots of the BlaBlaCar app. No account was used.</p>
+  </header>
+
+  <section aria-label="Key findings" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px">
+    <sc-for list="{{facts}}" as="f" hint-placeholder-count="4">
+      <div style="background: #1C2230; color: #F6F2EA; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 34px; font-weight: 700; color: #F0A066; line-height: 1">{{f.n}}</span>
+        <span style="font-size: 14.5px; line-height: 1.5; color: #E9E5DD">{{f.t}}</span>
+      </div>
+    </sc-for>
+  </section>
+
+  <section aria-label="Step by step" style="display: flex; flex-direction: column; gap: 18px">
+    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 32px">Every step: what BlaBlaCar does, what Sahyatri does instead</h2>
+    <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 20px; overflow: hidden">
+      <div style="display: grid; grid-template-columns: 0.9fr 1.6fr 1.8fr 0.7fr; background: #1C2230; color: #F6F2EA; font-size: 12.5px; font-weight: 700; letter-spacing: 1px">
+        <span style="padding: 14px 20px">STEP</span>
+        <span style="padding: 14px 20px">BLABLACAR (SEEN)</span>
+        <span style="padding: 14px 20px; color: #F0A066">SAHYATRI</span>
+        <span style="padding: 14px 20px">STATUS</span>
+      </div>
+      <sc-for list="{{steps}}" as="s" hint-placeholder-count="14">
+        <div style="display: grid; grid-template-columns: 0.9fr 1.6fr 1.8fr 0.7fr; border-top: 1px solid #EEE8DE; font-size: 14px; line-height: 1.45">
+          <span style="padding: 13px 20px; font-weight: 700">{{s.step}}</span>
+          <span style="padding: 13px 20px; color: #3F4553">{{s.them}}</span>
+          <span style="padding: 13px 20px; color: #1C2230">{{s.us}}</span>
+          <span style="padding: 13px 20px"><span style="{{s.pill}}">{{s.status}}</span></span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section aria-label="New features" style="display: flex; flex-direction: column; gap: 18px">
+    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 32px">12 new things to add — not in the prototype yet</h2>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px">
+      <sc-for list="{{ideas}}" as="i" hint-placeholder-count="12">
+        <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+            <span style="font-size: 17px; font-weight: 700; line-height: 1.3">{{i.n}}. {{i.title}}</span>
+            <span style="{{i.pill}}">{{i.when}}</span>
+          </div>
+          <span style="font-size: 14px; color: #3F4553; line-height: 1.55">{{i.text}}</span>
+          <span style="font-size: 12.5px; color: #8A3F12; font-weight: 600; line-height: 1.45; margin-top: auto; padding-top: 8px; border-top: 1px solid #EEE8DE">Beats BlaBlaCar because: {{i.why}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section aria-label="Price reality check" style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px">
+    <div style="background: #FFFFFF; border: 2px solid #B9581C; border-radius: 20px; padding: 26px; display: flex; flex-direction: column; gap: 12px">
+      <span style="font-size: 12px; letter-spacing: 1.6px; color: #8A3F12; font-weight: 700">PRICE REALITY CHECK — FIXED IN THE PROTOTYPE</span>
+      <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 26px; line-height: 1.25">Real Delhi → Jaipur seats on BlaBlaCar: ₹600–800. Sahyatri now: ₹690, capped at ₹770.</span>
+      <span style="font-size: 14.5px; color: #3F4553; line-height: 1.6">₹390 is BlaBlaCar's India-wide average for a 180 km trip, not this 270 km route. If our fair-share cap counts only fuel and tolls, car owners would earn ₹150–300 less per seat than on BlaBlaCar — and supply would not switch. BlaBlaCar's own India help page says its price cap covers "running costs". Our cap should be fuel + tolls + a per-km running cost (wear, tyres, service), which lands near ₹700 for this route and stays a legal cost-share. Now applied: petrol ₹1,425 + tolls ₹585 + running cost ₹1,080 (₹4/km) = ₹3,090, split 4 ways = ₹770 max.</span>
+    </div>
+    <div style="background: #1C2230; color: #F6F2EA; border-radius: 20px; padding: 26px; display: flex; flex-direction: column; gap: 12px">
+      <span style="font-size: 12px; letter-spacing: 1.6px; color: #F0A066; font-weight: 700">FEE CORRECTION</span>
+      <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 24px; line-height: 1.3">BlaBlaCar India is no longer fully free.</span>
+      <span style="font-size: 14.5px; color: #C9CED6; line-height: 1.6">Its India help centre says passengers pay a service fee at booking, calculated from the seat price (the % isn't published), and pay the driver the seat price in cash at the end. Sahyatri's flat ₹9 / ₹19 / ₹29 is likely cheaper on most trips and is shown upfront — and the whole payment is protected, not just the fee.</span>
+    </div>
+  </section>
+
+  <section aria-label="Sources" style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 22px">What was checked</h2>
+    <sc-for list="{{sources}}" as="s" hint-placeholder-count="8">
+      <a href="{{s.url}}" style="font-size: 14px; line-height: 1.5">{{s.label}}</a>
+    </sc-for>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":3700}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pill = (bg, fg) => "height: 26px; padding: 0 10px; border-radius: 13px; font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; white-space: nowrap; background: " + bg + "; color: " + fg;
+    const have = pill("#E3F0E8", "#1F5139");
+    const add = pill("#F5E6D8", "#6E3210");
+    const now = pill("#B9581C", "#FFFFFF");
+    const next = pill("#E6E9EF", "#1C2230");
+    const later = pill("#F1ECE3", "#3F4553");
+    const steps = [
+      { step: "Home", them: "Search box, ride alerts, and a gambling ad in the app (your screenshot). A 'Show stays' hotel link.", us: "No ads, ever. Your booked trip and family tracking sit on the home screen.", status: "In prototype", pill: have },
+      { step: "Search results", them: "50 rides Delhi → Jaipur; only 34 show 'Verified Profile'. Filters include 'Smoking allowed'.", us: "Unverified members never appear. Filters for EV/CNG, max 2 in back, Sakhi (women only).", status: "In prototype", pill: have },
+      { step: "Pickup point", them: "Driver's exact home street address shown publicly on the ride page.", us: "Only the Milan point area before booking; exact pin only to confirmed, selfie-checked passengers.", status: "Add", pill: add },
+      { step: "Price", them: "'Negotiate' button: passengers haggle with drivers in chat.", us: "No haggling. Fixed fair-share price with the fuel / toll / running-cost breakdown shown.", status: "Add", pill: add },
+      { step: "Ride page", them: "Driver, car, 'Rarely cancels', CO₂ saved. You don't see who else is in the car.", us: "Who's in the car (gender, rating, seat), car RC / insurance checks, drive-safe score.", status: "In prototype", pill: have },
+      { step: "Booking", them: "Login wall, then instant booking or request. Service fee charged at booking.", us: "Live selfie on every booking; flat ₹9 / ₹19 / ₹29 fee shown upfront.", status: "In prototype", pill: have },
+      { step: "Payment", them: "Seat price paid to the driver in cash at the end of the ride.", us: "UPI held safely, released after drop. Asking for cash is reportable.", status: "In prototype", pill: have },
+      { step: "Before pickup", them: "Chat with the driver. No live view of where the driver is.", us: "See the car owner's live location from 30 min before pickup, with ETA.", status: "Add", pill: add },
+      { step: "Driver no-show", them: "Wait 30 min, call them, report within 1 h. Driver gets a bad rating; you get nothing back for cash rides.", us: "GPS detects the no-show, instant refund + ₹100, and a rescue seat on the next verified ride.", status: "Add", pill: add },
+      { step: "During the ride", them: "Advice: say 'no' firmly, tell loved ones, call 1091 / 112 yourself. No in-app SOS.", us: "Raksha hold-for-SOS, live trip link, route alerts, women's safety desk.", status: "In prototype", pill: have },
+      { step: "Accident", them: "No platform cover: the driver's own car insurance is expected to cover passengers.", us: "Per-seat accident cover included in the ₹19 fee through an insurance partner.", status: "In prototype", pill: have },
+      { step: "Cancellation disputes", them: "Cancellation reasons can take 1–7 days to be confirmed by the driver.", us: "Trip GPS settles most disputes automatically within 2 hours.", status: "Add", pill: add },
+      { step: "Ratings", them: "If nobody rates within 14 days, the member automatically gets a positive rating.", us: "No free ratings. Shows 'rated by 3 of 4 passengers'; a private safety question every trip.", status: "Add", pill: add },
+      { step: "Women", them: "'Ladies Only' option exists as a setting.", us: "Sakhi: a pink women-only space enforced by Aadhaar gender, women car owners, women's desk.", status: "In prototype", pill: have },
+      { step: "Children & family", them: "Parent books for a child from their own account; 13+ can travel alone with a form.", us: "Family profiles with guardian live tracking; no unaccompanied minors at launch.", status: "Add", pill: add },
+      { step: "Parcels", them: "Banned unless the owner travels with it.", us: "Later: verified parcel delivery with sender and receiver OTP, open-box check, value cap.", status: "Later", pill: later }
+    ];
+    const ideas = [
+      { title: "Private pickup pins", when: "Build now", pill: now, text: "Ride pages show only the Milan point area (e.g. 'near Dhaula Kuan'). The exact pin appears after booking, only to passengers who passed the selfie check.", why: "BlaBlaCar shows a driver's home street address to anyone." },
+      { title: "Car owner live ETA before pickup", when: "Build now", pill: now, text: "From 30 minutes before departure, passengers see the car moving on a map with 'Arjun is 12 min away'. Car owners see passengers walking to the Milan point.", why: "BlaBlaCar has no live location — the most-requested missing feature." },
+      { title: "No-show rescue", when: "Build now", pill: now, text: "If the car isn't within 1 km of the Milan point 15 minutes after departure time, the app refunds instantly, adds ₹100 credit and offers the next verified seat on the same route.", why: "BlaBlaCar: wait 30 min, report it, and get nothing back for cash rides." },
+      { title: "Fixed price, no haggling", when: "Build now", pill: now, text: "No Negotiate button. The seat price shows its breakdown (fuel, tolls, running cost). A 'price drop alert' tells you if a cheaper verified seat appears.", why: "Haggling in chat is awkward and creates pressure, especially for women travelling alone." },
+      { title: "Honest ratings", when: "Build now", pill: now, text: "No automatic 5 stars. Profiles show how many passengers actually rated. A private 'did you feel safe?' score is used for ranking but never shown.", why: "BlaBlaCar gives an automatic positive rating if nobody rates in 14 days." },
+      { title: "Rider requests (reverse booking)", when: "Next", pill: next, text: "Passengers post 'I need Delhi → Jaipur, Sat morning'. Car owners see a demand map — '12 verified riders want this route' — and publish into it.", why: "BlaBlaCar says drivers publish only ~3 days ahead; riders can just set an alert and wait." },
+      { title: "Family mode", when: "Next", pill: next, text: "Add parents or kids as linked family members with their own verified profile. The guardian follows every trip live and gets SOS alerts. No unaccompanied minors at launch.", why: "BlaBlaCar lets a parent book a seat for a child from their own account, with no live view." },
+      { title: "2-hour dispute resolution", when: "Next", pill: next, text: "Trip GPS, PIN and selfie timestamps decide who cancelled or didn't show. Most disputes close automatically within 2 hours.", why: "BlaBlaCar can take 1–7 days to confirm a cancellation reason." },
+      { title: "Luggage slots", when: "Next", pill: next, text: "Car owners mark boot space as S / M / L slots. Passengers book a luggage slot with the seat and see a photo of the boot.", why: "BlaBlaCar has only a free-text note about luggage." },
+      { title: "Sahyatri Karma", when: "Next", pill: next, text: "Points for being on time, never cancelling, and good safety answers. Karma pays your Suvidha fee and unlocks instant booking on more rides.", why: "Rewards reliability instead of only punishing no-shows." },
+      { title: "Accessible rides", when: "Later", pill: later, text: "Tags for elderly help, wheelchair-folding space, and patient trips to hospital cities, with car owners who opt in.", why: "Not covered by BlaBlaCar at all." },
+      { title: "Verified parcels", when: "Later", pill: later, text: "Send a small parcel with a verified car owner: sender and receiver OTP, open-box check at handover, value cap, banned-items list. Needs its own legal check.", why: "BlaBlaCar bans unaccompanied parcels — an open revenue line." }
+    ].map((x, i) => ({ ...x, n: String(i + 1) }));
+    return {
+      facts: [
+        { n: "Cash", t: "BlaBlaCar India passengers pay the driver in cash at the end of the ride." },
+        { n: "34 / 50", t: "Delhi → Jaipur rides on 26 Oct showing a Verified Profile. 16 did not." },
+        { n: "₹600–800", t: "Real seat prices on that route — almost double our prototype's ₹390." },
+        { n: "No SOS", t: "Safety advice is 'say no firmly' and call 1091 / 112 yourself." }
+      ],
+      steps,
+      ideas,
+      sources: [
+        { label: "blablacar.in — home and search: Delhi → Jaipur, Mon 26 Oct 2026", url: "https://www.blablacar.in/" },
+        { label: "BlaBlaCar India help — When do I pay for my carpool booking? (cash to driver)", url: "https://support.blablacar.com/en-in/contents/When-you-ll-pay-for-your-carpool-booking-OFBM2zg2" },
+        { label: "BlaBlaCar India help — How the carpool service fee works", url: "https://support.blablacar.com/en-in/contents/how-the-carpool-service-fee-works-OFDCsQIu" },
+        { label: "BlaBlaCar India help — What if the driver cancels or doesn't show up?", url: "https://support.blablacar.com/en-in/contents/What-if-the-driver-cancels-the-ride-or-doesn-t-show-up-OE-zeDvL" },
+        { label: "BlaBlaCar India help — Reporting inappropriate behaviour: what to do if you feel unsafe", url: "https://support.blablacar.com/en-in/contents/Reporting-inappropriate-behaviour-What-to-do-if-you-feel-unsafe-OFJI221M" },
+        { label: "BlaBlaCar India help — Who is responsible in case of an accident?", url: "https://support.blablacar.com/en-in/contents/Who-is-responsible-in-case-of-an-accident-OFBZeEeB" },
+        { label: "BlaBlaCar India help — How carpool ratings work", url: "https://support.blablacar.com/en-in/contents/How-carpool-ratings-work-OE-R2ypQ" },
+        { label: "BlaBlaCar India help — How do I know it's OK to carpool? (running-cost price cap)", url: "https://support.blablacar.com/en-in/contents/How-do-I-know-it-s-OK-to-carpool-OFHSAY_v" },
+        { label: "BlaBlaCar India help — Transporting parcels; Child travel policy", url: "https://support.blablacar.com/en-in/contents/Transporting-parcels-QX2FF54Z" }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

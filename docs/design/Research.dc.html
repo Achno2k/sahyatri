@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Research — BlaBlaCar India</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8A3F12}a:hover{color:#5E2A0B}
+</style>
+</helmet>
+<div style="width: 1280px; height: 3200px; box-sizing: border-box; background: #F6F2EA; color: #1C2230; font-family: Inter, system-ui, sans-serif; padding: 72px 80px; display: flex; flex-direction: column; gap: 56px">
+
+  <header style="display: flex; flex-direction: column; gap: 16px; max-width: 900px">
+    <span style="font-size: 13px; letter-spacing: 2.4px; color: #8A3F12; font-weight: 700">RESEARCH · OCTOBER 2026</span>
+    <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 56px; line-height: 1.08; letter-spacing: -1px">BlaBlaCar won India by being free. It left trust, safety and reliability on the table.</h1>
+    <p style="margin: 0; font-size: 18px; line-height: 1.6; color: #3F4553">India is now BlaBlaCar's biggest market, but it earns nothing here, lets people ride without finishing ID checks, has no live location sharing, and users' top complaint is last-minute cancellations with no penalty. Sahyatri's opening is to be the carpool people trust enough to pay a small fee for.</p>
+  </header>
+
+  <section aria-label="Key numbers" style="display: flex; flex-direction: column; gap: 20px">
+    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 32px">BlaBlaCar India in numbers</h2>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+      <sc-for list="{{stats}}" as="s" hint-placeholder-count="6">
+        <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 44px; font-weight: 700; line-height: 1; color: #1C2230">{{s.n}}</span>
+          <span style="font-size: 16px; font-weight: 600">{{s.label}}</span>
+          <span style="font-size: 14px; color: #5B6270; line-height: 1.5">{{s.note}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <span style="font-size: 13px; color: #5B6270">Source: TechCrunch, 25 Oct 2025 (company figures). India's projected 20M passengers is about a third of BlaBlaCar's global carpool passengers.</span>
+  </section>
+
+  <section aria-label="Why people use it" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+    <div style="background: #1C2230; color: #F6F2EA; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; letter-spacing: 1.6px; color: #F0A066; font-weight: 700">PRICE IS THE HOOK</span>
+      <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 28px; line-height: 1.2">₹500 vs ₹1,500–2,000</span>
+      <span style="font-size: 15px; color: #C9CED6; line-height: 1.55">A 120 km carpool seat versus a private cab for the same trip.</span>
+    </div>
+    <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; letter-spacing: 1.6px; color: #8A3F12; font-weight: 700">CORRIDORS MATTER</span>
+      <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 28px; line-height: 1.2">Half of rides on 15 routes</span>
+      <span style="font-size: 15px; color: #3F4553; line-height: 1.55">The other half come from outside the top 150 corridors. Busiest: Pune–Thane, Pune–Nashik, Bengaluru–Chittoor.</span>
+    </div>
+    <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; letter-spacing: 1.6px; color: #8A3F12; font-weight: 700">TAILWINDS</span>
+      <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 28px; line-height: 1.2">UPI, cars, highways</span>
+      <span style="font-size: 15px; color: #3F4553; line-height: 1.55">~19.6B UPI transfers in Sep 2025, car sales up to 4.73M in 2024, 700M+ smartphones, better highways.</span>
+    </div>
+  </section>
+
+  <section aria-label="Gaps" style="display: flex; flex-direction: column; gap: 20px">
+    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 32px">The gaps Sahyatri can win</h2>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+      <sc-for list="{{gaps}}" as="g" hint-placeholder-count="6">
+        <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 18px; font-weight: 700; line-height: 1.3">{{g.title}}</span>
+          <span style="font-size: 14.5px; color: #3F4553; line-height: 1.55">{{g.body}}</span>
+          <span style="font-size: 13.5px; color: #1F5139; font-weight: 600; line-height: 1.5; margin-top: auto; padding-top: 8px; border-top: 1px solid #EEE8DE">Sahyatri: {{g.answer}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section aria-label="Comparison" style="display: flex; flex-direction: column; gap: 20px">
+    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 32px">BlaBlaCar today vs Sahyatri</h2>
+    <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 20px; overflow: hidden">
+      <div style="display: grid; grid-template-columns: 1.1fr 1.4fr 1.6fr; background: #1C2230; color: #F6F2EA; font-size: 13px; font-weight: 700; letter-spacing: 1px">
+        <span style="padding: 16px 24px">AREA</span>
+        <span style="padding: 16px 24px">BLABLACAR INDIA</span>
+        <span style="padding: 16px 24px; color: #F0A066">SAHYATRI</span>
+      </div>
+      <sc-for list="{{compare}}" as="c" hint-placeholder-count="10">
+        <div style="display: grid; grid-template-columns: 1.1fr 1.4fr 1.6fr; border-top: 1px solid #EEE8DE; font-size: 15px; line-height: 1.45">
+          <span style="padding: 14px 24px; font-weight: 600">{{c.area}}</span>
+          <span style="padding: 14px 24px; color: #3F4553">{{c.them}}</span>
+          <span style="padding: 14px 24px; color: #1C2230; font-weight: 500">{{c.us}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <span style="font-size: 13px; color: #5B6270">BlaBlaCar column reflects public reporting up to 2025–26; their app may have changed since. "Ladies Only" was reported in 2016-era coverage and described as rarely used.</span>
+  </section>
+
+  <section aria-label="Legal" style="display: flex; flex-direction: column; gap: 20px">
+    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 32px">The legal map — the biggest risk to plan around</h2>
+    <p style="margin: 0; font-size: 16px; color: #3F4553; line-height: 1.6; max-width: 980px">Carpooling itself is not banned, but earning a profit from passengers in a private white-plate car is treated as illegal commercial use in several states. Sahyatri's fair-share price cap exists for exactly this reason. Get a state-by-state legal opinion before launch.</p>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+      <sc-for list="{{legal}}" as="l" hint-placeholder-count="6">
+        <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 20px 22px; display: flex; gap: 16px; align-items: flex-start">
+          <span style="{{l.pill}}">{{l.tag}}</span>
+          <span style="display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 16px; font-weight: 700">{{l.where}}</span>
+            <span style="font-size: 14.5px; color: #3F4553; line-height: 1.55">{{l.what}}</span>
+          </span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section aria-label="Competition" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+    <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 26px">Who else is out there</h2>
+      <span style="font-size: 15px; color: #3F4553; line-height: 1.6">Quick Ride and sRide focus on daily office commutes inside cities. Uber and Ola suspended pooling during COVID. Wunder shut its India business in 2019. BlaBlaCar itself left India in 2017 and came back in 2022. Nobody owns "safe, verified intercity carpool" today.</span>
+    </div>
+    <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 26px">The real competition</h2>
+      <span style="font-size: 15px; color: #3F4553; line-height: 1.6">Trains, Volvo buses and driving alone. BlaBlaCar calls itself supply-led: growth comes from car owners posting seats. Sahyatri has to make car owners feel safe too — verified passengers with a fresh selfie protect drivers as much as riders.</span>
+    </div>
+  </section>
+
+  <section aria-label="Sources" style="display: flex; flex-direction: column; gap: 12px">
+    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 24px">Sources</h2>
+    <sc-for list="{{sources}}" as="s" hint-placeholder-count="8">
+      <a href="{{s.url}}" style="font-size: 14px; line-height: 1.5">{{s.label}}</a>
+    </sc-for>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":3200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pill = (bg, fg) => "flex-shrink: 0; height: 28px; padding: 0 12px; border-radius: 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.6px; display: inline-flex; align-items: center; background: " + bg + "; color: " + fg;
+    const go = pill("#E3F0E8", "#1F5139");
+    const warn = pill("#F5E6D8", "#6E3210");
+    const stop = pill("#FBEDEB", "#8C1D18");
+    const info = pill("#E6E9EF", "#1C2230");
+    return {
+      stats: [
+        { n: "~20M", label: "Passengers projected in 2025", note: "Up nearly 50% in a year. Bigger than Brazil or France." },
+        { n: "13.5M", label: "Trips by 30 Sep 2025", note: "Up from 9.1M a year earlier." },
+        { n: "₹390", label: "Average paid per seat", note: "Average trip is 180 km." },
+        { n: "1.1M", label: "Monthly active users", note: "Peaked near 1.5M in Aug 2025. 75% passengers, 25% drivers." },
+        { n: "70%", label: "Users aged 18–34", note: "95% of activity is on mobile." },
+        { n: "₹0", label: "BlaBlaCar revenue from India (2025)", note: "Since then its India help centre shows a service fee at booking; the seat price is still paid in cash." }
+      ],
+      gaps: [
+        { title: "ID checks are optional", body: "People can still book or publish rides with an incomplete ID check — a deliberate choice by BlaBlaCar. About 70% of trips have an ID-verified driver, so roughly 3 in 10 do not.", answer: "no verification, no ride — for everyone in the car." },
+        { title: "No live location sharing", body: "Reported as missing in 2025, which also makes it hard to book a ride for a parent or partner and track them.", answer: "live tracking by WhatsApp link, route alerts, Raksha SOS." },
+        { title: "Last-minute cancellations", body: "The most repeated complaint: drivers or riders cancel at the last minute, sometimes at the meeting point, with no penalty.", answer: "seat guarantee, refund + ₹100 credit, public reliability %." },
+        { title: "Robotic support", body: "Users report automated replies. Complex issues go to a team in Paris.", answer: "24×7 human safety desk in India, women-staffed for Sakhi." },
+        { title: "Money moves off-platform", body: "BlaBlaCar India's help centre says the seat price is paid to the driver in cash at the end — so there is no escrow and no refund for cash rides.", answer: "UPI escrow released after drop; car owner still pays ₹0." },
+        { title: "Women's safety is not a product", body: "A 2016-era 'Ladies Only' option was reportedly rarely used. 2025 coverage mentions no women-specific features.", answer: "Sakhi rides with Aadhaar-verified gender and a women's desk." }
+      ],
+      compare: [
+        { area: "Identity", them: "Phone/email, optional government ID check", us: "Mandatory Aadhaar (DigiLocker) + face match for every member" },
+        { area: "Car owner checks", them: "ID check optional", us: "Licence (Sarathi), RC owner match, insurance and PUC (Vahan)" },
+        { area: "Every booking", them: "No extra check", us: "5-second live selfie, shared with the car" },
+        { area: "At pickup", them: "Find each other by chat", us: "Selfie match + 4-digit Ride PIN + full plate shown" },
+        { area: "Co-travellers", them: "Names and photos of booked riders", us: "Gender, rating, verified badges and seat before you book" },
+        { area: "During the trip", them: "No live location sharing", us: "Live link to family, route alerts, Raksha SOS to 112" },
+        { area: "Women", them: "Not a current feature", us: "Sakhi rides, same-gender seating, women's safety desk" },
+        { area: "Cancellations", them: "No penalty, slow refunds", us: "Escrow, instant refund + ₹100 credit, reliability score" },
+        { area: "Pricing", them: "Service fee at booking (a % of the price) + seat paid in cash", us: "₹9–₹29 flat Suvidha fee per seat, car owner pays ₹0" },
+        { area: "Legal safety", them: "Driver sets any price", us: "Price capped at fuel + tolls + running cost per km, so it stays a cost-share" }
+      ],
+      legal: [
+        { tag: "CENTRAL", where: "Motor Vehicle Aggregator Guidelines 2025", what: "Aimed at Uber, Ola, Rapido-type platforms. No dedicated regime for genuine cost-shared carpooling; states decide how to apply it.", pill: info },
+        { tag: "GO", where: "Maharashtra", what: "Aggregator Cabs Policy 2025 explicitly recognises carpooling. Strong first market — Pune–Mumbai, Pune–Nashik are top corridors.", pill: go },
+        { tag: "AVOID", where: "Karnataka", what: "Pooling in white-plate private cars has been called illegal; fines of ₹5,000–10,000 and RC suspension reported. Do not launch Bengaluru routes first.", pill: stop },
+        { tag: "AVOID", where: "Uttarakhand", what: "Declared that facilitating carpooling through tech platforms is illegal and subject to a fine.", pill: stop },
+        { tag: "ENABLER", where: "Aadhaar face authentication", what: "Since Jan 2025 rules, private companies can apply (Aadhaar Good Governance portal) to use Aadhaar authentication, including face auth, for onboarding.", pill: go },
+        { tag: "DUTY", where: "DPDP Act (data protection)", what: "Selfies and ID data are personal data: clear consent, purpose limits and deletion. Hence 24-hour selfie deletion and no stored Aadhaar number.", pill: warn }
+      ],
+      sources: [
+        { label: "TechCrunch — India, the market BlaBlaCar once walked away from, is now its biggest (Oct 2025)", url: "https://techcrunch.com/2025/10/25/india-the-market-blablacar-once-walked-away-from-is-now-its-biggest" },
+        { label: "Channel IAM — BlaBlaCar India carpooling boom (Nov 2025)", url: "https://en.channeliam.com/2025/11/02/blablacar-india-carpooling-boom/" },
+        { label: "Whalesbook — BlaBlaCar's India dominance masks revenue gaps (May 2026)", url: "https://www.whalesbook.com/news/Hinglish/transportation/BlaBlaCars-India-Dominance-Masks-Deep-Revenue-Monetization-Gaps/6a1bbbd719d0009601d0be6b" },
+        { label: "Business Insider India — BlaBlaCar introduces government ID verification (2016)", url: "https://www.businessinsider.in/blablacar-india-government-verification/articleshow/53094130.cms" },
+        { label: "MediaNama — Explained: Motor Vehicles Aggregator Guidelines, 2025", url: "https://www.medianama.com/2025/07/223-motor-vehicles-aggregator-guidelines-2025/" },
+        { label: "Business Standard — Carpooling not banned, using non-commercial vehicles for it is: Karnataka", url: "https://www.business-standard.com/india-news/carpooling-not-banned-using-non-commercial-vehicles-for-it-are-karnataka-123100300210_1.html" },
+        { label: "MediaNama — Govt allows private entities to use Aadhaar face authentication (Mar 2025)", url: "https://www.medianama.com/2025/03/223-govt-allows-private-entities-to-use-aadhaar-for-face-authentication-raising-privacy-concerns/" },
+        { label: "Outlook Business — Quick Ride, sRide and the carpool market", url: "https://www.outlookbusiness.com/enterprise/feature/one-for-all-5176" }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

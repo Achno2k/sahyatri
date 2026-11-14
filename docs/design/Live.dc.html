@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sahyatri — Live journey</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F0A066}a:hover{color:#F6C59C}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: #1C2230; color: #F6F2EA; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 48px 20px 12px 20px; display: flex; justify-content: space-between; align-items: flex-start">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <span style="display: flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: 1.6px; color: #9FD3B5; font-weight: 600">
+        <span style="width: 8px; height: 8px; border-radius: 50%; background: #3E9B6C"></span>LIVE · ON ROUTE
+      </span>
+      <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 24px; font-weight: 700">Delhi → Jaipur</span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px">
+      <span style="font-size: 26px; font-weight: 700; color: #F0A066; font-variant-numeric: tabular-nums">11:42</span>
+      <span style="font-size: 11px; color: #AEB4BF">arrival</span>
+    </div>
+  </div>
+
+  <div style="flex-grow: 1; overflow-y: auto; padding: 0 16px 12px 16px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: center; gap: 10px; background: #1F2A26; border: 1px solid #2D6A4F; border-radius: 14px; padding: 10px 12px">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><path d="M12 3l7 3v6c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6l7-3z" stroke="#9FD3B5" stroke-width="1.8" fill="none" stroke-linejoin="round"></path><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#9FD3B5" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      <span style="font-size: 12.5px; color: #CFE8DA; line-height: 1.4">Faces matched and PIN shared at 06:31 · Arjun Mehta · DL 3C AB 4242</span>
+    </div>
+
+    <sc-if value="{{alert}}" hint-placeholder-val="{{ false }}">
+      <div role="alert" style="background: #3A2A20; border: 1px solid #E07B39; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 15px; font-weight: 700; color: #F6C59C">Are you okay, Aditya?</span>
+        <span style="font-size: 12.5px; color: #E9DCCF; line-height: 1.45">The car left the planned route near Shahjahanpur toll (1.8 km off). If you do not reply in 60 seconds, our safety desk will call you.</span>
+        <div style="display: flex; gap: 8px">
+          <button onClick="{{dismissAlert}}" style="flex: 1; height: 44px; border-radius: 12px; border: none; background: #F6F2EA; color: #1C2230; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit">I'm safe · detour</button>
+          <button onClick="{{triggerSos}}" style="flex: 1; height: 44px; border-radius: 12px; border: none; background: #B3261E; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit">I need help</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <div style="background: #262E3E; border-radius: 18px; padding: 16px; display: flex; flex-direction: column">
+      <span style="font-size: 11px; letter-spacing: 1.2px; color: #AEB4BF; font-weight: 600; margin-bottom: 12px">LIVE ROUTE</span>
+      <sc-for list="{{stops}}" as="st" hint-placeholder-count="4">
+        <div style="display: flex; gap: 12px">
+          <div style="display: flex; flex-direction: column; align-items: center; width: 16px; flex-shrink: 0">
+            <span style="{{st.dot}}"></span>
+            <span style="{{st.line}}"></span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 2px; padding-bottom: 16px">
+            <span style="{{st.nameStyle}}">{{st.name}}</span>
+            <span style="font-size: 12px; color: #AEB4BF">{{st.note}}</span>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <div style="background: #262E3E; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 11px; color: #AEB4BF; font-weight: 600">WATCHING LIVE</span>
+        <span style="font-size: 13.5px; font-weight: 600">Maa, Rohan + safety desk</span>
+      </div>
+      <div style="background: #262E3E; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 11px; color: #AEB4BF; font-weight: 600">NEXT BREAK</span>
+        <span style="font-size: 13.5px; font-weight: 600">Behror · in 33 min</span>
+      </div>
+    </div>
+
+    <button onClick="{{simulate}}" style="height: 40px; border-radius: 12px; border: 1px dashed #4A5366; background: transparent; color: #C9CED6; font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit">Demo: simulate the car leaving the route</button>
+    <a href="Arrived.dc.html" style="display: flex; align-items: center; justify-content: center; height: 40px; border-radius: 12px; border: 1px dashed #4A5366; color: #C9CED6; font-size: 12.5px; font-weight: 500; text-decoration: none">Demo: arrive in Jaipur</a>
+  </div>
+
+  <div style="padding: 10px 16px 28px 16px; display: flex; flex-direction: column; gap: 8px">
+    <button onMouseDown="{{holdStart}}" onMouseUp="{{holdEnd}}" onMouseLeave="{{holdEnd}}" onTouchStart="{{holdStart}}" onTouchEnd="{{holdEnd}}" aria-label="Raksha SOS. Press and hold for 2 seconds" style="position: relative; overflow: hidden; height: 58px; border-radius: 16px; border: none; background: #8C1D18; color: #FFFFFF; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit">
+      <span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{hold}}%; background: #D9362C"></span>
+      <span style="position: relative">{{holdLabel}}</span>
+    </button>
+    <span style="text-align: center; font-size: 11.5px; color: #AEB4BF">Or press the power button 5 times · works even when the app is closed</span>
+  </div>
+
+  <sc-if value="{{sos}}" hint-placeholder-val="{{ false }}">
+    <div role="alertdialog" aria-label="Raksha SOS active" style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; box-sizing: border-box; background: #3B0F0C; padding: 56px 22px 30px 22px; display: flex; flex-direction: column; gap: 18px">
+      <span style="font-size: 12px; letter-spacing: 2px; color: #FFB4AB; font-weight: 700">RAKSHA IS ON</span>
+      <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 30px; line-height: 1.15; color: #FFFFFF">Help is on the way. Stay on the line.</h2>
+      <div style="display: flex; flex-direction: column; gap: 10px; flex-grow: 1">
+        <sc-for list="{{sosSteps}}" as="x" hint-placeholder-count="5">
+          <div style="display: flex; gap: 12px; align-items: flex-start; background: #561914; border-radius: 14px; padding: 12px">
+            <span style="width: 22px; height: 22px; border-radius: 50%; background: #FFB4AB; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+              <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#3B0F0C" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </span>
+            <span style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 14px; font-weight: 600; color: #FFFFFF">{{x.t}}</span>
+              <span style="font-size: 12px; color: #FFD9D4; line-height: 1.4">{{x.s}}</span>
+            </span>
+          </div>
+        </sc-for>
+      </div>
+      <button onClick="{{cancelSos}}" style="height: 52px; border-radius: 14px; border: 1px solid #FFB4AB; background: transparent; color: #FFFFFF; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit">I'm safe — cancel with my PIN</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { hold: 0, sos: false, alert: false };
+  }
+  componentWillUnmount() {
+    if (this.iv) clearInterval(this.iv);
+  }
+  holdStart() {
+    if (this.iv || this.state.sos) return;
+    this.t0 = Date.now();
+    this.iv = setInterval(() => {
+      const p = Math.min(100, (Date.now() - this.t0) / 20);
+      if (p >= 100) {
+        clearInterval(this.iv);
+        this.iv = null;
+        this.setState({ hold: 0, sos: true, alert: false });
+      } else {
+        this.setState({ hold: p });
+      }
+    }, 40);
+  }
+  holdEnd() {
+    if (this.iv) { clearInterval(this.iv); this.iv = null; }
+    if (!this.state.sos) this.setState({ hold: 0 });
+  }
+  renderVals() {
+    const s = this.state;
+    const done = "width: 12px; height: 12px; border-radius: 50%; background: #3E9B6C; margin-top: 3px";
+    const now = "width: 16px; height: 16px; border-radius: 50%; background: #E07B39; box-shadow: 0 0 0 5px rgba(224,123,57,0.25); margin-top: 1px";
+    const next = "width: 12px; height: 12px; border-radius: 50%; border: 2px solid #6B7486; box-sizing: border-box; margin-top: 3px";
+    const lineDone = "width: 2px; flex-grow: 1; background: #3E9B6C; margin-top: 3px";
+    const lineNext = "width: 2px; flex-grow: 1; background: #4A5366; margin-top: 3px";
+    const strong = "font-size: 14px; font-weight: 600; color: #F6F2EA";
+    const dim = "font-size: 14px; font-weight: 500; color: #C9CED6";
+    return {
+      stops: [
+        { name: "Delhi · Dhaula Kuan", note: "Picked up 06:31", dot: done, line: lineDone, nameStyle: dim },
+        { name: "Near Shahjahanpur toll", note: "You are here · 08:12", dot: now, line: lineNext, nameStyle: strong },
+        { name: "Rest stop near Behror", note: "15-minute break · 08:45", dot: next, line: lineNext, nameStyle: dim },
+        { name: "Jaipur · Narayan Singh Circle", note: "Arriving 11:42", dot: next, line: "width: 2px; flex-grow: 1", nameStyle: dim }
+      ],
+      alert: s.alert,
+      simulate: () => this.setState({ alert: true }),
+      dismissAlert: () => this.setState({ alert: false }),
+      triggerSos: () => this.setState({ sos: true, alert: false }),
+      sos: s.sos,
+      cancelSos: () => this.setState({ sos: false, hold: 0 }),
+      hold: String(Math.round(s.hold)),
+      holdLabel: s.hold > 0 ? "Keep holding…" : "Raksha — hold 2 s for SOS",
+      holdStart: () => this.holdStart(),
+      holdEnd: () => this.holdEnd(),
+      sosSteps: [
+        { t: "Safety desk is calling you", s: "A trained agent picks up within 60 seconds, 24×7." },
+        { t: "112 alerted", s: "Live location, car number and both verified photos sent to emergency services." },
+        { t: "Maa and Rohan notified", s: "By SMS and WhatsApp, with a live tracking link." },
+        { t: "Audio recording started", s: "Saved securely to share with police if you choose." },
+        { t: "Silent mode", s: "The car owner is not alerted on his phone." }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

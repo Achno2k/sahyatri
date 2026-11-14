@@ -1,0 +1,301 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="15 -35 1170 2015" width="1170" height="2015">
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#1e1e1e" />
+    </marker>
+  </defs>
+  <rect x="15" y="-35" width="1170" height="2015" fill="#ffffff" />
+  <rect x="450" y="65" width="300" height="75" rx="8" ry="8" fill="#a5d8ff" stroke="#4a9eed" stroke-width="2" opacity="1" />
+  <rect x="150" y="210" width="900" height="280" rx="8" ry="8" fill="#e5dbff" stroke="#8b5cf6" stroke-width="1" opacity="0.45" />
+  <rect x="170" y="260" width="160" height="60" rx="8" ry="8" fill="#d0bfff" stroke="#8b5cf6" stroke-width="2" opacity="1" />
+  <rect x="345" y="260" width="160" height="60" rx="8" ry="8" fill="#d0bfff" stroke="#8b5cf6" stroke-width="2" opacity="1" />
+  <rect x="520" y="260" width="160" height="60" rx="8" ry="8" fill="#d0bfff" stroke="#8b5cf6" stroke-width="2" opacity="1" />
+  <rect x="695" y="260" width="160" height="60" rx="8" ry="8" fill="#d0bfff" stroke="#8b5cf6" stroke-width="2" opacity="1" />
+  <rect x="870" y="260" width="160" height="60" rx="8" ry="8" fill="#d0bfff" stroke="#8b5cf6" stroke-width="2" opacity="1" />
+  <rect x="170" y="335" width="160" height="60" rx="8" ry="8" fill="#d0bfff" stroke="#8b5cf6" stroke-width="2" opacity="1" />
+  <rect x="345" y="335" width="160" height="60" rx="8" ry="8" fill="#d0bfff" stroke="#8b5cf6" stroke-width="2" opacity="1" />
+  <rect x="520" y="335" width="160" height="60" rx="8" ry="8" fill="#d0bfff" stroke="#8b5cf6" stroke-width="2" opacity="1" />
+  <rect x="695" y="335" width="160" height="60" rx="8" ry="8" fill="#d0bfff" stroke="#8b5cf6" stroke-width="2" opacity="1" />
+  <rect x="870" y="335" width="160" height="60" rx="8" ry="8" fill="#d0bfff" stroke="#8b5cf6" stroke-width="2" opacity="1" />
+  <rect x="170" y="412" width="860" height="55" rx="8" ry="8" fill="#fff3bf" stroke="#f59e0b" stroke-width="2" opacity="1" stroke-dasharray="8 4" />
+  <rect x="150" y="560" width="210" height="75" rx="8" ry="8" fill="#c3fae8" stroke="#06b6d4" stroke-width="2" opacity="1" />
+  <rect x="395" y="560" width="210" height="75" rx="8" ry="8" fill="#c3fae8" stroke="#06b6d4" stroke-width="2" opacity="1" />
+  <rect x="640" y="560" width="210" height="75" rx="8" ry="8" fill="#c3fae8" stroke="#06b6d4" stroke-width="2" opacity="1" />
+  <rect x="150" y="700" width="165" height="70" rx="8" ry="8" fill="#ffd8a8" stroke="#f59e0b" stroke-width="2" opacity="1" />
+  <rect x="333" y="700" width="165" height="70" rx="8" ry="8" fill="#ffd8a8" stroke="#f59e0b" stroke-width="2" opacity="1" />
+  <rect x="516" y="700" width="165" height="70" rx="8" ry="8" fill="#ffd8a8" stroke="#f59e0b" stroke-width="2" opacity="1" />
+  <rect x="699" y="700" width="165" height="70" rx="8" ry="8" fill="#ffd8a8" stroke="#f59e0b" stroke-width="2" opacity="1" />
+  <rect x="882" y="700" width="165" height="70" rx="8" ry="8" fill="#ffd8a8" stroke="#f59e0b" stroke-width="2" opacity="1" />
+  <rect x="55" y="885" width="200" height="80" rx="8" ry="8" fill="#b2f2bb" stroke="#22c55e" stroke-width="2" opacity="1" />
+  <rect x="277" y="885" width="200" height="80" rx="8" ry="8" fill="#b2f2bb" stroke="#22c55e" stroke-width="2" opacity="1" />
+  <rect x="499" y="885" width="200" height="80" rx="8" ry="8" fill="#b2f2bb" stroke="#22c55e" stroke-width="2" opacity="1" />
+  <rect x="721" y="885" width="200" height="80" rx="8" ry="8" fill="#b2f2bb" stroke="#22c55e" stroke-width="2" opacity="1" />
+  <rect x="943" y="885" width="200" height="80" rx="8" ry="8" fill="#b2f2bb" stroke="#22c55e" stroke-width="2" opacity="1" />
+  <rect x="55" y="985" width="1088" height="50" rx="8" ry="8" fill="#ffc9c9" stroke="#ef4444" stroke-width="2" opacity="1" />
+  <rect x="55" y="1160" width="250" height="200" rx="0" ry="0" fill="#a5d8ff" stroke="#4a9eed" stroke-width="2" opacity="1" />
+  <rect x="335" y="1160" width="250" height="200" rx="0" ry="0" fill="#a5d8ff" stroke="#4a9eed" stroke-width="2" opacity="1" />
+  <rect x="615" y="1160" width="250" height="200" rx="0" ry="0" fill="#b2f2bb" stroke="#22c55e" stroke-width="2" opacity="1" />
+  <rect x="895" y="1160" width="250" height="200" rx="0" ry="0" fill="#a5d8ff" stroke="#4a9eed" stroke-width="2" opacity="1" />
+  <rect x="55" y="1420" width="250" height="270" rx="0" ry="0" fill="#b2f2bb" stroke="#22c55e" stroke-width="2" opacity="1" />
+  <rect x="335" y="1420" width="250" height="270" rx="0" ry="0" fill="#b2f2bb" stroke="#22c55e" stroke-width="2" opacity="1" />
+  <rect x="615" y="1420" width="250" height="270" rx="0" ry="0" fill="#ffd8a8" stroke="#f59e0b" stroke-width="2" opacity="1" />
+  <rect x="895" y="1420" width="250" height="270" rx="0" ry="0" fill="#ffd8a8" stroke="#f59e0b" stroke-width="2" opacity="1" />
+  <rect x="55" y="1750" width="250" height="190" rx="0" ry="0" fill="#d0bfff" stroke="#8b5cf6" stroke-width="2" opacity="1" />
+  <rect x="335" y="1750" width="250" height="190" rx="0" ry="0" fill="#d0bfff" stroke="#8b5cf6" stroke-width="2" opacity="1" />
+  <rect x="615" y="1750" width="250" height="190" rx="0" ry="0" fill="#fff3bf" stroke="#f59e0b" stroke-width="2" opacity="1" />
+  <polyline points="600,140 600,210" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="255,490 255,560" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="500,490 500,560" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="745,490 745,560" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="960,490 960,700" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="255,925 277,925" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="477,925 499,925" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="699,925 721,925" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="921,925 943,925" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="335,1260 305,1260" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="585,1260 615,1260" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="460,1360 460,1420" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="680,1360 560,1420" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="335,1555 305,1555" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="585,1555 615,1555" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="865,1555 895,1555" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="460,1690 460,1750" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="335,1845 305,1845" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <polyline points="740,1690 740,1750" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrowhead)" />
+  <text x="440" y="33" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="28" fill="#1e1e1e" text-anchor="start">
+    <tspan x="440" dy="0">Sahyatri HLD (phase 1)</tspan>
+  </text>
+  <text x="600" y="97.5" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="20" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="600" dy="0">Flutter app</tspan>
+    <tspan x="600" dy="25">iOS + Android</tspan>
+  </text>
+  <text x="615" y="180" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#757575" text-anchor="start">
+    <tspan x="615" dy="0">HTTPS REST + WebSocket</tspan>
+  </text>
+  <text x="170" y="240" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="20" fill="#5b21b6" text-anchor="start">
+    <tspan x="170" dy="0">Go API, one modular monolith (AWS Mumbai)</tspan>
+  </text>
+  <text x="250" y="296.75" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="250" dy="0">Auth</tspan>
+  </text>
+  <text x="425" y="296.75" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="425" dy="0">Users</tspan>
+  </text>
+  <text x="600" y="296.75" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="600" dy="0">Vehicles</tspan>
+  </text>
+  <text x="775" y="296.75" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="775" dy="0">Rides</tspan>
+  </text>
+  <text x="950" y="296.75" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="950" dy="0">Search</tspan>
+  </text>
+  <text x="250" y="371.75" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="250" dy="0">Bookings</tspan>
+  </text>
+  <text x="425" y="371.75" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="425" dy="0">Payments</tspan>
+  </text>
+  <text x="600" y="371.75" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="600" dy="0">Chat (WS)</tspan>
+  </text>
+  <text x="775" y="371.75" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="775" dy="0">Ratings</tspan>
+  </text>
+  <text x="950" y="371.75" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="950" dy="0">Notifications</tspan>
+  </text>
+  <text x="600" y="446.25" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="600" dy="0">Later phases: Parichay, live tracking, SOS, masked calls</tspan>
+  </text>
+  <text x="255" y="593" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="255" dy="0">Postgres + PostGIS</tspan>
+    <tspan x="255" dy="22.5">all app data</tspan>
+  </text>
+  <text x="500" y="593" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="500" dy="0">Redis</tspan>
+    <tspan x="500" dy="22.5">OTP, cache, pub/sub</tspan>
+  </text>
+  <text x="745" y="593" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="745" dy="0">S3</tspan>
+    <tspan x="745" dy="22.5">photos</tspan>
+  </text>
+  <text x="975" y="588" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#b45309" text-anchor="start">
+    <tspan x="975" dy="0">calls +</tspan>
+    <tspan x="975" dy="22.5">webhooks</tspan>
+  </text>
+  <text x="232.5" y="730.5" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="232.5" dy="0">MSG91</tspan>
+    <tspan x="232.5" dy="22.5">OTP SMS</tspan>
+  </text>
+  <text x="415.5" y="730.5" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="415.5" dy="0">Google / Apple</tspan>
+    <tspan x="415.5" dy="22.5">sign-in</tspan>
+  </text>
+  <text x="598.5" y="730.5" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="598.5" dy="0">Razorpay</tspan>
+    <tspan x="598.5" dy="22.5">fee + refunds</tspan>
+  </text>
+  <text x="781.5" y="730.5" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="781.5" dy="0">FCM</tspan>
+    <tspan x="781.5" dy="22.5">push</tspan>
+  </text>
+  <text x="964.5" y="730.5" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="964.5" dy="0">Google Maps</tspan>
+    <tspan x="964.5" dy="22.5">places, routes</tspan>
+  </text>
+  <text x="55" y="858" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="28" fill="#1e1e1e" text-anchor="start">
+    <tspan x="55" dy="0">Booking flow</tspan>
+  </text>
+  <text x="155" y="921" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="155" dy="0">Passenger</tspan>
+    <tspan x="155" dy="20">requests seat</tspan>
+  </text>
+  <text x="377" y="921" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="377" dy="0">Pays fee</tspan>
+    <tspan x="377" dy="20">(Razorpay)</tspan>
+  </text>
+  <text x="599" y="921" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="599" dy="0">Instant: confirmed</tspan>
+    <tspan x="599" dy="20">Approval: owner decides</tspan>
+  </text>
+  <text x="821" y="921" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="821" dy="0">Accepted:</tspan>
+    <tspan x="821" dy="20">confirmed</tspan>
+  </text>
+  <text x="1043" y="921" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="1043" dy="0">Ride done:</tspan>
+    <tspan x="1043" dy="20">pays owner directly</tspan>
+  </text>
+  <text x="599" y="1016" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">
+    <tspan x="599" dy="0">Fee refunded when: owner declines, owner cancels, or request times out. Not when passenger cancels.</tspan>
+  </text>
+  <text x="55" y="1133" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="28" fill="#1e1e1e" text-anchor="start">
+    <tspan x="55" dy="0">Database (Postgres), phase 1</tspan>
+  </text>
+  <text x="67" y="1188" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="20" fill="#1e40af" text-anchor="start">
+    <tspan x="67" dy="0">auth_identities</tspan>
+  </text>
+  <text x="67" y="1218" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="start">
+    <tspan x="67" dy="0">id PK</tspan>
+    <tspan x="67" dy="22.5">user_id FK</tspan>
+    <tspan x="67" dy="22.5">provider</tspan>
+    <tspan x="67" dy="22.5">provider_uid UQ</tspan>
+  </text>
+  <text x="347" y="1188" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="20" fill="#1e40af" text-anchor="start">
+    <tspan x="347" dy="0">users</tspan>
+  </text>
+  <text x="347" y="1218" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="start">
+    <tspan x="347" dy="0">id PK</tspan>
+    <tspan x="347" dy="22.5">phone UQ</tspan>
+    <tspan x="347" dy="22.5">email</tspan>
+    <tspan x="347" dy="22.5">name, gender, dob</tspan>
+    <tspan x="347" dy="22.5">bio, photo_url</tspan>
+    <tspan x="347" dy="22.5">rating_avg, rating_count</tspan>
+  </text>
+  <text x="627" y="1188" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="20" fill="#15803d" text-anchor="start">
+    <tspan x="627" dy="0">vehicles</tspan>
+  </text>
+  <text x="627" y="1218" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="start">
+    <tspan x="627" dy="0">id PK</tspan>
+    <tspan x="627" dy="22.5">owner_id FK</tspan>
+    <tspan x="627" dy="22.5">make, model, color</tspan>
+    <tspan x="627" dy="22.5">plate</tspan>
+    <tspan x="627" dy="22.5">seats</tspan>
+  </text>
+  <text x="907" y="1188" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="20" fill="#1e40af" text-anchor="start">
+    <tspan x="907" dy="0">devices</tspan>
+  </text>
+  <text x="907" y="1218" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="start">
+    <tspan x="907" dy="0">id PK</tspan>
+    <tspan x="907" dy="22.5">user_id FK</tspan>
+    <tspan x="907" dy="22.5">platform</tspan>
+    <tspan x="907" dy="22.5">fcm_token</tspan>
+    <tspan x="907" dy="22.5">refresh_token_hash</tspan>
+  </text>
+  <text x="67" y="1448" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="20" fill="#15803d" text-anchor="start">
+    <tspan x="67" dy="0">ride_stops</tspan>
+  </text>
+  <text x="67" y="1478" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="start">
+    <tspan x="67" dy="0">id PK</tspan>
+    <tspan x="67" dy="22.5">ride_id FK</tspan>
+    <tspan x="67" dy="22.5">seq</tspan>
+    <tspan x="67" dy="22.5">name</tspan>
+    <tspan x="67" dy="22.5">point (geog)</tspan>
+    <tspan x="67" dy="22.5">arrive_at</tspan>
+  </text>
+  <text x="347" y="1448" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="20" fill="#15803d" text-anchor="start">
+    <tspan x="347" dy="0">rides</tspan>
+  </text>
+  <text x="347" y="1478" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="start">
+    <tspan x="347" dy="0">id PK</tspan>
+    <tspan x="347" dy="22.5">driver_id FK</tspan>
+    <tspan x="347" dy="22.5">vehicle_id FK</tspan>
+    <tspan x="347" dy="22.5">depart_at</tspan>
+    <tspan x="347" dy="22.5">route_polyline</tspan>
+    <tspan x="347" dy="22.5">seats_total, seats_left</tspan>
+    <tspan x="347" dy="22.5">price_per_seat</tspan>
+    <tspan x="347" dy="22.5">booking_mode</tspan>
+    <tspan x="347" dy="22.5">status</tspan>
+  </text>
+  <text x="627" y="1448" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="20" fill="#b45309" text-anchor="start">
+    <tspan x="627" dy="0">bookings</tspan>
+  </text>
+  <text x="627" y="1478" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="start">
+    <tspan x="627" dy="0">id PK</tspan>
+    <tspan x="627" dy="22.5">ride_id FK</tspan>
+    <tspan x="627" dy="22.5">passenger_id FK</tspan>
+    <tspan x="627" dy="22.5">seats</tspan>
+    <tspan x="627" dy="22.5">seat_price, fee</tspan>
+    <tspan x="627" dy="22.5">status</tspan>
+    <tspan x="627" dy="22.5">expires_at</tspan>
+  </text>
+  <text x="907" y="1448" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="20" fill="#b45309" text-anchor="start">
+    <tspan x="907" dy="0">payments</tspan>
+  </text>
+  <text x="907" y="1478" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="start">
+    <tspan x="907" dy="0">id PK</tspan>
+    <tspan x="907" dy="22.5">booking_id FK</tspan>
+    <tspan x="907" dy="22.5">amount</tspan>
+    <tspan x="907" dy="22.5">gateway_order_id</tspan>
+    <tspan x="907" dy="22.5">gateway_payment_id</tspan>
+    <tspan x="907" dy="22.5">gateway_refund_id</tspan>
+    <tspan x="907" dy="22.5">status</tspan>
+  </text>
+  <text x="67" y="1778" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="20" fill="#5b21b6" text-anchor="start">
+    <tspan x="67" dy="0">messages</tspan>
+  </text>
+  <text x="67" y="1808" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="start">
+    <tspan x="67" dy="0">id PK</tspan>
+    <tspan x="67" dy="22.5">conversation_id FK</tspan>
+    <tspan x="67" dy="22.5">sender_id FK</tspan>
+    <tspan x="67" dy="22.5">body</tspan>
+    <tspan x="67" dy="22.5">created_at</tspan>
+  </text>
+  <text x="347" y="1778" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="20" fill="#5b21b6" text-anchor="start">
+    <tspan x="347" dy="0">conversations</tspan>
+  </text>
+  <text x="347" y="1808" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="start">
+    <tspan x="347" dy="0">id PK</tspan>
+    <tspan x="347" dy="22.5">ride_id FK</tspan>
+    <tspan x="347" dy="22.5">passenger_id FK</tspan>
+    <tspan x="347" dy="22.5">last_message_at</tspan>
+  </text>
+  <text x="627" y="1778" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="20" fill="#b45309" text-anchor="start">
+    <tspan x="627" dy="0">ratings</tspan>
+  </text>
+  <text x="627" y="1808" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#1e1e1e" text-anchor="start">
+    <tspan x="627" dy="0">id PK</tspan>
+    <tspan x="627" dy="22.5">booking_id FK</tspan>
+    <tspan x="627" dy="22.5">rater_id FK</tspan>
+    <tspan x="627" dy="22.5">ratee_id FK</tspan>
+    <tspan x="627" dy="22.5">stars, comment</tspan>
+    <tspan x="627" dy="22.5">visible_at</tspan>
+  </text>
+  <text x="905" y="1788" font-family="Virgil, Segoe UI Emoji, Helvetica, Arial, sans-serif" font-size="18" fill="#757575" text-anchor="start">
+    <tspan x="905" dy="0">Arrow = one to many</tspan>
+    <tspan x="905" dy="22.5">FKs to users not</tspan>
+    <tspan x="905" dy="22.5">all drawn</tspan>
+    <tspan x="905" dy="22.5">geog = PostGIS point</tspan>
+  </text>
+</svg>

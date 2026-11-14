@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sahyatri — Inbox</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;family=Noto+Sans+Devanagari:wght@400;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B9581C}a:hover{color:#8A3F12}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F2EA; color: #1C2230; font-family: Inter, 'Noto Sans Devanagari', system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <sc-if value="{{listView}}" hint-placeholder-val="{{ true }}">
+    <div style="padding: 48px 16px 10px 16px; display: flex; flex-direction: column; gap: 12px">
+      <h1 style="margin: 0 4px; font-family: 'Source Serif 4', Georgia, serif; font-size: 28px">Inbox</h1>
+      <div style="display: flex; gap: 8px" role="group" aria-label="Filter chats">
+        <sc-for list="{{filters}}" as="f" hint-placeholder-count="3">
+          <button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">{{f.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{threadView}}" hint-placeholder-val="{{ false }}">
+    <div style="padding: 44px 12px 10px 8px; background: #FFFFFF; border-bottom: 1px solid #E4DED3; display: flex; align-items: center; gap: 8px">
+      <button onClick="{{closeThread}}" aria-label="Back to inbox" style="width: 40px; height: 40px; border: none; background: transparent; color: #1C2230; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </button>
+      <span style="{{open.avatarSmall}}">{{open.init}}</span>
+      <span style="display: flex; flex-direction: column; gap: 1px; flex-grow: 1; min-width: 0">
+        <span style="font-size: 15px; font-weight: 700">{{open.name}}</span>
+        <span style="font-size: 11.5px; color: #5B6270">{{open.roleLabel}} · {{open.ride}}</span>
+      </span>
+      <sc-if value="{{canChat}}" hint-placeholder-val="{{ true }}">
+        <button aria-label="Masked call" style="width: 40px; height: 40px; border-radius: 50%; border: 1px solid #E4DED3; background: #FFFFFF; color: #1C2230; display: flex; align-items: center; justify-content: center; cursor: pointer">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15 15 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.6 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.6 3.6a1 1 0 01-.25 1z" stroke="currentColor" stroke-width="1.6" fill="none"></path></svg>
+        </button>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <div style="flex-grow: 1; min-height: 0; overflow-y: auto">
+    <sc-if value="{{listView}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 10px; padding: 0 14px 16px 14px">
+        <div style="display: flex; gap: 10px; align-items: flex-start; background: #E3F0E8; border-radius: 14px; padding: 11px 13px">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><path d="M12 3l7 3v6c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6l7-3z" stroke="#1F5139" stroke-width="1.8" fill="none" stroke-linejoin="round"></path></svg>
+          <span style="font-size: 12.5px; color: #1F5139; line-height: 1.45">Chats stay in Sahyatri and are kept as history. Phone numbers and payment links are hidden automatically.</span>
+        </div>
+
+        <span style="font-size: 12px; font-weight: 700; color: #5B6270; letter-spacing: 0.8px; margin-top: 4px">UPCOMING TRIPS</span>
+        <sc-for list="{{activeThreads}}" as="t" hint-placeholder-count="3">
+          <button onClick="{{t.open}}" style="display: flex; gap: 12px; align-items: center; width: 100%; background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 12px; cursor: pointer; font-family: inherit; text-align: left">
+            <span style="{{t.avatar}}">{{t.init}}</span>
+            <span style="display: flex; flex-direction: column; gap: 3px; flex-grow: 1; min-width: 0">
+              <span style="display: flex; justify-content: space-between; gap: 8px">
+                <span style="font-size: 14.5px; font-weight: 700; color: #1C2230">{{t.name}}</span>
+                <span style="font-size: 11.5px; color: #5B6270; flex-shrink: 0">{{t.when}}</span>
+              </span>
+              <span style="{{t.roleStyle}}">{{t.roleLabel}} · {{t.ride}}</span>
+              <span style="{{t.previewStyle}}">{{t.preview}}</span>
+            </span>
+            <sc-if value="{{t.unread}}" hint-placeholder-val="{{ false }}">
+              <span style="width: 10px; height: 10px; border-radius: 50%; background: #B9581C; flex-shrink: 0"></span>
+            </sc-if>
+          </button>
+        </sc-for>
+        <sc-if value="{{noActive}}" hint-placeholder-val="{{ false }}">
+          <span style="font-size: 13px; color: #5B6270; padding: 4px">No chats for upcoming trips here.</span>
+        </sc-if>
+
+        <span style="font-size: 12px; font-weight: 700; color: #5B6270; letter-spacing: 0.8px; margin-top: 8px">EARLIER TRIPS · HISTORY</span>
+        <sc-for list="{{pastThreads}}" as="t" hint-placeholder-count="2">
+          <button onClick="{{t.open}}" style="display: flex; gap: 12px; align-items: center; width: 100%; background: #FBF9F5; border: 1px solid #E4DED3; border-radius: 16px; padding: 12px; cursor: pointer; font-family: inherit; text-align: left">
+            <span style="{{t.avatar}}">{{t.init}}</span>
+            <span style="display: flex; flex-direction: column; gap: 3px; flex-grow: 1; min-width: 0">
+              <span style="display: flex; justify-content: space-between; gap: 8px">
+                <span style="font-size: 14.5px; font-weight: 600; color: #3F4553">{{t.name}}</span>
+                <span style="font-size: 11.5px; color: #5B6270; flex-shrink: 0">{{t.when}}</span>
+              </span>
+              <span style="{{t.roleStyle}}">{{t.roleLabel}} · {{t.ride}}</span>
+              <span style="{{t.previewStyle}}">{{t.preview}}</span>
+            </span>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{threadView}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 8px; padding: 14px">
+        <span style="align-self: center; font-size: 11.5px; color: #5B6270; background: #EDE7DC; border-radius: 10px; padding: 5px 10px">{{open.system}}</span>
+        <sc-for list="{{msgs}}" as="m" hint-placeholder-count="4">
+          <div style="{{m.wrap}}">
+            <span style="{{m.bubble}}">{{m.text}}</span>
+            <sc-if value="{{m.masked}}" hint-placeholder-val="{{ false }}">
+              <span style="font-size: 11px; color: #8A3F12; font-weight: 600; max-width: 260px">Number hidden for safety. Use the masked call button.</span>
+            </sc-if>
+            <span style="font-size: 10.5px; color: #5B6270">{{m.time}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{canChat}}" hint-placeholder-val="{{ false }}">
+    <div style="background: #FFFFFF; border-top: 1px solid #E4DED3; padding: 10px 12px 26px 12px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; gap: 8px; overflow-x: auto">
+        <sc-for list="{{quick}}" as="q" hint-placeholder-count="4">
+          <button onClick="{{q.send}}" style="flex-shrink: 0; height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid #E4DED3; background: #F6F2EA; color: #1C2230; font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit">{{q.label}}</button>
+        </sc-for>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center">
+        <label for="msg-input" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Message</label>
+        <input id="msg-input" value="{{draft}}" onChange="{{setDraft}}" placeholder="Message {{open.first}}…" style="flex-grow: 1; height: 44px; border-radius: 22px; border: 1px solid #E4DED3; background: #F6F2EA; padding: 0 16px; font-size: 14px; font-family: inherit; color: #1C2230; min-width: 0">
+        <button onClick="{{sendDraft}}" aria-label="Send" style="width: 44px; height: 44px; border-radius: 50%; border: none; background: #B9581C; color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2-7-8-1z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"></path></svg>
+        </button>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{isArchived}}" hint-placeholder-val="{{ false }}">
+    <div style="background: #FFFFFF; border-top: 1px solid #E4DED3; padding: 14px 16px 28px 16px; display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 13px; color: #3F4553; line-height: 1.45; text-align: center">This trip has ended. The chat is kept as history for 180 days and can be shared with our safety desk if needed.</span>
+      <button style="height: 44px; border-radius: 12px; border: 1px solid #E4DED3; background: #FFFFFF; color: #1C2230; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit">Report something about this trip</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{listView}}" hint-placeholder-val="{{ true }}">
+    <nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #FFFFFF; border-top: 1px solid #E4DED3; padding: 8px 4px 24px 4px">
+      <a href="Find.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5B6270; font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>Search</a>
+      <a href="Publish.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5B6270; font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>Publish</a>
+      <a href="MyRides.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5B6270; font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8" fill="none"></rect><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>Your rides</a>
+      <a href="Inbox.dc.html" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #B9581C; font-size: 11px; font-weight: 600; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1 1 0 011 1v9a1 1 0 01-1 1h-8l-4 3v-3H5a1 1 0 01-1-1V6a1 1 0 011-1z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"></path></svg>Inbox</a>
+      <a href="Profile.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5B6270; font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M4.5 20c1.2-3.5 4-5 7.5-5s6.3 1.5 7.5 5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"></path></svg>Profile</a>
+    </nav>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { open: null, filter: "all", read: {}, draft: "", extra: {} };
+  }
+  mask(text) {
+    const masked = /(\+?91[\s-]?)?\d{5}[\s-]?\d{5}/.test(text);
+    return { text: text.replace(/(\+?91[\s-]?)?\d{5}[\s-]?\d{5}/g, "•••• hidden ••••"), masked };
+  }
+  renderVals() {
+    const s = this.state;
+    const av = (size, f, dark) => "width: " + size + "px; height: " + size + "px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: " + (size > 40 ? 14 : 12.5) + "px; font-weight: 700; flex-shrink: 0; " +
+      (dark ? "background: #1C2230; color: #F0A066" : f ? "background: #F4E6EF; color: #5E2246" : "background: #E6E9EF; color: #1C2230");
+    const data = [
+      { id: "arjun", role: "passenger", active: true, unread: true, init: "AM", f: false, name: "Arjun M.", first: "Arjun", ride: "Delhi → Jaipur · Mon, 26 Oct", when: "10:42", system: "You booked 1 seat · Ride PIN 4729", base: [
+        { from: "them", text: "Hi Aditya, I'll be at the HP pump by 06:20. White Ciaz.", time: "10:40" },
+        { from: "them", text: "If you're late call me on 98110 45567", time: "10:42" }
+      ] },
+      { id: "karan", role: "owner", active: true, unread: true, init: "KB", f: false, name: "Karan B.", first: "Karan", ride: "your ride Mon, 2 Nov", when: "09:15", system: "Karan requested 1 seat · verified · selfie today", base: [
+        { from: "them", text: "Hi! Is one cabin bag okay? I can sit anywhere.", time: "09:15" }
+      ] },
+      { id: "sneha", role: "owner", active: true, unread: true, init: "ST", f: true, name: "Sneha T.", first: "Sneha", ride: "your ride Mon, 2 Nov", when: "Yesterday", system: "Sneha booked instantly · front seat", base: [
+        { from: "them", text: "Booked! Could you pick me up 5 min late, around 07:05?", time: "Yesterday" }
+      ] },
+      { id: "imran", role: "passenger", active: true, unread: false, init: "IK", f: false, name: "Imran K.", first: "Imran", ride: "Jaipur → Delhi · Tue, 27 Oct", when: "Fri", system: "Request sent · waiting for Imran", base: [
+        { from: "me", text: "Hi Imran, I have one cabin bag. Is pickup at Sindhi Camp okay?", time: "Fri" }
+      ] },
+      { id: "rahul", role: "passenger", active: false, unread: false, init: "RS", f: false, name: "Rahul S.", first: "Rahul", ride: "Gurugram → Delhi · 18 Oct", when: "18 Oct", system: "Trip completed · you rated 5 ★", base: [
+        { from: "me", text: "Reached the Milan point, near gate 2.", time: "18 Oct, 08:02" },
+        { from: "them", text: "Coming in 2 min, blue Nexon EV.", time: "18 Oct, 08:03" },
+        { from: "them", text: "Thanks for riding! Have a good day.", time: "18 Oct, 09:10" }
+      ] },
+      { id: "anjali", role: "owner", active: false, unread: false, init: "AN", f: true, name: "Anjali N.", first: "Anjali", ride: "your ride Delhi → Jaipur · 18 Oct", when: "18 Oct", system: "Trip completed · rated you 5 ★", base: [
+        { from: "them", text: "Thank you for the tea stop at Behror!", time: "18 Oct, 12:05" },
+        { from: "me", text: "Anytime. Safe travels!", time: "18 Oct, 12:20" }
+      ] }
+    ];
+    const roleLabel = (r) => r === "owner" ? "You're driving" : "You're the passenger";
+    const roleStyle = (r) => "font-size: 11.5px; font-weight: 600; color: " + (r === "owner" ? "#1F5139" : "#8A3F12");
+    const shown = data.filter((d) => s.filter === "all" || d.role === s.filter).map((d) => {
+      const all = d.base.concat(s.extra[d.id] || []);
+      const last = all[all.length - 1];
+      const unread = d.unread && !s.read[d.id];
+      return {
+        ...d,
+        roleLabel: roleLabel(d.role),
+        roleStyle: roleStyle(d.role),
+        avatar: av(44, d.f, false),
+        preview: (last.from === "me" ? "You: " : "") + this.mask(last.text).text,
+        previewStyle: "font-size: 13px; color: " + (unread ? "#1C2230" : "#5B6270") + "; font-weight: " + (unread ? "600" : "400") + "; white-space: nowrap; overflow: hidden; text-overflow: ellipsis",
+        unread,
+        open: () => this.setState({ open: d.id, read: { ...s.read, [d.id]: true }, draft: "" })
+      };
+    });
+    const fOn = "height: 34px; padding: 0 13px; border-radius: 17px; border: 1px solid #1C2230; background: #1C2230; color: #FFFFFF; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit";
+    const fOff = "height: 34px; padding: 0 13px; border-radius: 17px; border: 1px solid #E4DED3; background: #FFFFFF; color: #1C2230; font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit";
+    const filters = [
+      { id: "all", label: "All" },
+      { id: "passenger", label: "As passenger" },
+      { id: "owner", label: "As car owner" }
+    ].map((f) => ({ ...f, on: s.filter === f.id ? "true" : "false", style: s.filter === f.id ? fOn : fOff, pick: () => this.setState({ filter: f.id }) }));
+    const openD = data.find((d) => d.id === s.open) || data[0];
+    const send = (text) => {
+      if (!s.open || !text.trim() || !openD.active) return;
+      const list = (s.extra[s.open] || []).concat([{ from: "me", text: text.trim(), time: "now" }]);
+      this.setState({ extra: { ...s.extra, [s.open]: list }, draft: "" });
+    };
+    const meWrap = "display: flex; flex-direction: column; align-items: flex-end; gap: 3px";
+    const themWrap = "display: flex; flex-direction: column; align-items: flex-start; gap: 3px";
+    const meBubble = "max-width: 270px; background: #1C2230; color: #F6F2EA; border-radius: 16px 16px 4px 16px; padding: 10px 12px; font-size: 14px; line-height: 1.45";
+    const themBubble = "max-width: 270px; background: #FFFFFF; color: #1C2230; border: 1px solid #E4DED3; border-radius: 16px 16px 16px 4px; padding: 10px 12px; font-size: 14px; line-height: 1.45";
+    const msgs = openD.base.concat(s.extra[openD.id] || []).map((m) => {
+      const mk = this.mask(m.text);
+      return { text: mk.text, masked: mk.masked, time: m.time, wrap: m.from === "me" ? meWrap : themWrap, bubble: m.from === "me" ? meBubble : themBubble };
+    });
+    const quickPassenger = ["On my way", "Reached the Milan point", "Running 5 min late", "मैं पहुँच गया हूँ", "Thank you!"];
+    const quickOwner = ["Yes, that's fine", "I'm at the Milan point", "Leaving in 10 min", "मैं पहुँच गया हूँ", "See you!"];
+    const activeThreads = shown.filter((t) => t.active);
+    const isOpen = !!s.open;
+    return {
+      listView: !isOpen,
+      threadView: isOpen,
+      canChat: isOpen && openD.active,
+      isArchived: isOpen && !openD.active,
+      filters,
+      activeThreads,
+      pastThreads: shown.filter((t) => !t.active),
+      noActive: activeThreads.length === 0,
+      open: { ...openD, roleLabel: roleLabel(openD.role), avatarSmall: av(36, openD.f, false) },
+      closeThread: () => this.setState({ open: null }),
+      msgs,
+      quick: (openD.role === "owner" ? quickOwner : quickPassenger).map((q) => ({ label: q, send: () => send(q) })),
+      draft: s.draft,
+      setDraft: (e) => this.setState({ draft: e.target.value }),
+      sendDraft: () => send(s.draft)
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sahyatri — Car owner on the way</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B9581C}a:hover{color:#8A3F12}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F2EA; color: #1C2230; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="background: #1C2230; color: #F6F2EA; padding: 44px 16px 16px 16px; display: flex; flex-direction: column; gap: 6px">
+    <div style="display: flex; align-items: center; gap: 8px">
+      <a href="Confirmed.dc.html" aria-label="Back to booking" style="color: #F6F2EA; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </a>
+      <span style="font-size: 12px; color: #C9CED6">Mon, 26 Oct · pickup 06:30 · HP pump, Dhaula Kuan</span>
+    </div>
+    <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 30px; font-weight: 700; padding-left: 8px" aria-live="polite">{{headline}}</span>
+  </div>
+
+  <div style="flex-grow: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+    <div style="position: relative; background: #EDE7DC; border-radius: 18px; overflow: hidden; height: 250px">
+      <svg width="362" height="250" viewBox="0 0 362 250" role="img" aria-label="{{mapLabel}}">
+        <path d="M0 120 H362 M0 200 H362 M150 0 V250 M260 0 V250" stroke="#F8F5EF" stroke-width="14"></path>
+        <path d="M0 40 L362 70" stroke="#F8F5EF" stroke-width="10"></path>
+        <polyline points="20,210 90,200 120,150 180,140 230,95 290,90 300,60" fill="none" stroke="#C9C1B3" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 8"></polyline>
+        <rect x="290" y="48" width="22" height="22" rx="5" fill="#B9581C"></rect>
+        <text x="236" y="40" font-size="11" font-weight="700" fill="#1C2230" font-family="Inter, sans-serif">Milan point</text>
+        <circle cx="{{youX}}" cy="{{youY}}" r="13" fill="rgba(45,106,79,0.18)"></circle>
+        <circle cx="{{youX}}" cy="{{youY}}" r="6" fill="#2D6A4F" stroke="#FFFFFF" stroke-width="2"></circle>
+        <g transform="translate({{carX}} {{carY}})">
+          <circle r="16" fill="#1C2230"></circle>
+          <path d="M-8 3 v-4 l3 -5 h10 l3 5 v4 z" fill="#F0A066"></path>
+        </g>
+      </svg>
+      <span style="position: absolute; left: 12px; bottom: 12px; background: #FFFFFF; border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 600">Arjun · White Ciaz · DL 3C AB 4242</span>
+    </div>
+
+    <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <span style="font-size: 15px; font-weight: 700">{{distText}}</span>
+        <span style="font-size: 13px; color: #5B6270">{{arriveText}}</span>
+      </div>
+      <div style="height: 6px; border-radius: 3px; background: #EEE8DE; overflow: hidden">
+        <div style="height: 6px; background: #B9581C; width: {{pct}}%"></div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{stages}}" as="st" hint-placeholder-count="4">
+          <span style="{{st.style}}">{{st.label}}</span>
+        </sc-for>
+      </div>
+    </div>
+
+    <sc-if value="{{arrived}}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="background: #1F2A26; color: #CFE8DA; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 15px; font-weight: 700; color: #9FD3B5">Arjun has arrived</span>
+        <span style="font-size: 12.5px; line-height: 1.45">White Ciaz next to pump 2. Check his face matches his selfie, then say your PIN 4729.</span>
+      </div>
+    </sc-if>
+
+    <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #5B6270">TELL ARJUN</span>
+      <div style="display: flex; gap: 8px">
+        <button onClick="{{toggleHere}}" aria-pressed="{{herePressed}}" style="{{hereStyle}}">{{hereLabel}}</button>
+        <button onClick="{{toggleLate}}" aria-pressed="{{latePressed}}" style="{{lateStyle}}">{{lateLabel}}</button>
+      </div>
+      <span style="font-size: 12px; color: #5B6270; line-height: 1.45">{{tellNote}}</span>
+    </div>
+
+    <span style="font-size: 12px; color: #5B6270; line-height: 1.5; padding: 0 4px">Live location is shared both ways only from 30 minutes before pickup, and it stops sharing once the trip starts. BlaBlaCar has no live location at all.</span>
+    <a href="NoShow.dc.html" style="display: flex; align-items: center; justify-content: center; height: 40px; border-radius: 12px; border: 1px dashed #C9C1B3; color: #5B6270; font-size: 12.5px; text-decoration: none">Demo: Arjun doesn't come</a>
+  </div>
+
+  <div style="padding: 12px 16px 28px 16px; background: #FFFFFF; border-top: 1px solid #E4DED3">
+    <sc-if value="{{arrived}}" hint-placeholder-val="{{ false }}">
+      <a href="Live.dc.html" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 14px; background: #B9581C; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">Faces match — start the trip</a>
+    </sc-if>
+    <sc-if value="{{waiting}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; gap: 8px">
+        <button style="flex: 1; height: 50px; border-radius: 14px; border: 1px solid #E4DED3; background: #FFFFFF; color: #1C2230; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit">Masked call</button>
+        <a href="Inbox.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 50px; border-radius: 14px; background: #1C2230; color: #FFFFFF; font-size: 14px; font-weight: 600; text-decoration: none">Chat</a>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { eta: 12, here: false, late: false };
+  }
+  componentDidMount() {
+    this.iv = setInterval(() => {
+      if (this.state.eta <= 0) { clearInterval(this.iv); this.iv = null; return; }
+      this.setState({ eta: this.state.eta - 1 });
+    }, 1500);
+  }
+  componentWillUnmount() {
+    if (this.iv) clearInterval(this.iv);
+  }
+  renderVals() {
+    const s = this.state;
+    const pts = [[20, 210], [90, 200], [120, 150], [180, 140], [230, 95], [290, 90], [300, 60]];
+    const segs = [];
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      segs.push(d); total += d;
+    }
+    const f = Math.min(1, (12 - s.eta) / 12);
+    let left = f * total, x = pts[0][0], y = pts[0][1];
+    for (let i = 0; i < segs.length; i++) {
+      if (left <= segs[i]) {
+        const r = segs[i] === 0 ? 0 : left / segs[i];
+        x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * r;
+        y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * r;
+        break;
+      }
+      left -= segs[i];
+      x = pts[i + 1][0]; y = pts[i + 1][1];
+    }
+    const arrived = s.eta <= 0;
+    const km = (s.eta * 0.35).toFixed(1);
+    const stageNames = ["Left home", "On the way", "At Milan point", "Trip starts"];
+    const current = arrived ? 2 : 1;
+    const stages = stageNames.map((n, i) => ({
+      label: n,
+      style: "text-align: center; font-size: 11px; font-weight: 600; padding: 6px 2px; border-radius: 8px; " +
+        (i < current ? "background: #E3F0E8; color: #1F5139" : i === current ? "background: #B9581C; color: #FFFFFF" : "background: #F1ECE3; color: #5B6270")
+    }));
+    const btn = (on) => "flex: 1; min-height: 46px; padding: 6px 10px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; " +
+      (on ? "border: 1px solid #2D6A4F; background: #E3F0E8; color: #1F5139" : "border: 1px solid #E4DED3; background: #FFFFFF; color: #1C2230");
+    let tellNote = "Arjun sees your dot on his map from 06:00.";
+    if (s.here) tellNote = "Arjun can see you're waiting at the Milan point.";
+    if (s.late) tellNote = "Arjun knows you're about 5 minutes late. Thanks for the heads-up.";
+    return {
+      headline: arrived ? "Arjun is here" : "Arjun is " + s.eta + " min away",
+      mapLabel: arrived ? "Arjun's car is at the Milan point" : "Arjun's car is moving towards the Milan point, " + s.eta + " minutes away",
+      carX: x.toFixed(1), carY: y.toFixed(1),
+      youX: "318", youY: "82",
+      distText: arrived ? "At the Milan point" : km + " km away",
+      arriveText: arrived ? "arrived 06:24" : "arriving 06:24 · 6 min early",
+      pct: String(Math.round(f * 100)),
+      stages,
+      arrived,
+      waiting: !arrived,
+      toggleHere: () => this.setState({ here: !s.here }),
+      herePressed: s.here ? "true" : "false",
+      hereStyle: btn(s.here),
+      hereLabel: s.here ? "Shown: I'm here" : "I'm at the Milan point",
+      toggleLate: () => this.setState({ late: !s.late }),
+      latePressed: s.late ? "true" : "false",
+      lateStyle: btn(s.late),
+      lateLabel: s.late ? "Told: 5 min late" : "Running 5 min late",
+      tellNote
+    };
+  }
+}
+</script>
+</body>
+</html>

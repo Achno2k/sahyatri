@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sahyatri — Ride requests</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B9581C}a:hover{color:#8A3F12}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F2EA; color: #1C2230; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="background: #1C2230; color: #F6F2EA; padding: 48px 16px 16px 16px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <a href="MyRides.dc.html" aria-label="Back to my rides" style="color: #F6F2EA; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </a>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; font-weight: 700">Requests for your ride</span>
+        <span style="font-size: 12px; color: #C9CED6">Delhi → Jaipur · Mon, 2 Nov · 07:00 · ₹700 a seat</span>
+      </div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      <div style="background: #262E3E; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 20px; font-weight: 700">{{booked}}</span>
+        <span style="font-size: 11px; color: #AEB4BF">seats booked</span>
+      </div>
+      <div style="background: #262E3E; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 20px; font-weight: 700; color: #F0A066">{{left}}</span>
+        <span style="font-size: 11px; color: #AEB4BF">seats left</span>
+      </div>
+      <div style="background: #262E3E; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 20px; font-weight: 700; color: #9FD3B5">₹{{earn}}</span>
+        <span style="font-size: 11px; color: #AEB4BF">you get · ₹0 fee</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="flex-grow: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: center; gap: 10px; background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 14px; padding: 10px 12px">
+      <span style="width: 36px; height: 36px; border-radius: 50%; background: #F4E6EF; color: #5E2246; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0">ST</span>
+      <span style="display: flex; flex-direction: column; gap: 1px; flex-grow: 1">
+        <span style="font-size: 13.5px; font-weight: 600">Sneha T. · booked instantly</span>
+        <span style="font-size: 12px; color: #5B6270">Woman · 4.9 ★ · 64 rides · front seat</span>
+      </span>
+      <span style="font-size: 11.5px; font-weight: 700; color: #1F5139">BOOKED</span>
+    </div>
+
+    <span style="font-size: 12px; font-weight: 600; color: #5B6270; letter-spacing: 0.8px; margin-top: 4px">WAITING FOR YOU · {{pendingCount}}</span>
+
+    <sc-for list="{{reqs}}" as="r" hint-placeholder-count="3">
+      <div style="{{r.card}}">
+        <div style="display: flex; gap: 12px; align-items: center">
+          <span style="{{r.avatar}}">{{r.init}}</span>
+          <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1; min-width: 0">
+            <span style="font-size: 15px; font-weight: 700">{{r.name}}</span>
+            <span style="font-size: 12px; color: #5B6270">{{r.meta}}</span>
+          </div>
+          <sc-if value="{{r.isAccepted}}" hint-placeholder-val="{{ false }}">
+            <span style="font-size: 11.5px; font-weight: 700; color: #1F5139">ACCEPTED</span>
+          </sc-if>
+          <sc-if value="{{r.isDeclined}}" hint-placeholder-val="{{ false }}">
+            <span style="font-size: 11.5px; font-weight: 700; color: #5B6270">DECLINED</span>
+          </sc-if>
+        </div>
+
+        <sc-if value="{{r.isPending}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-wrap: wrap; gap: 6px">
+            <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #E3F0E8; color: #1F5139; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center">Aadhaar + face</span>
+            <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #E3F0E8; color: #1F5139; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center">Selfie today {{r.selfie}}</span>
+            <span style="{{r.relPill}}">{{r.rel}}</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: #3F4553">
+            <span><b>Pickup:</b> {{r.pickup}}</span>
+            <span><b>Drop:</b> {{r.drop}}</span>
+          </div>
+          <span style="font-size: 13px; color: #1C2230; background: #F6F2EA; border-radius: 10px; padding: 9px 11px; line-height: 1.45">“{{r.msg}}”</span>
+          <sc-if value="{{r.hasNote}}" hint-placeholder-val="{{ false }}">
+            <span style="font-size: 12px; color: {{r.noteColor}}; line-height: 1.45; font-weight: 500">{{r.note}}</span>
+          </sc-if>
+          <div style="display: flex; gap: 8px; align-items: center">
+            <button onClick="{{r.decline}}" style="flex: 1; height: 44px; border-radius: 12px; border: 1px solid #E4DED3; background: #FFFFFF; color: #1C2230; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit">Decline</button>
+            <sc-if value="{{r.canAccept}}" hint-placeholder-val="{{ true }}">
+              <button onClick="{{r.accept}}" style="flex: 1; height: 44px; border-radius: 12px; border: none; background: #B9581C; color: #FFFFFF; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit">Accept</button>
+            </sc-if>
+            <sc-if value="{{r.full}}" hint-placeholder-val="{{ false }}">
+              <span style="flex: 1; height: 44px; border-radius: 12px; background: #E4DED3; color: #5B6270; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">Car is full</span>
+            </sc-if>
+          </div>
+          <span style="font-size: 11.5px; color: #5B6270">{{r.expires}}</span>
+        </sc-if>
+
+        <sc-if value="{{r.isDone}}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{r.undo}}" style="align-self: flex-start; background: none; border: none; padding: 4px 0; color: #8A3F12; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit">Undo</button>
+        </sc-if>
+      </div>
+    </sc-for>
+
+    <span style="font-size: 12px; color: #5B6270; line-height: 1.5; padding: 0 4px">Declining never hurts your score. Cancelling a rider after you accept does — and they get a refund plus ₹100 credit.</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { karan: "pending", ananya: "pending", rohit: "pending" };
+  }
+  renderVals() {
+    const s = this.state;
+    const seats = 3;
+    const accepted = ["karan", "ananya", "rohit"].filter((k) => s[k] === "accepted").length;
+    const booked = 1 + accepted;
+    const left = seats - booked;
+    const fem = "width: 44px; height: 44px; border-radius: 50%; background: #F4E6EF; color: #5E2246; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; flex-shrink: 0";
+    const male = "width: 44px; height: 44px; border-radius: 50%; background: #E6E9EF; color: #1C2230; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; flex-shrink: 0";
+    const pill = (bg, fg) => "height: 24px; padding: 0 9px; border-radius: 12px; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; background: " + bg + "; color: " + fg;
+    const raw = [
+      { id: "karan", init: "KB", name: "Karan B.", meta: "Man · 4.8 ★ · 37 rides", f: false, selfie: "09:12", rel: "Shows up 97%", relPill: pill("#E3F0E8", "#1F5139"), pickup: "HP pump, Dhaula Kuan · 07:00", drop: "Narayan Singh Circle", msg: "One cabin bag. Happy to sit anywhere.", note: "", noteColor: "#5B6270", expires: "Auto-declines in 9 h if you don't answer" },
+      { id: "ananya", init: "AG", name: "Ananya G.", meta: "Woman · new member · 0 rides", f: true, selfie: "10:40", rel: "New · fully verified", relPill: pill("#E6E9EF", "#1C2230"), pickup: "Shahjahanpur toll plaza · 08:15", drop: "Sindhi Camp", msg: "Going home to my parents for the weekend.", note: "New members pass the same ID and face checks. Sneha is also in the car.", noteColor: "#3F4553", expires: "Auto-declines in 11 h if you don't answer" },
+      { id: "rohit", init: "RV", name: "Rohit V.", meta: "Man · 4.2 ★ · 12 rides", f: false, selfie: "08:03", rel: "Shows up 83%", relPill: pill("#F5E6D8", "#6E3210"), pickup: "IFFCO Chowk · 07:25", drop: "Durgapura", msg: "Can you wait 10 min at IFFCO Chowk?", note: "2 late cancellations in his last 12 rides.", noteColor: "#8A3F12", expires: "Auto-declines in 6 h if you don't answer" }
+    ];
+    const cardBase = "border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; ";
+    const reqs = raw.map((r) => {
+      const st = s[r.id];
+      return {
+        ...r,
+        avatar: r.f ? fem : male,
+        isPending: st === "pending",
+        isAccepted: st === "accepted",
+        isDeclined: st === "declined",
+        isDone: st !== "pending",
+        canAccept: st === "pending" && left > 0,
+        full: st === "pending" && left <= 0,
+        hasNote: r.note !== "",
+        card: cardBase + (st === "accepted" ? "background: #F1F8F4; border: 1px solid #A9D3BC" : st === "declined" ? "background: #F1ECE3; border: 1px solid #E4DED3; opacity: 0.75" : "background: #FFFFFF; border: 1px solid #E4DED3"),
+        accept: () => this.setState({ [r.id]: "accepted" }),
+        decline: () => this.setState({ [r.id]: "declined" }),
+        undo: () => this.setState({ [r.id]: "pending" })
+      };
+    });
+    return {
+      reqs,
+      booked: String(booked),
+      left: String(left),
+      earn: (booked * 700).toLocaleString("en-IN"),
+      pendingCount: String(reqs.filter((r) => r.isPending).length)
+    };
+  }
+}
+</script>
+</body>
+</html>

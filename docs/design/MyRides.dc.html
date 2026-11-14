@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sahyatri — Your rides (car owner)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B9581C}a:hover{color:#8A3F12}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F2EA; color: #1C2230; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 48px 16px 12px 16px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; padding: 0 4px">
+      <span style="display: flex; flex-direction: column; gap: 2px">
+        <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 28px">Your rides</h1>
+        <span style="font-size: 12.5px; color: #5B6270">Rides you drive as a car owner</span>
+      </span>
+      <a href="Publish.dc.html" style="height: 36px; padding: 0 12px; border-radius: 18px; background: #1C2230; color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center">+ Publish</a>
+    </div>
+    <div style="display: flex; gap: 8px" role="tablist" aria-label="Ride lists">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+        <button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+      </sc-for>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 12px 14px">
+      <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 18px; font-weight: 700">₹3,900</span><span style="font-size: 11.5px; color: #5B6270">earned</span></span>
+      <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 18px; font-weight: 700">6</span><span style="font-size: 11.5px; color: #5B6270">passengers</span></span>
+      <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 18px; font-weight: 700">₹0</span><span style="font-size: 11.5px; color: #5B6270">fees paid</span></span>
+    </div>
+  </div>
+
+  <div style="flex-grow: 1; min-height: 0; overflow-y: auto; padding: 0 14px 16px 14px">
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <sc-for list="{{rides}}" as="r" hint-placeholder-count="3">
+        <div style="display: flex; flex-direction: column; gap: 12px; background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 14px">
+          <div style="display: flex; justify-content: space-between; align-items: center">
+            <span style="font-size: 16px; font-weight: 700">{{r.date}}</span>
+            <span style="{{r.pill}}">{{r.status}}</span>
+          </div>
+          <div style="display: flex; gap: 12px">
+            <div style="display: flex; flex-direction: column; justify-content: space-between; gap: 10px">
+              <span style="display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 700">{{r.dep}}</span><span style="font-size: 11.5px; color: #5B6270">{{r.dur}}</span></span>
+              <span style="font-size: 15px; font-weight: 700">{{r.arr}}</span>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: center; padding: 5px 0">
+              <span style="width: 10px; height: 10px; border-radius: 50%; border: 2.5px solid #1C2230; box-sizing: border-box"></span>
+              <span style="width: 2.5px; flex-grow: 1; background: #1C2230"></span>
+              <span style="width: 10px; height: 10px; border-radius: 50%; border: 2.5px solid #1C2230; box-sizing: border-box"></span>
+            </div>
+            <div style="display: flex; flex-direction: column; justify-content: space-between; gap: 10px">
+              <span style="display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 600">{{r.from}}</span><span style="font-size: 11.5px; color: #5B6270">{{r.fromPt}}</span></span>
+              <span style="display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 600">{{r.to}}</span><span style="font-size: 11.5px; color: #5B6270">{{r.toPt}}</span></span>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid #EEE8DE">
+            <div style="display: flex">
+              <sc-for list="{{r.pax}}" as="p" hint-placeholder-count="2">
+                <span style="{{p.style}}">{{p.init}}</span>
+              </sc-for>
+            </div>
+            <span style="flex-grow: 1; font-size: 12.5px; color: #3F4553">{{r.seatText}}</span>
+            <span style="font-size: 13px; font-weight: 700; color: #1F5139">{{r.money}}</span>
+          </div>
+          <sc-if value="{{r.hasNote}}" hint-placeholder-val="{{ false }}">
+            <span style="font-size: 12px; color: #3F4553; line-height: 1.45; background: #F6F2EA; border-radius: 10px; padding: 9px 11px">{{r.note}}</span>
+          </sc-if>
+          <sc-if value="{{r.hasActions}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; gap: 8px">
+              <a href="{{r.a1href}}" style="flex: 1; height: 42px; border-radius: 12px; background: {{r.a1bg}}; color: {{r.a1fg}}; border: 1px solid {{r.a1border}}; font-size: 13px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center">{{r.a1}}</a>
+              <a href="{{r.a2href}}" style="flex: 1; height: 42px; border-radius: 12px; background: #FFFFFF; color: #1C2230; border: 1px solid #E4DED3; font-size: 13px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center">{{r.a2}}</a>
+            </div>
+          </sc-if>
+        </div>
+      </sc-for>
+      <span style="font-size: 12px; color: #5B6270; line-height: 1.5; padding: 0 4px">{{footer}}</span>
+    </div>
+  </div>
+
+  <nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #FFFFFF; border-top: 1px solid #E4DED3; padding: 8px 4px 24px 4px">
+    <a href="Find.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5B6270; font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>Search</a>
+    <a href="Publish.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5B6270; font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>Publish</a>
+    <a href="MyRides.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #B9581C; font-size: 11px; font-weight: 600; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5" stroke="currentColor" stroke-width="2" fill="none"></rect><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>Your rides</a>
+    <a href="Inbox.dc.html" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5B6270; font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1 1 0 011 1v9a1 1 0 01-1 1h-8l-4 3v-3H5a1 1 0 01-1-1V6a1 1 0 011-1z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"></path></svg>Inbox<span style="position: absolute; top: 0; left: 50%; margin-left: 4px; min-width: 18px; height: 18px; border-radius: 9px; background: #B3261E; color: #FFFFFF; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center">3</span></a>
+    <a href="Profile.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5B6270; font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M4.5 20c1.2-3.5 4-5 7.5-5s6.3 1.5 7.5 5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"></path></svg>Profile</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: "upcoming" };
+  }
+  renderVals() {
+    const s = this.state;
+    const on = "height: 40px; padding: 0 16px; border-radius: 20px; border: 2px solid #1C2230; background: #FFFFFF; color: #1C2230; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit";
+    const off = "height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid #E4DED3; background: #FFFFFF; color: #3F4553; font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit";
+    const tabs = [
+      { id: "upcoming", label: "Upcoming" },
+      { id: "past", label: "Past" },
+      { id: "cancelled", label: "Cancelled" }
+    ].map((t) => ({ ...t, on: s.tab === t.id ? "true" : "false", style: s.tab === t.id ? on : off, pick: () => this.setState({ tab: t.id }) }));
+    const pill = (bg, fg) => "height: 26px; padding: 0 10px; border-radius: 13px; font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; background: " + bg + "; color: " + fg;
+    const av = (i, f) => ({ init: i, style: "width: 30px; height: 30px; border-radius: 50%; border: 2px solid #FFFFFF; margin-right: -8px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; background: " + (f ? "#F4E6EF; color: #5E2246" : "#E6E9EF; color: #1C2230") });
+    const empty = { init: "+", style: "width: 30px; height: 30px; border-radius: 50%; border: 2px dashed #C9C1B3; box-sizing: border-box; margin-right: -8px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #5B6270; background: #FFFFFF" };
+    const primary = { a1bg: "#B9581C", a1fg: "#FFFFFF", a1border: "#B9581C" };
+    const plain = { a1bg: "#FFFFFF", a1fg: "#1C2230", a1border: "#E4DED3" };
+    const lists = {
+      upcoming: [
+        { date: "Mon, 2 Nov", status: "2 NEW REQUESTS", pill: pill("#B9581C", "#FFFFFF"), dep: "07:00", dur: "4h50", arr: "11:50", from: "Delhi", fromPt: "HP pump, Dhaula Kuan", to: "Jaipur", toPt: "Narayan Singh Circle", pax: [av("ST", true), empty, empty], seatText: "1 of 3 seats booked", money: "₹700 / seat", note: "", hasActions: true, a1: "Review requests", a1href: "Requests.dc.html", a2: "Edit ride", a2href: "Offer.dc.html", ...primary },
+        { date: "Tue, 3 Nov", status: "RETURN RIDE", pill: pill("#E3F0E8", "#1F5139"), dep: "17:30", dur: "4h50", arr: "22:20", from: "Jaipur", fromPt: "Narayan Singh Circle", to: "Delhi", toPt: "HP pump, Dhaula Kuan", pax: [av("AK", false), av("RS", true), empty], seatText: "2 of 3 seats booked", money: "₹1,400 due", note: "Ends after 10 PM: night protection is on for this ride.", hasActions: true, a1: "Message passengers", a1href: "Inbox.dc.html", a2: "Edit ride", a2href: "Offer.dc.html", ...plain },
+        { date: "Mon, 9 Nov", status: "NO BOOKINGS YET", pill: pill("#F1ECE3", "#3F4553"), dep: "07:00", dur: "4h50", arr: "11:50", from: "Delhi", fromPt: "HP pump, Dhaula Kuan", to: "Jaipur", toPt: "Narayan Singh Circle", pax: [empty, empty, empty], seatText: "0 of 3 · seen by 214 riders", money: "₹700 / seat", note: "", hasActions: true, a1: "Share on WhatsApp", a1href: "#", a2: "Edit ride", a2href: "Offer.dc.html", ...plain }
+      ],
+      past: [
+        { date: "Sun, 18 Oct", status: "COMPLETED", pill: pill("#E3F0E8", "#1F5139"), dep: "06:45", dur: "4h55", arr: "11:40", from: "Delhi", fromPt: "HP pump, Dhaula Kuan", to: "Jaipur", toPt: "Sindhi Camp", pax: [av("AN", true), av("VK", false), av("PD", false)], seatText: "3 passengers · rated you 4.8 ★", money: "+₹2,040", note: "", hasActions: true, a1: "Rate passengers", a1href: "Rate.dc.html", a2: "Publish again", a2href: "Publish.dc.html", ...plain },
+        { date: "Sat, 10 Oct", status: "COMPLETED", pill: pill("#E3F0E8", "#1F5139"), dep: "08:00", dur: "4h30", arr: "12:30", from: "Delhi", fromPt: "Majnu ka Tilla", to: "Chandigarh", toPt: "Sector 17 bus stand", pax: [av("SM", true), av("HK", false), av("JT", false)], seatText: "3 passengers · rated you 4.9 ★", money: "+₹1,860", note: "", hasActions: true, a1: "View receipt", a1href: "#", a2: "Publish again", a2href: "Publish.dc.html", ...plain }
+      ],
+      cancelled: [
+        { date: "Sun, 4 Oct", status: "YOU CANCELLED", pill: pill("#F1ECE3", "#3F4553"), dep: "09:00", dur: "4h00", arr: "13:00", from: "Delhi", fromPt: "Sarai Kale Khan", to: "Agra", toPt: "Idgah bus stand", pax: [empty, empty, empty], seatText: "No bookings at the time", money: "₹0", note: "Cancelled 3 days ahead with no bookings — no effect on your shows-up score.", hasActions: false },
+        { date: "Sun, 18 Oct", status: "PASSENGER CANCELLED", pill: pill("#F5E6D8", "#6E3210"), dep: "06:45", dur: "4h55", arr: "11:40", from: "Delhi", fromPt: "HP pump, Dhaula Kuan", to: "Jaipur", toPt: "Sindhi Camp", pax: [av("RV", false)], seatText: "Rohit V. cancelled 1 h before pickup", money: "+₹340", note: "Late passenger cancellation: you got half the seat price as compensation. His shows-up score dropped.", hasActions: false }
+      ]
+    };
+    const rides = lists[s.tab].map((r) => ({ ...r, hasNote: !!r.note }));
+    const footers = {
+      upcoming: "Cancelling a ride with bookings less than 24 hours before lowers your shows-up %. Passengers get a full refund plus ₹100 credit — paid by Sahyatri, not you.",
+      past: "Money goes to your UPI right after each drop. Car owners never pay a Sahyatri fee.",
+      cancelled: "Booked trips as a passenger live on the Search tab. This tab is only for rides you drive."
+    };
+    return { tabs, rides, footer: footers[s.tab] };
+  }
+}
+</script>
+</body>
+</html>

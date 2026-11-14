@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sahyatri — Arjun's ratings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B9581C}a:hover{color:#8A3F12}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F2EA; color: #1C2230; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 48px 16px 8px 16px; display: flex; align-items: center; gap: 8px">
+    <a href="Detail.dc.html" aria-label="Back to the ride" style="color: #1C2230; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 26px">Arjun's ratings</h1>
+  </div>
+
+  <div style="flex-grow: 1; min-height: 0; overflow-y: auto; padding: 8px 14px 16px 14px; display: flex; flex-direction: column; gap: 12px">
+    <section aria-label="Summary" style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 16px; display: flex; gap: 16px; align-items: center">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0; width: 92px">
+        <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 44px; font-weight: 700; line-height: 1">4.8</span>
+        <span style="font-size: 12px; color: #5B6270; text-align: center">from 118 ratings</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 5px; flex-grow: 1">
+        <sc-for list="{{bars}}" as="b" hint-placeholder-count="5">
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 12px">
+            <span style="width: 12px; color: #3F4553">{{b.star}}</span>
+            <span style="flex-grow: 1; height: 8px; border-radius: 4px; background: #EEE8DE; overflow: hidden"><span style="display: block; height: 8px; background: #B9581C; width: {{b.pct}}%"></span></span>
+            <span style="width: 22px; text-align: right; color: #5B6270">{{b.count}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <div style="display: flex; gap: 10px; align-items: flex-start; background: #E3F0E8; border-radius: 14px; padding: 12px 14px">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#1F5139" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      <span style="font-size: 12.5px; color: #1F5139; line-height: 1.45"><b>118 of 126 passengers rated.</b> The other 8 didn't, and we never fill in stars for them. No safety reports in 126 rides.</span>
+    </div>
+
+    <section aria-label="What passengers say" style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #5B6270">WHAT PASSENGERS SAY</span>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{tags}}" as="t" hint-placeholder-count="5">
+          <span style="height: 30px; padding: 0 11px; border-radius: 15px; background: #F1ECE3; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px"><b>{{t.pct}}</b> {{t.label}}</span>
+        </sc-for>
+      </div>
+    </section>
+
+    <div style="display: flex; gap: 8px" role="group" aria-label="Filter reviews">
+      <sc-for list="{{filters}}" as="f" hint-placeholder-count="3">
+        <button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">{{f.label}}</button>
+      </sc-for>
+    </div>
+
+    <sc-for list="{{reviews}}" as="r" hint-placeholder-count="3">
+      <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span style="{{r.avatar}}">{{r.init}}</span>
+          <span style="display: flex; flex-direction: column; gap: 1px; flex-grow: 1">
+            <span style="font-size: 14px; font-weight: 600">{{r.name}}</span>
+            <span style="font-size: 11.5px; color: #5B6270">{{r.trip}}</span>
+          </span>
+          <span style="font-size: 13px; font-weight: 700; color: #8A3F12">{{r.stars}} ★</span>
+        </div>
+        <span style="font-size: 13.5px; line-height: 1.5">{{r.text}}</span>
+        <span style="font-size: 11px; color: #1F5139; font-weight: 600">GPS-verified trip</span>
+        <sc-if value="{{r.hasReply}}" hint-placeholder-val="{{ false }}">
+          <div style="background: #F6F2EA; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 11.5px; font-weight: 700; color: #3F4553">Arjun replied</span>
+            <span style="font-size: 12.5px; color: #3F4553; line-height: 1.45">{{r.reply}}</span>
+          </div>
+        </sc-if>
+      </div>
+    </sc-for>
+
+    <section aria-label="How ratings work" style="background: #1C2230; color: #F6F2EA; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 15px; font-weight: 700">How Sahyatri ratings work</span>
+      <sc-for list="{{rules}}" as="ru" hint-placeholder-count="4">
+        <span style="font-size: 12.5px; color: #C9CED6; line-height: 1.45">• {{ru}}</span>
+      </sc-for>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { filter: "all" };
+  }
+  renderVals() {
+    const s = this.state;
+    const counts = [[5, 100], [4, 14], [3, 3], [2, 0], [1, 1]];
+    const bars = counts.map(([star, c]) => ({ star: String(star), count: String(c), pct: String(c) }));
+    const fem = "width: 36px; height: 36px; border-radius: 50%; background: #F4E6EF; color: #5E2246; display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 700; flex-shrink: 0";
+    const male = "width: 36px; height: 36px; border-radius: 50%; background: #E6E9EF; color: #1C2230; display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 700; flex-shrink: 0";
+    const all = [
+      { init: "AN", name: "Anjali N.", f: true, recent: true, trip: "Delhi → Jaipur · 18 Oct", stars: 5, text: "Calm driving, stopped for tea at Behror, and dropped me right at the auto stand. Felt completely safe.", reply: "" },
+      { init: "VK", name: "Vikram K.", f: false, recent: true, trip: "Delhi → Jaipur · 4 Oct", stars: 5, text: "On time to the minute. Good music, AC on, no rush.", reply: "" },
+      { init: "MS", name: "Megha S.", f: true, recent: true, trip: "Jaipur → Delhi · 21 Sep", stars: 3, text: "Nice person, but we left 20 minutes late.", reply: "Sorry, Megha — a passenger before you was late at the first stop. I now start 10 minutes earlier." },
+      { init: "RK", name: "Rohan K.", f: false, recent: false, trip: "Delhi → Jaipur · 2 Jun", stars: 4, text: "Comfortable car, a bit quiet but that's fine with me.", reply: "" }
+    ];
+    const reviews = all
+      .filter((r) => s.filter === "all" || (s.filter === "women" && r.f) || (s.filter === "recent" && r.recent))
+      .map((r) => ({ ...r, stars: String(r.stars), avatar: r.f ? fem : male, hasReply: !!r.reply }));
+    const on = "height: 36px; padding: 0 13px; border-radius: 18px; border: 1px solid #1C2230; background: #1C2230; color: #FFFFFF; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit";
+    const off = "height: 36px; padding: 0 13px; border-radius: 18px; border: 1px solid #E4DED3; background: #FFFFFF; color: #1C2230; font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit";
+    const filters = [
+      { id: "all", label: "All" },
+      { id: "women", label: "From women" },
+      { id: "recent", label: "Last 3 months" }
+    ].map((f) => ({ ...f, on: s.filter === f.id ? "true" : "false", style: s.filter === f.id ? on : off, pick: () => this.setState({ filter: f.id }) }));
+    return {
+      bars,
+      tags: [
+        { pct: "94%", label: "On time" },
+        { pct: "91%", label: "Calm driving" },
+        { pct: "88%", label: "Friendly" },
+        { pct: "81%", label: "Clean car" },
+        { pct: "72%", label: "Took breaks" }
+      ],
+      filters,
+      reviews,
+      rules: [
+        "No automatic stars. If someone doesn't rate, nothing is added.",
+        "Only completed, GPS-verified trips can be rated.",
+        "Double-blind: you see a rating only after leaving yours, or after 7 days.",
+        "Car owners and passengers can reply once, politely — one bad day shouldn't define anyone.",
+        "Safety answers are private and go to our team, never on a profile."
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

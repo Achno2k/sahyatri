@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sahyatri — Sakhi, women only</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;family=Noto+Serif+Devanagari:wght@600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C2185B}a:hover{color:#8E0F42}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FDF1F5; color: #3A0D26; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <div style="background: #4A1033; color: #FFF5F9; padding: 44px 16px 16px 16px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <a href="Find.dc.html" aria-label="Back to search" style="color: #FFF5F9; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </a>
+      <div style="display: flex; background: #6B1F4C; border-radius: 16px; padding: 3px" role="group" aria-label="Demo: view as">
+        <sc-for list="{{viewers}}" as="v" hint-placeholder-count="2">
+          <button onClick="{{v.pick}}" aria-pressed="{{v.on}}" style="{{v.style}}">{{v.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px">
+      <svg width="46" height="28" viewBox="0 0 40 24" aria-hidden="true"><path d="M3 21 Q 11 6 20 12" stroke="#FFD1E2" stroke-width="3.2" fill="none" stroke-linecap="round"></path><path d="M20 12 Q 29 6 37 21" stroke="#F06292" stroke-width="3.2" fill="none" stroke-linecap="round"></path><circle cx="13" cy="5.5" r="2.6" fill="#FFD1E2"></circle><circle cx="27" cy="5.5" r="2.6" fill="#F06292"></circle></svg>
+      <div style="display: flex; flex-direction: column">
+        <span style="display: flex; align-items: baseline; gap: 8px">
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 30px; font-weight: 700; line-height: 1">Sakhi</span>
+          <span style="font-family: 'Noto Serif Devanagari', serif; font-size: 20px; color: #FFD1E2">सखी</span>
+        </span>
+        <span style="font-size: 10.5px; letter-spacing: 2px; color: #F8BBD0; margin-top: 4px">WOMEN DRIVE · WOMEN RIDE</span>
+      </div>
+    </div>
+    <sc-if value="{{isWoman}}" hint-placeholder-val="{{ true }}">
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #6B1F4C; border-radius: 12px; padding: 3px" role="tablist" aria-label="Sakhi">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+          <button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+        </sc-for>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="flex-grow: 1; min-height: 0; overflow-y: auto">
+
+    <sc-if value="{{isMan}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 16px; padding: 28px 22px; align-items: center; text-align: center">
+        <span style="width: 76px; height: 76px; border-radius: 50%; background: #F8D7E3; display: flex; align-items: center; justify-content: center">
+          <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" stroke="#8E0F42" stroke-width="1.8" fill="none"></rect><path d="M8 10V7a4 4 0 018 0v3" stroke="#8E0F42" stroke-width="1.8" fill="none"></path></svg>
+        </span>
+        <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 26px; font-weight: 700; line-height: 1.2">Sakhi is a women-only space</span>
+        <span style="font-size: 14px; color: #5E1238; line-height: 1.55">Every Sakhi ride has a woman car owner and only women passengers. Your Aadhaar record says male, so Sakhi rides are hidden from you and you can't book or offer them.</span>
+        <div style="width: 100%; background: #FFFFFF; border: 1px solid #F3C6D6; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px; text-align: left">
+          <span style="font-size: 14px; font-weight: 700">Booking for your sister or mother?</span>
+          <span style="font-size: 13px; color: #5E1238; line-height: 1.5">She needs her own verified Sahyatri account. The person who books is always the person in the car — that is what keeps Sakhi safe.</span>
+        </div>
+        <button style="width: 100%; height: 50px; border-radius: 14px; border: none; background: #C2185B; color: #FFFFFF; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit">Send her an invite on WhatsApp</button>
+        <a href="Find.dc.html" style="font-size: 14px; font-weight: 600; padding: 6px">Back to all verified rides</a>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{showFind}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 14px; padding: 16px 14px 20px 14px">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span style="width: 40px; height: 40px; border-radius: 50%; background: #F8D7E3; color: #8E0F42; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0">PS</span>
+          <span style="display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 15px; font-weight: 700">Namaste, Priya</span>
+            <span style="font-size: 12px; color: #1F5139; font-weight: 600">Aadhaar: female · verified · Sakhi unlocked</span>
+          </span>
+        </div>
+
+        <div style="background: #FFFFFF; border-radius: 18px; padding: 4px 16px 16px 16px; box-shadow: 0 6px 20px rgba(74,16,51,0.10); display: flex; flex-direction: column">
+          <div style="padding: 12px 0; border-bottom: 1px solid #F6E1E9; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 11px; color: #7A3A5C; font-weight: 600; letter-spacing: 0.6px">FROM</span>
+            <span style="font-size: 16px; font-weight: 600">Gurugram · Huda City Centre</span>
+          </div>
+          <div style="padding: 12px 0; border-bottom: 1px solid #F6E1E9; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 11px; color: #7A3A5C; font-weight: 600; letter-spacing: 0.6px">TO</span>
+            <span style="font-size: 16px; font-weight: 600">Jaipur</span>
+          </div>
+          <div style="display: flex; gap: 8px; margin-top: 12px" role="group" aria-label="Date">
+            <sc-for list="{{days}}" as="d" hint-placeholder-count="3">
+              <button onClick="{{d.pick}}" aria-pressed="{{d.on}}" style="{{d.style}}">{{d.label}}</button>
+            </sc-for>
+          </div>
+          <button style="margin-top: 14px; height: 50px; border-radius: 14px; border: none; background: #C2185B; color: #FFFFFF; font-size: 15.5px; font-weight: 600; cursor: pointer; font-family: inherit">Find Sakhi rides</button>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{promises}}" as="p" hint-placeholder-count="4">
+            <div style="background: #F8D7E3; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+              <span style="font-size: 13px; font-weight: 700; color: #4A1033">{{p.t}}</span>
+              <span style="font-size: 11.5px; color: #5E1238; line-height: 1.4">{{p.s}}</span>
+            </div>
+          </sc-for>
+        </div>
+
+        <span style="font-size: 12px; font-weight: 700; color: #7A3A5C; letter-spacing: 0.8px; margin-top: 4px">SAKHI RIDES · TUE, 27 OCT</span>
+        <sc-for list="{{rides}}" as="r" hint-placeholder-count="3">
+          <a href="SakhiRide.dc.html" style="display: flex; flex-direction: column; gap: 10px; background: #FFFFFF; border: 1px solid #F3C6D6; border-radius: 18px; padding: 14px; text-decoration: none; color: #3A0D26">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start">
+              <span style="display: flex; flex-direction: column; gap: 3px">
+                <span style="font-size: 16px; font-weight: 700">{{r.dep}} → {{r.arr}}</span>
+                <span style="font-size: 12.5px; color: #5E1238">{{r.from}}</span>
+              </span>
+              <span style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px">
+                <span style="font-size: 19px; font-weight: 700">₹{{r.price}}</span>
+                <span style="font-size: 11px; color: #7A3A5C">+ ₹19 fee</span>
+              </span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid #F6E1E9">
+              <span style="width: 38px; height: 38px; border-radius: 50%; background: #F8D7E3; color: #8E0F42; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0">{{r.init}}</span>
+              <span style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
+                <span style="font-size: 14px; font-weight: 600">{{r.name}} · {{r.rating}} ★</span>
+                <span style="font-size: 12px; color: #5E1238">{{r.car}}</span>
+              </span>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px">
+              <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #C2185B; color: #FFFFFF; font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center">All-women car</span>
+              <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #FCE4EC; color: #8E0F42; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center">{{r.mix}}</span>
+              <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #FCE4EC; color: #8E0F42; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center">{{r.seats}}</span>
+            </div>
+          </a>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{showOffer}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 14px; padding: 16px 14px 20px 14px">
+        <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 24px; font-weight: 700; line-height: 1.2">Offer a Sakhi ride</span>
+        <span style="font-size: 13.5px; color: #5E1238; line-height: 1.5">Only verified women can see and request your seats. No requests from men, ever.</span>
+
+        <div style="background: #FFFFFF; border: 1px solid #F3C6D6; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; justify-content: space-between; font-size: 14px"><span style="color: #7A3A5C">Route</span><span style="font-weight: 600">Gurugram → Jaipur</span></div>
+          <div style="display: flex; justify-content: space-between; font-size: 14px"><span style="color: #7A3A5C">When</span><span style="font-weight: 600">Tue, 27 Oct · 07:15</span></div>
+          <div style="display: flex; justify-content: space-between; align-items: center; font-size: 14px">
+            <span style="color: #7A3A5C">Seats for women</span>
+            <span style="display: flex; align-items: center; gap: 12px">
+              <button onClick="{{seatLess}}" aria-label="One seat fewer" style="width: 36px; height: 36px; border-radius: 50%; border: 1px solid #E8A7BF; background: #FFFFFF; color: #8E0F42; font-size: 18px; cursor: pointer">−</button>
+              <span style="font-size: 16px; font-weight: 700">{{seats}}</span>
+              <button onClick="{{seatMore}}" aria-label="One seat more" style="width: 36px; height: 36px; border-radius: 50%; border: 1px solid #E8A7BF; background: #FFFFFF; color: #8E0F42; font-size: 18px; cursor: pointer">+</button>
+            </span>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 14px"><span style="color: #7A3A5C">Price per seat</span><span style="font-weight: 600">₹680 · you pay ₹0</span></div>
+        </div>
+
+        <div style="background: #F8D7E3; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 14px; font-weight: 700; color: #4A1033">Built in for Sakhi car owners</span>
+          <sc-for list="{{ownerPerks}}" as="op" hint-placeholder-count="4">
+            <span style="font-size: 12.5px; color: #5E1238; line-height: 1.45">• {{op}}</span>
+          </sc-for>
+        </div>
+
+        <sc-if value="{{published}}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="background: #E3F0E8; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px">
+            <span style="font-size: 14px; font-weight: 700; color: #1F5139">Your Sakhi ride is live</span>
+            <span style="font-size: 12.5px; color: #1F5139">{{seats}} seats · visible only to verified women.</span>
+          </div>
+        </sc-if>
+        <sc-if value="{{draft}}" hint-placeholder-val="{{ true }}">
+          <button onClick="{{publish}}" style="height: 52px; border-radius: 14px; border: none; background: #C2185B; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer; font-family: inherit">Publish Sakhi ride</button>
+        </sc-if>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"viewAs":{"editor":"enum","options":["woman","man"],"default":"woman"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { viewer: null, tab: "find", day: "tue", seats: 2, published: false };
+  }
+  renderVals() {
+    const s = this.state;
+    const viewer = s.viewer ?? (this.props.viewAs === "man" ? "man" : "woman");
+    const pillOn = "height: 30px; padding: 0 12px; border-radius: 13px; border: none; background: #FFF5F9; color: #4A1033; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit";
+    const pillOff = "height: 30px; padding: 0 12px; border-radius: 13px; border: none; background: transparent; color: #FFD1E2; font-size: 12px; font-weight: 500; cursor: pointer; font-family: inherit";
+    const viewers = [
+      { id: "woman", label: "As Priya" },
+      { id: "man", label: "As Aditya" }
+    ].map((v) => ({ ...v, on: viewer === v.id ? "true" : "false", style: viewer === v.id ? pillOn : pillOff, pick: () => this.setState({ viewer: v.id }) }));
+    const tabOn = "height: 40px; border-radius: 10px; border: none; background: #C2185B; color: #FFFFFF; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit";
+    const tabOff = "height: 40px; border-radius: 10px; border: none; background: transparent; color: #FFD1E2; font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit";
+    const tabs = [
+      { id: "find", label: "Find a ride" },
+      { id: "offer", label: "Offer a ride" }
+    ].map((t) => ({ ...t, on: s.tab === t.id ? "true" : "false", style: s.tab === t.id ? tabOn : tabOff, pick: () => this.setState({ tab: t.id }) }));
+    const dayOn = "flex: 1; height: 40px; border-radius: 10px; border: 1px solid #4A1033; background: #4A1033; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit";
+    const dayOff = "flex: 1; height: 40px; border-radius: 10px; border: 1px solid #F3C6D6; background: #FFFFFF; color: #3A0D26; font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit";
+    const days = [
+      { id: "mon", label: "Mon, 26 Oct" },
+      { id: "tue", label: "Tue, 27 Oct" },
+      { id: "sat", label: "Sat, 31 Oct" }
+    ].map((d) => ({ ...d, on: s.day === d.id ? "true" : "false", style: s.day === d.id ? dayOn : dayOff, pick: () => this.setState({ day: d.id }) }));
+    const woman = viewer === "woman";
+    return {
+      viewers,
+      isWoman: woman,
+      isMan: !woman,
+      tabs,
+      showFind: woman && s.tab === "find",
+      showOffer: woman && s.tab === "offer",
+      days,
+      promises: [
+        { t: "Woman car owner", s: "Aadhaar-verified female, face matched" },
+        { t: "Women passengers only", s: "Men can't see or book Sakhi rides" },
+        { t: "Women's safety desk", s: "SOS answered by women, 24×7" },
+        { t: "Night shield", s: "Check-ins every 30 min after 9 PM" }
+      ],
+      rides: [
+        { dep: "07:15", arr: "12:20", from: "Huda City Centre metro, gate 2", price: 680, init: "MJ", name: "Meera J.", rating: "4.9", car: "Hyundai Creta · AC · 58 rides", mix: "2 women already in", seats: "1 seat left" },
+        { dep: "09:30", arr: "14:30", from: "Rajiv Chowk, Gurugram", price: 650, init: "KR", name: "Kavya R.", rating: "5.0", car: "Honda City · AC · 34 rides", mix: "1 woman already in", seats: "2 seats left" },
+        { dep: "17:00", arr: "22:10", from: "IFFCO Chowk metro", price: 620, init: "NP", name: "Nisha P.", rating: "4.8", car: "Maruti Baleno · AC · 71 rides", mix: "Be the first", seats: "3 seats left" }
+      ],
+      seats: String(s.seats),
+      seatLess: () => this.setState({ seats: Math.max(1, s.seats - 1) }),
+      seatMore: () => this.setState({ seats: Math.min(3, s.seats + 1) }),
+      ownerPerks: [
+        "Every passenger's Aadhaar gender is checked — not a profile setting",
+        "Pickup check: her face must match her live selfie before she gets in",
+        "Pink Sakhi badge on your profile and car",
+        "If anyone else turns up, don't start: tap Report and we handle it"
+      ],
+      published: s.published,
+      draft: !s.published,
+      publish: () => this.setState({ published: true })
+    };
+  }
+}
+</script>
+</body>
+</html>
