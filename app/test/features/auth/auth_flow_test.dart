@@ -60,7 +60,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(body(api, 'POST /auth/otp/verify'), {'phone': '+919812345678', 'code': '123456', 'platform': 'android'});
-    expect(api.calls.last.headers['Authorization'], isNull, reason: 'sign-in calls carry no token');
+    expect(api.calls.lastWhere((r) => r.path == '/auth/otp/verify').headers['Authorization'], isNull,
+        reason: 'sign-in calls carry no token');
     expect(navLabel('Search'), findsOneWidget);
   });
 

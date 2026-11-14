@@ -4,25 +4,28 @@ import '../../../core/theme.dart';
 
 /// Two-arc logo plus wordmark, as on the welcome prototype.
 class BrandMark extends StatelessWidget {
-  const BrandMark({super.key, this.tagline = true});
+  const BrandMark({super.key, this.tagline = true, this.compact = false});
 
   final bool tagline;
+
+  /// Smaller logo and wordmark for screen headers.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const CustomPaint(size: Size(48, 30), painter: _ArcsPainter()),
-        const SizedBox(width: 12),
+        CustomPaint(size: compact ? const Size(34, 21) : const Size(48, 30), painter: const _ArcsPainter()),
+        SizedBox(width: compact ? 8 : 12),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Sahyatri',
               style: TextStyle(
                 fontFamily: AppFonts.serif,
-                fontSize: 30,
+                fontSize: compact ? 22 : 30,
                 fontWeight: FontWeight.w700,
                 fontVariations: [FontVariation.weight(700)],
                 letterSpacing: -0.5,

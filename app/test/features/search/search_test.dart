@@ -98,7 +98,7 @@ Future<void> openRide(WidgetTester tester, FakeApi api) async {
 }
 
 Future<void> pickPlace(WidgetTester tester, String field, String query, String name) async {
-  await tester.tap(find.widgetWithText(InputDecorator, field));
+  await tester.tap(find.widgetWithText(InputDecorator, field.toUpperCase()));
   await tester.pumpAndSettle();
   await tester.enterText(find.byType(TextField).last, query);
   await tester.pump(const Duration(milliseconds: 300));

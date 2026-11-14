@@ -35,7 +35,10 @@ class PlaceField extends StatelessWidget {
       child: InputDecorator(
         decoration: bare
             ? InputDecoration(
-                labelText: label,
+                labelText: label.toUpperCase(),
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+                floatingLabelStyle: Theme.of(context).textTheme.labelSmall?.copyWith(letterSpacing: 1.4, color: AppColors.muted),
+                hintText: 'Choose a city',
                 filled: false,
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,

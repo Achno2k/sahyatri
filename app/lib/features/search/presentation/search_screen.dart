@@ -14,6 +14,8 @@ import '../../../core/widgets/place_field.dart';
 import '../application/booking_api.dart';
 import 'ride_card.dart';
 import 'seat_stepper.dart';
+import '../../auth/presentation/brand_mark.dart';
+import '../../profile/data/me_repository.dart';
 
 /// Search tab: from, to, date, seats -> GET /search/rides, results below the form.
 class SearchScreen extends ConsumerStatefulWidget {
@@ -98,6 +100,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final results = _results;
+    final firstName = (ref.watch(meProvider).valueOrNull?.name ?? '').split(' ').first;
     return Scaffold(
       body: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
@@ -108,79 +111,99 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         children: [
           Container(
             color: AppColors.ink,
-            padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 20, 20, 64),
+            padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 16, 20, 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('FIND A RIDE', style: t.labelSmall?.copyWith(letterSpacing: 2, color: AppColors.accentSoft)),
-                const SizedBox(height: 6),
-                Text('Where are you headed?', style: t.headlineMedium?.copyWith(color: AppColors.paper)),
+                const BrandMark(tagline: false, compact: true),
+                const SizedBox(height: 20),
+                Text(
+                  firstName.isEmpty ? 'Where are you headed?' : 'Where are you headed, $firstName?',
+                  style: t.headlineMedium?.copyWith(color: AppColors.paper),
+                ),
               ],
             ),
           ),
-          Transform.translate(
-            offset: const Offset(0, -44),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          const _RouteMarkers(),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              children: [
-                                PlaceField(label: 'Leaving from', value: _from, bare: true, onChanged: (p) => _edit(() => _from = p)),
-                                const Divider(),
-                                PlaceField(label: 'Going to', value: _to, bare: true, onChanged: (p) => _edit(() => _to = p)),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Divider(),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(14),
-                              onTap: _pickDate,
-                              child: InputDecorator(
-                                decoration: const InputDecoration(
-                                  labelText: 'Date',
-                                  filled: false,
-                                  border: InputBorder.none,
-                                  enabledBorder: InputBorder.none,
-                                  focusedBorder: InputBorder.none,
-                                  prefixIcon: Icon(Icons.calendar_today_outlined, size: 18, color: AppColors.muted),
-                                ),
-                                child: Text(rideDate(_date), style: t.titleMedium),
+          Stack(
+            children: [
+              const Positioned(left: 0, right: 0, top: 0, height: 48, child: ColoredBox(color: AppColors.ink)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 12, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            const RouteMarkers(gap: 56),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                children: [
+                                  PlaceField(label: 'Leaving from', value: _from, bare: true, onChanged: (p) => _edit(() => _from = p)),
+                                  const Divider(),
+                                  PlaceField(label: 'Going to', value: _to, bare: true, onChanged: (p) => _edit(() => _to = p)),
+                                ],
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          SeatStepper(value: _seats, max: 6, onChanged: (v) => _edit(() => _seats = v)),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      FilledButton(onPressed: _loading ? null : _search, child: const Text('Find rides')),
-                      if (_error != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Text(_error!, style: t.bodyMedium?.copyWith(color: AppColors.danger)),
+                            const SizedBox(width: 8),
+                            IconButton.outlined(
+                              tooltip: 'Swap',
+                              style: IconButton.styleFrom(side: const BorderSide(color: AppColors.line), foregroundColor: AppColors.ink),
+                              onPressed: _from == null && _to == null
+                                  ? null
+                                  : () => _edit(() {
+                                        final f = _from;
+                                        _from = _to;
+                                        _to = f;
+                                      }),
+                              icon: const Icon(Icons.swap_vert, size: 20),
+                            ),
+                          ],
                         ),
-                    ],
+                        const Divider(height: 20),
+                        Row(
+                          children: [
+                            Expanded(child: Text('DATE', style: t.labelSmall?.copyWith(letterSpacing: 1.4, color: AppColors.muted))),
+                            Text('SEATS', style: t.labelSmall?.copyWith(letterSpacing: 1.4, color: AppColors.muted)),
+                            const SizedBox(width: 4),
+                          ],
+                        ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(10),
+                                onTap: _pickDate,
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(minHeight: 48),
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(rideDate(_date), style: t.titleMedium, semanticsLabel: 'Date, ${rideDate(_date)}'),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            SeatStepper(value: _seats, max: 6, bare: true, onChanged: (v) => _edit(() => _seats = v)),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton(onPressed: _loading ? null : _search, child: const Text('Find rides')),
+                        if (_error != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Text(_error!, style: t.bodyMedium?.copyWith(color: AppColors.danger)),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
+          const SizedBox(height: 24),
           if (results != null && results.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
@@ -213,27 +236,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       ),
       ),
       ),
-    );
-  }
-}
-
-/// Origin dot, connecting line and destination square, as on the Find prototype.
-class _RouteMarkers extends StatelessWidget {
-  const _RouteMarkers();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 11,
-          height: 11,
-          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.ink, width: 2)),
-        ),
-        Container(width: 2, height: 52, color: AppColors.line),
-        Container(width: 11, height: 11, decoration: BoxDecoration(color: AppColors.brand, borderRadius: BorderRadius.circular(2))),
-      ],
     );
   }
 }
