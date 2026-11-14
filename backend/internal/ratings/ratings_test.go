@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http/httptest"
+	"sync"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -192,5 +193,41 @@ func TestNotRateableAndRevealJob(t *testing.T) {
 	_ = e.pool.QueryRow(context.Background(), `SELECT count(*) FROM jobs WHERE done_at IS NULL`).Scan(&pending)
 	if pending != 0 {
 		t.Fatalf("%d jobs left", pending)
+	}
+}
+
+func TestConcurrentRevealsSharingDriver(t *testing.T) {
+	e := newEnv(t)
+	driver, dTok := e.user()
+	p1, t1 := e.user()
+	p2, t2 := e.user()
+	_, b1 := e.booking(driver, p1, "completed")
+	_, b2 := e.booking(driver, p2, "completed")
+	e.want(e.rate(dTok, b1, map[string]any{"stars": 5}), 201, "")
+	e.want(e.rate(dTok, b2, map[string]any{"stars": 5}), 201, "")
+	// Hold each insert's FK locks on the driver while the other reaches the reveal.
+	e.exec(`CREATE FUNCTION slow_rating() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_sleep(0.3); RETURN NEW; END $$`)
+	e.exec(`CREATE TRIGGER slow_rating AFTER INSERT ON ratings FOR EACH ROW EXECUTE FUNCTION slow_rating()`)
+	codes := make(chan int, 2)
+	var wg sync.WaitGroup
+	for _, x := range []struct {
+		tok string
+		b   uuid.UUID
+	}{{t1, b1}, {t2, b2}} {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			codes <- e.rate(x.tok, x.b, map[string]any{"stars": 3}).code
+		}()
+	}
+	wg.Wait()
+	close(codes)
+	for c := range codes {
+		if c != 201 {
+			t.Fatalf("concurrent second rating got %d", c)
+		}
+	}
+	if avg, n := e.userRating(driver); n != 2 || *avg != 3 {
+		t.Fatalf("driver rating %v count %d", avg, n)
 	}
 }

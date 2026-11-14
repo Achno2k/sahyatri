@@ -103,6 +103,9 @@ func (r pgRepo) Send(ctx context.Context, senderID, convID uuid.UUID, clientMsgI
 		if !db.IsNoRows(err) {
 			return err // nil: a repeat send returns the stored message
 		}
+		if err := q.LockChatSender(ctx, senderID.String()); err != nil {
+			return err
+		}
 		n, err := q.CountMessagesSince(ctx, senderID)
 		if err != nil {
 			return err

@@ -87,9 +87,11 @@ func (q *Queries) LockRatingBooking(ctx context.Context, id uuid.UUID) (LockRati
 }
 
 const lockUsers = `-- name: LockUsers :exec
-SELECT id FROM users WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE
+SELECT id FROM users WHERE id = ANY($1::uuid[]) ORDER BY id FOR NO KEY UPDATE
 `
 
+// NO KEY UPDATE: does not conflict with the KEY SHARE locks rating inserts take on users (FKs),
+// so two reveals sharing a user wait for each other instead of deadlocking.
 func (q *Queries) LockUsers(ctx context.Context, ids []uuid.UUID) error {
 	_, err := q.db.Exec(ctx, lockUsers, ids)
 	return err

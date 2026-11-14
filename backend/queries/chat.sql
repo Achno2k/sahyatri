@@ -41,6 +41,10 @@ FROM conversations c JOIN rides r ON r.id = c.ride_id WHERE c.id = $1 FOR UPDATE
 -- name: GetMessageByClientID :one
 SELECT * FROM messages WHERE conversation_id = $1 AND sender_id = $2 AND client_msg_id = $3;
 
+-- name: LockChatSender :exec
+-- Serializes a sender's sends across conversations so the per-minute limit holds. Taken after the conversation lock.
+SELECT pg_advisory_xact_lock(hashtextextended('msg:' || @sender_id::text, 0));
+
 -- name: CountMessagesSince :one
 -- shortcut: no index on messages.sender_id; add (sender_id, created_at) if this gets slow.
 SELECT count(*) FROM messages WHERE sender_id = $1 AND created_at > now() - interval '1 minute';
