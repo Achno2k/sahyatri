@@ -16,6 +16,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Achno2k/sahyatri/backend/internal/auth"
+	"github.com/Achno2k/sahyatri/backend/internal/bookings"
+	"github.com/Achno2k/sahyatri/backend/internal/payments"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/authn"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/config"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/db"
@@ -121,13 +123,32 @@ func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *
 		OtpHMACKey: cfg.OTPHMACKey, OtpDevMode: cfg.OTPDevMode, SMS: sms, Photos: photos,
 		Google: auth.GoogleVerifier(cfg.GoogleClientIDs), Apple: auth.AppleVerifier(cfg.AppleClientIDs),
 	})
+	// bookings + payments (be-book)
+	var gw payments.Gateway = payments.Dev{OrderAmount: payments.DevOrderAmount(pool)}
+	if os.Getenv("PAYMENTS_DEV_MODE") == "false" {
+		gw = payments.NewRazorpay(cfg.RazorpayKeyID, cfg.RazorpayKeySecret)
+	}
+	bookingSvc := bookings.NewService(bookings.NewRepo(pool), gw, cfg.PhotoBaseURL)
+	paymentsRepo := payments.NewRepo(pool)
+	paymentSvc := payments.NewService(paymentsRepo, gw, bookingSvc, cfg.RazorpayWebhookSecret, log)
+	worker.Register(bookings.JobExpireCheckout, bookingSvc.ExpireCheckout)
+	worker.Register(bookings.JobExpireApproval, bookingSvc.ExpireApproval)
+	worker.Register(bookings.JobCompleteRide, bookingSvc.CompleteRideJob)
+	worker.Register(payments.JobSubmitRefund, paymentSvc.SubmitRefund)
+	worker.Register(payments.JobReconcilePayments, paymentSvc.Reconcile)
+	if err := payments.StartReconcile(context.Background(), paymentsRepo); err != nil {
+		log.Error("payments: reconcile seed", slog.String("err", err.Error()))
+	}
 
 	r.Route("/v1", func(v1 chi.Router) {
+		payments.Mount(v1, payments.NewHandler(paymentSvc))
 		v1.Group(func(authed chi.Router) {
 			authed.Use(tokens.Middleware)
 			auth.Mount(v1, authed, authSvc)
 			users.Mount(authed, users.NewService(users.NewRepo(pool), photos, presigner))
 			vehicles.Mount(authed, vehicles.NewService(vehicles.NewRepo(pool)))
+			bookings.Mount(authed, bookings.NewHandler(bookingSvc),
+				authn.RequireOnboarded(users.OnboardedFunc(pool)), os.Getenv("DEV_ENDPOINTS") == "true")
 		})
 	})
 	return r
