@@ -53,6 +53,9 @@ func (r pgRepo) CreateOtp(ctx context.Context, c dbq.InsertOtpChallengeParams, c
 		}
 		var ipSends int64
 		if c.RequestIp != nil {
+			if err := q.LockOtpIP(ctx, *c.RequestIp); err != nil {
+				return err
+			}
 			if ipSends, err = q.OtpIPSends(ctx, c.RequestIp); err != nil {
 				return err
 			}

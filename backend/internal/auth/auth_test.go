@@ -9,10 +9,12 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
 
@@ -231,6 +233,36 @@ func TestOtpLimits(t *testing.T) {
 	// Expired code.
 	e.exec(`UPDATE otp_challenges SET expires_at = now() - interval '1 second'`)
 	e.want(e.do("POST", "/v1/auth/otp/verify", "", bad), 400, "otp_expired")
+}
+
+func TestOtpIPLimitConcurrent(t *testing.T) {
+	e := newEnv(t)
+	e.exec(`INSERT INTO otp_challenges (id, phone, purpose, code_hash, expires_at, request_ip, created_at)
+		SELECT gen_random_uuid(), '+9170000000' || g, 'login', 'x', now(), '192.0.2.10', now() - interval '10 minutes'
+		FROM generate_series(10, 28) g`)
+	// Slow inserts so both requests would read the count before either commits without the IP lock.
+	e.exec(`CREATE FUNCTION slow_otp_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_sleep(0.3); RETURN NEW; END $$`)
+	e.exec(`CREATE TRIGGER slow_otp_insert BEFORE INSERT ON otp_challenges FOR EACH ROW EXECUTE FUNCTION slow_otp_insert()`)
+	codes := make(chan int, 2)
+	var wg sync.WaitGroup
+	for i := range 2 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			codes <- e.do("POST", "/v1/auth/otp/send", "", map[string]string{"phone": fmt.Sprintf("+91985500000%d", i)}).code
+		}()
+	}
+	wg.Wait()
+	close(codes)
+	ok := 0
+	for c := range codes {
+		if c == 200 {
+			ok++
+		}
+	}
+	if ok != 1 {
+		t.Fatalf("19 prior IP sends: %d of 2 concurrent sends accepted, want 1", ok)
+	}
 }
 
 func TestRefreshRotation(t *testing.T) {
