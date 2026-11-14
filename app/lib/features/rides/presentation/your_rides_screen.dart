@@ -10,7 +10,7 @@ import '../../search/presentation/ride_card.dart' show DriverAvatar, RouteTimeli
 import '../data/rides_repo.dart';
 import 'widgets.dart';
 
-/// `/rides`: rides you drive and seats you booked, upcoming then past.
+/// `/rides`: rides you drive and seats you booked, upcoming, past, then cancelled.
 class YourRidesScreen extends StatelessWidget {
   const YourRidesScreen({super.key});
 
@@ -86,6 +86,7 @@ class _DriverTab extends ConsumerWidget {
           ref.watch(myRidesProvider(tab)),
           () => ref.invalidate(myRidesProvider(tab)),
           (rides) => Column(children: [
+            if (tab == 'cancelled' && rides.isNotEmpty) const _Heading('CANCELLED'),
             for (final r in rides)
               _Tile(
                 ride: r,
@@ -94,7 +95,8 @@ class _DriverTab extends ConsumerWidget {
                 status: r.status,
                 onTap: () => context.push(Routes.myRide(r.id)),
               ),
-            if (rides.isEmpty) tab == 'upcoming' ? _Empty('No rides coming up.', action: 'Publish a ride', to: Routes.publish) : const _Empty('No past rides yet.'),
+            if (rides.isEmpty && tab == 'upcoming') _Empty('No rides coming up.', action: 'Publish a ride', to: Routes.publish),
+            if (rides.isEmpty && tab == 'past') const _Empty('No past rides yet.'),
           ]),
         );
     return RefreshIndicator(
@@ -104,6 +106,7 @@ class _DriverTab extends ConsumerWidget {
         section('upcoming'),
         const _Heading('PAST'),
         section('past'),
+        section('cancelled'), // QA-15: own heading, only when there is something
       ]),
     );
   }
@@ -118,6 +121,7 @@ class _PassengerTab extends ConsumerWidget {
           ref.watch(myBookingsProvider(tab)),
           () => ref.invalidate(myBookingsProvider(tab)),
           (bookings) => Column(children: [
+            if (tab == 'cancelled' && bookings.isNotEmpty) const _Heading('CANCELLED'),
             for (final b in bookings)
               _Tile(
                 ride: b.ride,
@@ -127,7 +131,8 @@ class _PassengerTab extends ConsumerWidget {
                 status: b.status,
                 onTap: () => context.push(Routes.booking(b.id)),
               ),
-            if (bookings.isEmpty) tab == 'upcoming' ? _Empty('No trips booked.', action: 'Find a ride', to: Routes.search) : const _Empty('No past trips yet.'),
+            if (bookings.isEmpty && tab == 'upcoming') _Empty('No trips booked.', action: 'Find a ride', to: Routes.search),
+            if (bookings.isEmpty && tab == 'past') const _Empty('No past trips yet.'),
           ]),
         );
     return RefreshIndicator(
@@ -137,6 +142,7 @@ class _PassengerTab extends ConsumerWidget {
         section('upcoming'),
         const _Heading('PAST'),
         section('past'),
+        section('cancelled'), // QA-15: own heading, only when there is something
       ]),
     );
   }

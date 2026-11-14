@@ -63,16 +63,23 @@ void main() {
   testWidgets('lists bookings as passenger and rides as driver', (tester) async {
     await openRides(tester, {
       'GET /me/rides': (r) => (200, {
-            'items': r.queryParameters['tab'] == 'upcoming' ? [{...ride(), 'pending_requests': 1, 'confirmed_seats': 0}] : [],
+            'items': switch (r.queryParameters['tab']) {
+              'upcoming' => [{...ride(), 'pending_requests': 1, 'confirmed_seats': 0}],
+              'cancelled' => [ride(status: 'cancelled')],
+              _ => [],
+            },
           }),
     });
     expect(find.text('Pune'), findsOneWidget);
     expect(find.text('Confirmed'), findsOneWidget);
 
+    expect(find.text('CANCELLED'), findsNothing);
+
     await tester.tap(find.text('As driver'));
     await tester.pumpAndSettle();
-    expect(find.text('Pune'), findsOneWidget);
+    expect(find.text('Pune'), findsNWidgets(2));
     expect(find.text('0/3 seats booked · 1 pending'), findsOneWidget);
+    expect(find.text('CANCELLED'), findsOneWidget);
   });
 
   testWidgets('driver accepts one request and declines another', (tester) async {
