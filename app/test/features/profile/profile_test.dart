@@ -58,6 +58,12 @@ void main() {
     expect(find.text('AP'), findsOneWidget);
   });
 
+  testWidgets('a photo that fails to load falls back to initials', (tester) async {
+    await openProfile(tester, FakeApi({'GET /me': (_) => (200, {...fullMe(), 'photo_url': 'https://cdn.test/missing.png'})}));
+    await tester.pumpAndSettle();
+    expect(find.text('AP'), findsOneWidget);
+  });
+
   testWidgets('shows rating average and count', (tester) async {
     await openProfile(tester, FakeApi({'GET /me': (_) => (200, fullMe(ratingAvg: 4.5, ratingCount: 11))}));
     expect(find.text('4.5 ★ · 11 ratings'), findsOneWidget);
