@@ -115,7 +115,6 @@ void main() {
     await tapIt(t, find.textContaining('Pay (test)'));
     await waitFor(t, find.text('Message driver'), timeout: 20);
     await shot(t, 'paid');
-    // The driver has no way to open a chat first; the passenger starts it.
     await tapIt(t, find.text('Message driver'));
     await waitFor(t, find.widgetWithText(TextField, 'Message'));
     await shot(t, 'chat-empty');
@@ -131,7 +130,7 @@ void main() {
     await signIn(t, driverPhone, newUser: false, shots: false);
     await tab(t, 'Your rides');
     await tapIt(t, find.text('As driver'));
-    await waitFor(t, find.textContaining('Udaipur'));
+    await waitFor(t, find.textContaining('· 1 pending')); // pending_requests (QA-13)
     await shot(t, 'your-rides-driver');
     await tapIt(t, find.textContaining('Udaipur').first);
     await waitFor(t, find.text('Accept'));
@@ -337,5 +336,5 @@ Future<void> rate(WidgetTester t, String who, String sheetShot) async {
   await tapIt(t, find.byTooltip('5 stars'));
   await shot(t, sheetShot);
   await tapIt(t, find.text('Submit rating'));
-  await settle(t, 1500);
+  await waitFor(t, find.text('You rated 5 ★')); // my_rating (QA-09)
 }

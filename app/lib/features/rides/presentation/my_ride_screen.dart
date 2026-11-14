@@ -43,7 +43,7 @@ class MyRideScreen extends ConsumerWidget {
       if (chat == null) return say("${b.passengerName} hasn't messaged yet. Their chat appears in Inbox when they do.");
       await context.push(Routes.conversation(chat.id), extra: chat);
     } on ApiException catch (e) {
-      say(e.message);
+      say(e is ApiError && e.code == 'rate_limited' ? 'You have started too many new chats today. Try again tomorrow.' : e.message);
     }
   }
 
