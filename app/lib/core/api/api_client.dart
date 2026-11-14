@@ -67,12 +67,15 @@ class ApiClient {
   Future<Tokens?> _doRefresh() async {
     final current = await tokens.read();
     if (current == null) return null;
+    final epoch = tokens.epoch;
     try {
       final r = await _bare.post('/auth/refresh', data: {'refresh_token': current.refresh});
+      if (tokens.epoch != epoch) return null; // signed out or switched account meanwhile
       final next = Tokens.fromJson(r.data as Map<String, dynamic>);
-      await tokens.save(next);
+      await tokens.save(next, rotation: true);
       return next;
     } on DioException catch (e) {
+      if (tokens.epoch != epoch) return null;
       final status = e.response?.statusCode;
       if (status == 401 || status == 403) {
         await tokens.clear();
@@ -86,6 +89,7 @@ class ApiClient {
   Future<void> _attachToken(RequestOptions o, RequestInterceptorHandler h) async {
     if (o.extra['auth'] != false) {
       final t = await tokens.read();
+      o.extra['epoch'] = tokens.epoch;
       if (t != null) o.headers['Authorization'] = 'Bearer ${t.access}';
     }
     h.next(o);
@@ -96,6 +100,8 @@ class ApiClient {
     if (e.response?.statusCode != 401 || req.extra['auth'] == false || req.extra['retried'] == true) {
       return h.next(e);
     }
+    // Never replay a request from an earlier login under the current one.
+    if (req.extra['epoch'] != tokens.epoch) return h.next(e);
     Tokens? fresh;
     try {
       final current = await tokens.read();
@@ -104,7 +110,7 @@ class ApiClient {
     } on ApiException catch (err) {
       return h.next(DioException(requestOptions: req, error: err));
     }
-    if (fresh == null) return h.next(e);
+    if (fresh == null || req.extra['epoch'] != tokens.epoch) return h.next(e);
     req.extra['retried'] = true;
     try {
       h.resolve(await dio.fetch(req));

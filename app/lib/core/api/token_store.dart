@@ -20,6 +20,11 @@ class TokenStore {
   Tokens? _cache;
   bool _loaded = false;
 
+  /// Changes when the login is replaced or ended, not when a refresh rotates the tokens.
+  /// Lets the API client tell "same session, newer token" from "different session".
+  int get epoch => _epoch;
+  int _epoch = 0;
+
   Future<Tokens?> read() async {
     if (_loaded) return _cache;
     final access = await _storage.read(key: _accessKey);
@@ -29,7 +34,9 @@ class TokenStore {
     return _cache;
   }
 
-  Future<void> save(Tokens t) async {
+  /// [rotation]: true when /auth/refresh rotated the pair of the same session.
+  Future<void> save(Tokens t, {bool rotation = false}) async {
+    if (!rotation) _epoch++;
     _cache = t;
     _loaded = true;
     await _storage.write(key: _accessKey, value: t.access);
@@ -37,6 +44,7 @@ class TokenStore {
   }
 
   Future<void> clear() async {
+    _epoch++;
     _cache = null;
     _loaded = true;
     await _storage.delete(key: _accessKey);

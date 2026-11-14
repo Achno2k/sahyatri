@@ -65,13 +65,50 @@ void main() {
     api.routes['GET /me'] = (r) async {
       if (first) {
         first = false;
-        await store.save(const Tokens('a2', 'r2')); // another request refreshed while this one was in flight
+        await store.save(const Tokens('a2', 'r2'), rotation: true); // another request refreshed meanwhile
         return (401, envelope('unauthorized', 'expired'));
       }
       return bearer(r) == 'Bearer a2' ? (200, {'ok': 1}) : (401, envelope('unauthorized', 'x'));
     };
     expect(await client.get('/me'), {'ok': 1});
     expect(api.count('POST /auth/refresh'), 0);
+  });
+
+  test('a delayed 401 from a previous login is not replayed under the new login', () async {
+    final gate = Completer<void>();
+    api.routes['PATCH /me'] = (r) async {
+      if (bearer(r) == 'Bearer a1') {
+        await gate.future;
+        return (401, envelope('unauthorized', 'expired'));
+      }
+      return (200, {'id': 'other'});
+    };
+    api.routes['POST /auth/refresh'] = (r) => (200, {'access_token': 'x', 'refresh_token': 'y'});
+    final pending = client.patch('/me', data: {'name': 'A'});
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    await store.clear();
+    await store.save(const Tokens('b1', 'rb1')); // user B signs in
+    gate.complete();
+    await expectLater(pending, throwsA(isA<ApiError>().having((e) => e.status, 'status', 401)));
+    expect(api.count('PATCH /me'), 1);
+    expect(api.count('POST /auth/refresh'), 0);
+    expect((await store.read())!.access, 'b1');
+  });
+
+  test('a refresh that returns after sign-out does not restore tokens', () async {
+    final gate = Completer<void>();
+    api.routes['GET /me'] = (r) => (401, envelope('unauthorized', 'expired'));
+    api.routes['POST /auth/refresh'] = (r) async {
+      await gate.future;
+      return (200, {'access_token': 'a2', 'refresh_token': 'r2'});
+    };
+    final pending = client.get('/me');
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    await store.clear();
+    gate.complete();
+    await expectLater(pending, throwsA(isA<ApiError>()));
+    expect(await store.read(), isNull);
+    expect(await TokenStore().read(), isNull);
   });
 
   test('rejected refresh token clears tokens and signals expiry', () async {
