@@ -19,35 +19,67 @@ class PlaceField extends StatelessWidget {
   final Place? value;
   final ValueChanged<Place> onChanged;
 
+  Future<void> _open(BuildContext context) async {
+    final p = await showModalBottomSheet<Place>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _PlaceSearchSheet(title: label),
+    );
+    if (p != null) onChanged(p);
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (bare) return FieldRow(label: label, value: value?.name, placeholder: 'Choose a city', onTap: () => _open(context));
     return InkWell(
       borderRadius: BorderRadius.circular(14),
-      onTap: () async {
-        final p = await showModalBottomSheet<Place>(
-          context: context,
-          isScrollControlled: true,
-          useSafeArea: true,
-          builder: (_) => _PlaceSearchSheet(title: label),
-        );
-        if (p != null) onChanged(p);
-      },
+      onTap: () => _open(context),
       child: InputDecorator(
-        decoration: bare
-            ? InputDecoration(
-                labelText: label.toUpperCase(),
-                floatingLabelBehavior: FloatingLabelBehavior.always,
-                floatingLabelStyle: Theme.of(context).textTheme.labelSmall?.copyWith(letterSpacing: 1.4, color: AppColors.muted),
-                hintText: 'Choose a city',
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: 10),
-              )
-            : InputDecoration(labelText: label),
+        decoration: InputDecoration(labelText: label),
         isEmpty: value == null,
         child: Text(value?.name ?? '', style: Theme.of(context).textTheme.titleMedium),
+      ),
+    );
+  }
+}
+
+/// Uppercase muted label over a value, no box: the in-card field style of Search and Publish.
+class FieldRow extends StatelessWidget {
+  const FieldRow({super.key, required this.label, required this.value, this.placeholder = '', this.onTap, this.trailing});
+
+  final String label;
+  final String? value;
+  final String placeholder;
+  final VoidCallback? onTap;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label.toUpperCase(), style: t.labelSmall?.copyWith(letterSpacing: 1.4, color: AppColors.muted)),
+                  const SizedBox(height: 4),
+                  Text(
+                    value ?? placeholder,
+                    style: value == null ? t.titleMedium?.copyWith(color: AppColors.muted, fontWeight: FontWeight.w400) : t.titleMedium,
+                  ),
+                ],
+              ),
+            ),
+            ?trailing,
+          ],
+        ),
       ),
     );
   }

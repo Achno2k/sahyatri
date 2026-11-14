@@ -59,6 +59,28 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
     _edit('depart_at', () => _departAt = DateTime(date.year, date.month, date.day, time.hour, time.minute));
   }
 
+  Future<void> _pickVehicle(List<Vehicle> vehicles) async {
+    final id = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      builder: (context) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        children: [
+          for (final v in vehicles)
+            ListTile(
+              leading: Icon(v.id == _vehicleId ? Icons.radio_button_checked : Icons.radio_button_off,
+                  color: v.id == _vehicleId ? AppColors.brand : AppColors.muted),
+              title: Text('${v.make} ${v.model}'),
+              subtitle: Text('${v.plate} · ${v.passengerSeats} passenger seats'),
+              onTap: () => Navigator.pop(context, v.id),
+            ),
+        ],
+      ),
+    );
+    if (id != null && mounted) _edit('vehicle_id', () => _vehicleId = id);
+  }
+
   /// Applies a field change and drops that field's stale error.
   void _edit(String field, VoidCallback change) => setState(() {
         change();
@@ -162,6 +184,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
     if (!vehicles.any((v) => v.id == _vehicleId)) _vehicleId = vehicles.length == 1 ? vehicles.first.id : null;
     final maxSeats = vehicles.where((v) => v.id == _vehicleId).firstOrNull?.passengerSeats ?? 6;
     if (_seats > maxSeats) _seats = maxSeats;
+    final vehicle = vehicles.where((v) => v.id == _vehicleId).firstOrNull;
     const gap = SizedBox(height: 14);
     final label = t.labelSmall?.copyWith(letterSpacing: 1.4, color: AppColors.muted);
     final unknownErrors = _errors.entries
@@ -203,30 +226,30 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                               ],
                             ),
                           ),
+                          const SizedBox(width: 8),
+                          IconButton.outlined(
+                            tooltip: 'Swap',
+                            style: IconButton.styleFrom(side: const BorderSide(color: AppColors.line), foregroundColor: AppColors.ink),
+                            onPressed: _from == null && _to == null
+                                ? null
+                                : () => _edit('destination', () {
+                                      final f = _from;
+                                      _from = _to;
+                                      _to = f;
+                                    }),
+                            icon: const Icon(Icons.swap_vert, size: 20),
+                          ),
                         ],
                       ),
                       _ErrorText(_errors['origin']),
                       _ErrorText(_errors['destination']),
                       const Divider(height: 24),
-                      InkWell(
-                        borderRadius: BorderRadius.circular(10),
+                      FieldRow(
+                        label: 'Departure',
+                        value: _departAt == null ? null : rideDateTime(_departAt!),
+                        placeholder: 'Choose date and time',
                         onTap: _pickWhen,
-                        child: InputDecorator(
-                          decoration: InputDecoration(
-                            labelText: 'DEPARTURE',
-                            floatingLabelBehavior: FloatingLabelBehavior.always,
-                            floatingLabelStyle: label,
-                            hintText: 'Choose date and time',
-                            filled: false,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                            suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18, color: AppColors.muted),
-                          ),
-                          isEmpty: _departAt == null,
-                          child: Text(_departAt == null ? '' : rideDateTime(_departAt!), style: t.titleMedium),
-                        ),
+                        trailing: const Icon(Icons.calendar_today_outlined, size: 18, color: AppColors.muted),
                       ),
                       _ErrorText(_errors['depart_at']),
                     ],
@@ -235,15 +258,15 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
               ),
               gap,
               card('CAR AND SEATS', [
-                DropdownButtonFormField<String>(
-                  initialValue: _vehicleId,
-                  decoration: InputDecoration(labelText: 'Vehicle', errorText: _errors['vehicle_id'], fillColor: AppColors.paper),
-                  items: [
-                    for (final v in vehicles) DropdownMenuItem(value: v.id, child: Text('${v.make} ${v.model} · ${v.plate}')),
-                  ],
-                  onChanged: (id) => _edit('vehicle_id', () => _vehicleId = id),
+                FieldRow(
+                  label: 'Vehicle',
+                  value: vehicle == null ? null : '${vehicle.make} ${vehicle.model} · ${vehicle.plate}',
+                  placeholder: 'Choose a vehicle',
+                  onTap: vehicles.length > 1 ? () => _pickVehicle(vehicles) : null,
+                  trailing: vehicles.length > 1 ? const Icon(Icons.expand_more, color: AppColors.muted) : null,
                 ),
-                const SizedBox(height: 12),
+                _ErrorText(_errors['vehicle_id']),
+                const Divider(height: 20),
                 Row(
                   children: [
                     Expanded(
@@ -259,20 +282,29 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                   ],
                 ),
                 _ErrorText(_errors['seats_total']),
-                const SizedBox(height: 12),
+                const Divider(height: 20),
+                Text('PRICE PER SEAT', style: label),
                 TextField(
+                  key: const Key('price'),
                   controller: _price,
                   onChanged: (_) => _edit('price_paise', () {}),
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+                  style: t.headlineSmall,
                   decoration: InputDecoration(
-                    labelText: 'Price per seat',
-                    fillColor: AppColors.paper,
                     prefixText: '₹ ',
-                    helperText: 'Passengers pay this to you after the ride',
-                    errorText: _errors['price_paise'],
+                    prefixStyle: t.headlineSmall,
+                    hintText: '0',
+                    filled: false,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                    border: const UnderlineInputBorder(borderSide: BorderSide(color: AppColors.line)),
+                    enabledBorder: const UnderlineInputBorder(borderSide: BorderSide(color: AppColors.line)),
+                    focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: AppColors.ink, width: 1.5)),
                   ),
                 ),
+                const SizedBox(height: 6),
+                Text('Passengers pay this to you after the ride', style: t.bodySmall),
+                _ErrorText(_errors['price_paise']),
               ]),
               gap,
               card('BOOKING', [
@@ -290,13 +322,29 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                   onTap: () => setState(() => _mode = 'instant'),
                 ),
                 const SizedBox(height: 16),
-                TextField(
-                  controller: _note,
-                  maxLength: 1000,
-                  minLines: 2,
-                  maxLines: 5,
-                  decoration: InputDecoration(labelText: 'Note for passengers (optional)', errorText: _errors['note'], alignLabelWithHint: true, fillColor: AppColors.paper),
+                Text('NOTE FOR PASSENGERS (OPTIONAL)', style: label),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(12)),
+                  child: TextField(
+                    key: const Key('note'),
+                    controller: _note,
+                    maxLength: 1000,
+                    minLines: 2,
+                    maxLines: 5,
+                    buildCounter: (_, {required currentLength, required isFocused, maxLength}) =>
+                        currentLength < 900 ? null : Text('$currentLength/$maxLength'),
+                    decoration: const InputDecoration(
+                      hintText: 'Luggage space, stops on the way, pickup spot…',
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                    ),
+                  ),
                 ),
+                _ErrorText(_errors['note']),
               ]),
             ],
           ),
@@ -322,7 +370,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
   }
 }
 
-/// One booking-mode choice: bordered row, brand border and tint when selected.
+/// One booking-mode choice: paper row; peach tint, line border and brand radio when selected.
 class _ModeOption extends StatelessWidget {
   const _ModeOption({required this.title, required this.body, required this.selected, required this.onTap});
   final String title;
@@ -344,7 +392,7 @@ class _ModeOption extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected ? AppColors.accentSoft.withValues(alpha: 0.22) : AppColors.paper,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: selected ? AppColors.brand : AppColors.paper, width: 1.5),
+            border: Border.all(color: selected ? AppColors.line : AppColors.paper),
           ),
           child: Row(
             children: [

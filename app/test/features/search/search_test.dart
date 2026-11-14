@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:sahyatri/core/widgets/place_field.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -98,7 +99,7 @@ Future<void> openRide(WidgetTester tester, FakeApi api) async {
 }
 
 Future<void> pickPlace(WidgetTester tester, String field, String query, String name) async {
-  await tester.tap(find.widgetWithText(InputDecorator, field.toUpperCase()));
+  await tester.tap(find.widgetWithText(PlaceField, field.toUpperCase()));
   await tester.pumpAndSettle();
   await tester.enterText(find.byType(TextField).last, query);
   await tester.pump(const Duration(milliseconds: 300));

@@ -89,7 +89,7 @@ void main() {
 
     await pickPlace(tester, 'Leaving from', 'pu', 'Pune, Maharashtra');
     await pickPlace(tester, 'Going to', 'mu', 'Mumbai, Maharashtra');
-    await tester.tap(find.widgetWithText(InputDecorator, 'DEPARTURE'));
+    await tester.tap(find.text('DEPARTURE'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK')); // date
     await tester.pumpAndSettle();
@@ -100,9 +100,9 @@ void main() {
     }
     expect(find.text('3'), findsOneWidget); // the vehicle has 3 passenger seats
     await tapVisible(tester, find.byTooltip('Fewer seats'));
-    await tester.enterText(find.widgetWithText(TextField, 'Price per seat'), '450');
+    await tester.enterText(find.byKey(const Key('price')), '450');
     await tapVisible(tester, find.text('Instant'));
-    await tester.enterText(find.widgetWithText(TextField, 'Note for passengers (optional)'), 'One bag each');
+    await tester.enterText(find.byKey(const Key('note')), 'One bag each');
     await tapVisible(tester, find.text('Publish ride'));
 
     expect(sent, isNotNull);
@@ -124,13 +124,13 @@ void main() {
     await openPublish(tester, post: (_) => (403, envelope('onboarding_required', 'Onboarding required')));
     await pickPlace(tester, 'Leaving from', 'pu', 'Pune, Maharashtra');
     await pickPlace(tester, 'Going to', 'mu', 'Mumbai, Maharashtra');
-    await tester.tap(find.widgetWithText(InputDecorator, 'DEPARTURE'));
+    await tester.tap(find.text('DEPARTURE'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextField, 'Price per seat'), '300');
+    await tester.enterText(find.byKey(const Key('price')), '300');
     await tapVisible(tester, find.text('Publish ride'));
     expect(find.text('Finish your profile before publishing a ride.'), findsOneWidget);
   });
