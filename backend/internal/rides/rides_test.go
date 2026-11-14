@@ -149,6 +149,10 @@ func TestPublish(t *testing.T) {
 	_, err = s.Create(ctx, driver, bad)
 	wantErr(t, err, "validation_error", "vehicle_id")
 
+	bad = in
+	bad.Destination = pune
+	wantErr(t, bad.Validate(), "validation_error", "destination")
+
 	var n int
 	must(t, pool.QueryRow(ctx, `SELECT count(*) FROM rides`).Scan(&n))
 	if n != 1 {
@@ -203,6 +207,14 @@ func TestDecodeRequired(t *testing.T) {
 		}
 	}
 	must(t, decode(&CreateRequest{}, strings.Replace(ok, `"price_paise":0`, `"price_paise":2147483647`, 1)))
+
+	// Origin and destination must be at least 10 km apart (QA-02).
+	same := strings.Replace(ok, `"lat":19.07,"lng":72.87`, `"lat":18.52,"lng":73.85`, 1)
+	wantErr(t, decode(&CreateRequest{}, same), "validation_error", "destination")
+	near := strings.Replace(ok, `"lat":19.07,"lng":72.87`, `"lat":18.58,"lng":73.85`, 1) // ~6.7 km
+	wantErr(t, decode(&CreateRequest{}, near), "validation_error", "destination")
+	far := strings.Replace(ok, `"lat":19.07,"lng":72.87`, `"lat":18.64,"lng":73.85`, 1) // ~13 km
+	must(t, decode(&CreateRequest{}, far))
 
 	wantErr(t, decode(&PatchRequest{}, `{"price_paise":4294967297}`), "validation_error", "price_paise")
 	must(t, decode(&PatchRequest{}, `{"price_paise":2147483647}`))

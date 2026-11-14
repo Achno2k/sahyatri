@@ -154,6 +154,11 @@ func (c *CreateRequest) Validate() error {
 	v.Check(c.VehicleID != uuid.Nil, "vehicle_id", "required")
 	checkPoint(v, "origin", c.Origin)
 	checkPoint(v, "destination", c.Destination)
+	if c.Origin.Lat != nil && c.Origin.Lng != nil && c.Destination.Lat != nil && c.Destination.Lng != nil {
+		o, d := c.Origin.point(), c.Destination.point()
+		v.Check(places.DistanceM(places.LatLng{Lat: o.Lat, Lng: o.Lng}, places.LatLng{Lat: d.Lat, Lng: d.Lng}) >= minRideM,
+			"destination", "must be at least 10 km from the origin")
+	}
 	v.Check(!c.DepartAt.IsZero(), "depart_at", "required")
 	v.Check(c.SeatsTotal >= 1 && c.SeatsTotal <= 6, "seats_total", "must be 1 to 6")
 	v.Check(c.PricePaise != nil && validPrice(*c.PricePaise), "price_paise", priceMsg)
@@ -170,6 +175,9 @@ func checkPoint(v httpx.Fields, field string, p PointIn) {
 	v.Check(p.Name != "" && utf8.RuneCountInString(p.Name) <= 200, field+".name", "must be 1 to 200 characters")
 	v.Check(p.Lat != nil && p.Lng != nil && places.ValidLatLng(*p.Lat, *p.Lng), field, "lat (-90 to 90) and lng (-180 to 180) are required")
 }
+
+// minRideM is the shortest allowed straight line between origin and destination.
+const minRideM = 10_000
 
 const priceMsg = "must be 0 to 2147483647"
 

@@ -44,7 +44,7 @@ func (s devService) Autocomplete(_ context.Context, q string) ([]Place, error) {
 }
 
 func (devService) Route(_ context.Context, from, to LatLng) (Route, error) {
-	d := int(math.Round(haversineM(from, to) * 1.3))
+	d := int(math.Round(DistanceM(from, to) * 1.3))
 	return Route{
 		DistanceM: d,
 		DurationS: int(math.Round(float64(d) / (60_000.0 / 3600))), // 60 km/h
@@ -52,7 +52,8 @@ func (devService) Route(_ context.Context, from, to LatLng) (Route, error) {
 	}, nil
 }
 
-func haversineM(a, b LatLng) float64 {
+// DistanceM is the straight-line distance in metres.
+func DistanceM(a, b LatLng) float64 {
 	const r = 6_371_000.0
 	rad := math.Pi / 180
 	dLat := (b.Lat - a.Lat) * rad

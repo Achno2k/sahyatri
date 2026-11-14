@@ -1248,7 +1248,7 @@ components:
       properties:
         vehicle_id: { type: string, format: uuid }
         origin: { $ref: '#/components/schemas/PlacePoint' }
-        destination: { $ref: '#/components/schemas/PlacePoint' }
+        destination: { allOf: [{ $ref: '#/components/schemas/PlacePoint' }], description: 'Must be at least 10 km (straight line) from origin, else 422 on `destination`.' }
         depart_at: { type: string, format: date-time }
         seats_total: { type: integer, minimum: 1, maximum: 6 }
         price_paise: { type: integer, minimum: 0, description: 'Per seat, paid to the driver after the ride' }
