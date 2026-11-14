@@ -214,15 +214,28 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
           if (results != null && results.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-              child: Text('No rides on this route that day. Try another date.',
-                  style: t.bodyMedium?.copyWith(color: AppColors.muted), textAlign: TextAlign.center),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                decoration: BoxDecoration(
+                  border: Border.all(color: AppColors.inkBorder.withValues(alpha: 0.35)),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  children: [
+                    Text('No rides on this route that day', style: t.titleMedium, textAlign: TextAlign.center),
+                    const SizedBox(height: 6),
+                    Text('Try another date, or a bigger city nearby.', style: t.bodyMedium?.copyWith(color: AppColors.muted), textAlign: TextAlign.center),
+                  ],
+                ),
+              ),
             ),
           for (final ride in results ?? const <Json>[])
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: RideCard(
                 ride: ride,
+                showDate: false,
                 onTap: () => context.push('${Routes.search}/ride/${ride['id']}?seats=${_query!['seats']}'),
               ),
             ),

@@ -15,9 +15,12 @@ String modeLabel(Json ride) => ride['booking_mode'] == 'instant' ? 'Instant book
 
 /// One RideSummary: times, places, driver, price per seat, seats left.
 class RideCard extends StatelessWidget {
-  const RideCard({super.key, required this.ride, this.onTap});
+  const RideCard({super.key, required this.ride, this.onTap, this.showDate = true});
 
   final Json ride;
+
+  /// Off in lists whose header already names the date.
+  final bool showDate;
   final VoidCallback? onTap;
 
   @override
@@ -39,27 +42,7 @@ class RideCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(rideTime(at(ride['depart_at'])), style: t.titleMedium),
-                      const SizedBox(height: 22),
-                      Text(rideTime(at(ride['arrive_at'])), style: t.titleMedium),
-                    ],
-                  ),
-                  const SizedBox(width: 12),
-                  const Padding(padding: EdgeInsets.only(top: 6), child: RouteMarkers(gap: 30)),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text((ride['origin'] as Json)['name'] as String, style: t.bodyLarge),
-                        const SizedBox(height: 20),
-                        Text((ride['destination'] as Json)['name'] as String, style: t.bodyLarge),
-                      ],
-                    ),
-                  ),
+                  Expanded(child: RouteTimeline(ride: ride)),
                   const SizedBox(width: 12),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -70,8 +53,10 @@ class RideCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
-              Text(rideDate(at(ride['depart_at'])), style: t.bodySmall),
+              if (showDate) ...[
+                const SizedBox(height: 8),
+                Text(rideDate(at(ride['depart_at'])), style: t.bodySmall),
+              ],
               const Divider(height: 28),
               Row(
                 children: [
@@ -99,7 +84,6 @@ class RideCard extends StatelessWidget {
                     background: instant ? AppColors.accentSoft.withValues(alpha: 0.22) : AppColors.lineSoft,
                   ),
                   _Chip(
-                    icon: Icons.event_seat_outlined,
                     label: '$left ${left == 1 ? 'seat' : 'seats'} left',
                     color: AppColors.ink,
                     background: AppColors.lineSoft,
@@ -115,9 +99,9 @@ class RideCard extends StatelessWidget {
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip({required this.icon, required this.label, required this.color, required this.background});
+  const _Chip({this.icon, required this.label, required this.color, required this.background});
 
-  final IconData icon;
+  final IconData? icon;
   final String label;
   final Color color;
   final Color background;
@@ -130,8 +114,7 @@ class _Chip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: color),
-          const SizedBox(width: 5),
+          if (icon != null) ...[Icon(icon, size: 14, color: color), const SizedBox(width: 5)],
           Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color)),
         ],
       ),
@@ -158,6 +141,65 @@ class RouteMarkers extends StatelessWidget {
         ),
         Container(width: 2, height: gap, color: AppColors.line),
         Container(width: 11, height: 11, decoration: BoxDecoration(color: AppColors.brand, borderRadius: BorderRadius.circular(2))),
+      ],
+    );
+  }
+}
+
+/// Departure and arrival rows (time, marker, place) on shared centre lines, joined by the route line.
+/// Adds "+1" to an arrival on a later day.
+class RouteTimeline extends StatelessWidget {
+  const RouteTimeline({super.key, required this.ride});
+
+  final Json ride;
+
+  static const _timeWidth = 64.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final depart = at(ride['depart_at']).toLocal();
+    final arrive = at(ride['arrive_at']).toLocal();
+    final nextDay = DateUtils.dateOnly(arrive).difference(DateUtils.dateOnly(depart)).inDays;
+    Widget row(String time, Widget marker, String place, {String? extra}) => Row(
+          children: [
+            SizedBox(
+              width: _timeWidth,
+              child: Text.rich(
+                TextSpan(
+                  text: time,
+                  children: [if (extra != null) TextSpan(text: ' $extra', style: t.labelSmall?.copyWith(color: AppColors.muted))],
+                ),
+                style: t.titleMedium,
+              ),
+            ),
+            marker,
+            const SizedBox(width: 12),
+            Expanded(child: Text(place, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w500))),
+          ],
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        row(
+          rideTime(depart),
+          Container(
+            width: 11,
+            height: 11,
+            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.ink, width: 2)),
+          ),
+          (ride['origin'] as Json)['name'] as String,
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: _timeWidth + 4.5),
+          child: Container(width: 2, height: 18, color: AppColors.line),
+        ),
+        row(
+          rideTime(arrive),
+          Container(width: 11, height: 11, decoration: BoxDecoration(color: AppColors.brand, borderRadius: BorderRadius.circular(2))),
+          (ride['destination'] as Json)['name'] as String,
+          extra: nextDay > 0 ? '+$nextDay' : null,
+        ),
       ],
     );
   }

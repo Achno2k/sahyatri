@@ -194,32 +194,7 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
                         ],
                       ),
                       const SizedBox(height: 14),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(rideTime(depart), style: t.titleMedium),
-                              const SizedBox(height: 22),
-                              Text(rideTime(at(ride['arrive_at'])), style: t.titleMedium),
-                            ],
-                          ),
-                          const SizedBox(width: 12),
-                          const Padding(padding: EdgeInsets.only(top: 6), child: RouteMarkers(gap: 30)),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(origin, style: t.bodyLarge),
-                                const SizedBox(height: 20),
-                                Text(destination, style: t.bodyLarge),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+                      RouteTimeline(ride: ride),
                       if (note != null && note.isNotEmpty) ...[
                         const Divider(height: 28),
                         Text('NOTE FROM THE DRIVER', style: label),

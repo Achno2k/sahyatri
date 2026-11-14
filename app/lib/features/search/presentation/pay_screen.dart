@@ -8,6 +8,7 @@ import '../../../core/format.dart';
 import '../../../core/routes.dart';
 import '../../../core/theme.dart';
 import '../application/booking_api.dart';
+import '../../../core/widgets/ink_header.dart';
 import 'ride_card.dart';
 
 final _bookingProvider = FutureProvider.autoDispose.family<Json, String>(
@@ -21,18 +22,23 @@ class PayScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    Widget plain(Widget child) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [const InkHeader(title: 'Booking'), Expanded(child: child)],
+        );
     return Scaffold(
-      appBar: AppBar(title: const Text('Booking')),
       body: ref.watch(_bookingProvider(bookingId)).when(
             data: (b) => _Pay(booking: b, reload: () => ref.invalidate(_bookingProvider(bookingId))),
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(e is ApiException ? bookingErrorText(e) : 'Something went wrong'),
-                  TextButton(onPressed: () => ref.invalidate(_bookingProvider(bookingId)), child: const Text('Try again')),
-                ],
+            loading: () => plain(const Center(child: CircularProgressIndicator())),
+            error: (e, _) => plain(
+              Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(e is ApiException ? bookingErrorText(e) : 'Something went wrong'),
+                    TextButton(onPressed: () => ref.invalidate(_bookingProvider(bookingId)), child: const Text('Try again')),
+                  ],
+                ),
               ),
             ),
           ),
@@ -79,24 +85,39 @@ class _PayState extends ConsumerState<_Pay> {
 
   @override
   Widget build(BuildContext context) {
-    final ride = _b['ride'] as Json;
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    final t = Theme.of(context).textTheme;
+    final status = _b['status'] as String;
+    final (String title, List<Widget> body, List<Widget> actions) = switch (status) {
+      'awaiting_payment' => ('Pay the booking fee', _awaiting(t), _payActions(t)),
+      'confirmed' => ('Booking', _done(t, 'Seat booked', 'Your booking is confirmed. Have a good trip!'), _doneActions()),
+      'pending_approval' => (
+          'Booking',
+          _done(
+            t,
+            'Request sent',
+            'The driver has until ${_deadline()} to accept. If they decline or don\'t answer, '
+                'your booking fee is refunded.',
+          ),
+          _doneActions(),
+        ),
+      'expired' => ('Booking', _closed(t, 'Your seat hold expired. Any payment made is refunded. Request the seats again.'), _backActions()),
+      _ => ('Booking', _closed(t, 'This booking is ${status.replaceAll('_', ' ')}.'), _backActions()),
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        RideCard(ride: ride),
-        const SizedBox(height: 20),
-        ...switch (_b['status']) {
-          'awaiting_payment' => _awaiting(context),
-          'confirmed' => _done(context, 'Seat booked', 'Your booking is confirmed. Have a good trip!'),
-          'pending_approval' => _done(
-              context,
-              'Request sent',
-              'The driver has until ${_deadline()} to accept. If they decline or don\'t answer, '
-                  'your booking fee is refunded.',
-            ),
-          'expired' => _closed(context, 'Your seat hold expired. Any payment made is refunded. Request the seats again.'),
-          _ => _closed(context, 'This booking is ${(_b['status'] as String).replaceAll('_', ' ')}.'),
-        },
+        InkHeader(title: title),
+        Expanded(
+          child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 24), children: body),
+        ),
+        Container(
+          padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + MediaQuery.paddingOf(context).bottom),
+          decoration: const BoxDecoration(
+            color: AppColors.card,
+            border: Border(top: BorderSide(color: AppColors.line)),
+          ),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: actions),
+        ),
       ],
     );
   }
@@ -106,55 +127,120 @@ class _PayState extends ConsumerState<_Pay> {
     return d == null ? 'the deadline' : rideDateTime(at(d));
   }
 
-  List<Widget> _awaiting(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final payment = _b['payment'] as Json?;
+  /// Route, date, driver and the money lines.
+  Widget _summary(TextTheme t, {required bool payNow}) {
+    final ride = _b['ride'] as Json;
     final seats = _b['seats'] as int;
-    final ready = payment != null && payment['gateway_order_id'] != null;
-    return [
-      Text('Pay the booking fee', style: t.headlineSmall),
-      const SizedBox(height: 12),
-      _Row('Seats', '$seats'),
-      _Row('Booking fee (pay now)', rupees(_b['fee_total_paise'] as int)),
-      _Row('Seat price (to the driver after the ride)', rupees((_b['seat_price_paise'] as int) * seats)),
-      const SizedBox(height: 8),
-      Text('Pay before ${rideTime(at(_b['hold_expires_at']))} or the seats are released.', style: t.bodySmall),
-      if (_error != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Text(_error!, style: const TextStyle(color: AppColors.danger)),
+    final driver = (ride['driver'] as Json?)?['name'] as String?;
+    final depart = at(ride['depart_at']);
+    final fee = rupees(_b['fee_total_paise'] as int);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${(ride['origin'] as Json)['name']} → ${(ride['destination'] as Json)['name']}', style: t.titleMedium),
+            const SizedBox(height: 2),
+            Text(
+              '${rideDate(depart)} · ${rideTime(depart)}${driver == null ? '' : ' · with $driver'}',
+              style: t.bodySmall,
+            ),
+            const Divider(height: 24),
+            _Row('Seats', '$seats'),
+            _Row('Seat price, paid to the driver after the ride', rupees((_b['seat_price_paise'] as int) * seats)),
+            _Row(payNow ? 'Booking fee (pay now)' : 'Booking fee paid', fee),
+            if (payNow) ...[
+              const Divider(height: 20),
+              Row(
+                children: [
+                  Expanded(child: Text('You pay now', style: t.titleMedium)),
+                  Text(fee, style: t.headlineSmall),
+                ],
+              ),
+            ],
+          ],
         ),
-      const SizedBox(height: 20),
-      if (!ready) ...[
-        Text('Setting up the payment…', style: t.bodyMedium),
-        TextButton(onPressed: widget.reload, child: const Text('Refresh')),
-      ] else if (payment['dev_mode'] == true)
-        FilledButton(onPressed: _busy ? null : _pay, child: Text('Pay (test) ${rupees(_b['fee_total_paise'] as int)}'))
-      else
-        // shortcut: no Razorpay checkout yet, only dev-mode payments; add razorpay_flutter when keys exist.
-        Text('Online payment is not available in this build yet.', style: t.bodyMedium),
-    ];
+      ),
+    );
   }
 
-  List<Widget> _done(BuildContext context, String title, String body) {
-    final t = Theme.of(context).textTheme;
+  List<Widget> _awaiting(TextTheme t) => [
+        _summary(t, payNow: true),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: AppColors.accentSoft.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(14)),
+          child: Row(
+            children: [
+              const Icon(Icons.timer_outlined, size: 18, color: AppColors.brandDark),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Pay before ${rideTime(at(_b['hold_expires_at']))} or the seats are released.',
+                  style: t.bodyMedium?.copyWith(color: AppColors.brandDark),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(_error!, style: t.bodyMedium?.copyWith(color: AppColors.danger)),
+          ),
+      ];
+
+  List<Widget> _payActions(TextTheme t) {
+    final payment = _b['payment'] as Json?;
+    final ready = payment != null && payment['gateway_order_id'] != null;
+    if (!ready) {
+      return [
+        Text('Setting up the payment…', style: t.bodyMedium, textAlign: TextAlign.center),
+        TextButton(onPressed: widget.reload, child: const Text('Refresh')),
+      ];
+    }
+    if (payment['dev_mode'] == true) {
+      return [FilledButton(onPressed: _busy ? null : _pay, child: Text('Pay (test) ${rupees(_b['fee_total_paise'] as int)}'))];
+    }
+    // shortcut: no Razorpay checkout yet, only dev-mode payments; add razorpay_flutter when keys exist.
+    return [Text('Online payment is not available in this build yet.', style: t.bodyMedium, textAlign: TextAlign.center)];
+  }
+
+  List<Widget> _done(TextTheme t, String title, String body) => [
+        const SizedBox(height: 8),
+        Center(
+          child: Container(
+            width: 64,
+            height: 64,
+            decoration: const BoxDecoration(color: AppColors.successSoft, shape: BoxShape.circle),
+            child: const Icon(Icons.check, color: AppColors.success, size: 34),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text(title, style: t.headlineMedium, textAlign: TextAlign.center),
+        const SizedBox(height: 6),
+        Text(body, style: t.bodyMedium?.copyWith(color: AppColors.muted), textAlign: TextAlign.center),
+        const SizedBox(height: 24),
+        _summary(t, payNow: false),
+      ];
+
+  List<Widget> _doneActions() {
     final rideId = (_b['ride'] as Json)['id'] as String;
     return [
-      const Icon(Icons.check_circle, color: AppColors.success, size: 48),
-      const SizedBox(height: 12),
-      Text(title, style: t.headlineMedium, textAlign: TextAlign.center),
-      const SizedBox(height: 8),
-      Text(body, style: t.bodyMedium, textAlign: TextAlign.center),
-      const SizedBox(height: 24),
       FilledButton(onPressed: () => context.push(Routes.booking(_b['id'] as String)), child: const Text('View booking')),
-      const SizedBox(height: 12),
+      const SizedBox(height: 10),
       OutlinedButton(onPressed: () => context.push(Routes.chatForRide(rideId)), child: const Text('Message driver')),
     ];
   }
 
-  List<Widget> _closed(BuildContext context, String message) => [
-        Text(message, style: Theme.of(context).textTheme.bodyLarge),
+  List<Widget> _closed(TextTheme t, String message) => [
+        _summary(t, payNow: false),
         const SizedBox(height: 16),
+        Text(message, style: t.bodyLarge),
+      ];
+
+  List<Widget> _backActions() => [
         OutlinedButton(
           onPressed: () => context.canPop() ? context.pop() : context.go(Routes.search),
           child: const Text('Back'),
@@ -174,7 +260,8 @@ class _Row extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: t.bodyMedium)),
+          Expanded(child: Text(label, style: t.bodyMedium?.copyWith(color: AppColors.muted))),
+          const SizedBox(width: 12),
           Text(value, style: t.titleSmall),
         ],
       ),
