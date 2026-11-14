@@ -287,3 +287,65 @@ func TestMessageLimitAcrossConversations(t *testing.T) {
 		t.Fatalf("stored %d messages, statuses %v; want 20 and one 201 + one 429", n, got)
 	}
 }
+
+func TestOpenForBooking(t *testing.T) {
+	e := newEnv(t)
+	driver, dTok := e.user(true)
+	pass, pTok := e.user(true)
+	_, oTok := e.user(true)
+	ride := e.ride(driver)
+	booking := func(status string) string {
+		id := uuid.Must(uuid.NewV7())
+		e.exec(`INSERT INTO bookings (id, ride_id, passenger_id, seats, seat_price_paise, fee_total_paise, status, hold_expires_at, idempotency_key, request_hash)
+			VALUES ($1, $2, $3, 1, 0, 0, $4, now(), $5, 'h')`, id, ride, pass, status, id.String())
+		return id.String()
+	}
+	var b string
+	for _, st := range []string{"declined", "cancelled", "expired", "awaiting_payment"} {
+		b = booking(st)
+		e.want(e.do("POST", "/v1/bookings/"+b+"/conversation", dTok, nil), 409, "invalid_state")
+	}
+	e.exec(`UPDATE bookings SET status = 'confirmed' WHERE id = $1`, b) // the live awaiting_payment one
+	e.want(e.do("POST", "/v1/bookings/"+b+"/conversation", oTok, nil), 404, "not_found")
+	e.want(e.do("POST", "/v1/bookings/"+uuid.NewString()+"/conversation", dTok, nil), 404, "not_found")
+
+	// Driver first, concurrently: one conversation for (ride, passenger).
+	ids := make([]string, 8)
+	var wg sync.WaitGroup
+	for i := range ids {
+		wg.Go(func() {
+			r := e.do("POST", "/v1/bookings/"+b+"/conversation", dTok, nil)
+			if r.code == 200 {
+				ids[i] = r.body["id"].(string)
+			}
+		})
+	}
+	wg.Wait()
+	for _, id := range ids {
+		if id == "" || id != ids[0] {
+			t.Fatalf("concurrent opens: %v", ids)
+		}
+	}
+	r := e.do("POST", "/v1/bookings/"+b+"/conversation", pTok, nil)
+	e.want(r, 200, "")
+	if r.body["id"] != ids[0] || r.body["passenger"].(map[string]any)["id"] != pass.String() || r.body["driver"].(map[string]any)["id"] != driver.String() {
+		t.Fatalf("passenger open: %v", r.body)
+	}
+	if r := e.do("POST", "/v1/rides/"+ride.String()+"/conversation", pTok, nil); r.body["id"] != ids[0] {
+		t.Fatalf("ride open differs: %v", r.body)
+	}
+	var n int
+	if err := e.pool.QueryRow(context.Background(), `SELECT count(*) FROM conversations`).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("conversations %d %v", n, err)
+	}
+	// The driver can now message first.
+	e.want(e.do("POST", "/v1/conversations/"+ids[0]+"/messages", dTok, map[string]string{"client_msg_id": "1", "body": "Hi, I'm at the gate"}), 201, "")
+
+	e.exec(`UPDATE bookings SET status = 'completed' WHERE id = $1`, b)
+	e.want(e.do("POST", "/v1/bookings/"+b+"/conversation", dTok, nil), 200, "")
+	e.exec(`UPDATE bookings SET status = 'pending_approval' WHERE id = $1`, b)
+	e.want(e.do("POST", "/v1/bookings/"+b+"/conversation", pTok, nil), 200, "")
+
+	_, bareTok := e.user(false)
+	e.want(e.do("POST", "/v1/bookings/"+b+"/conversation", bareTok, nil), 403, "")
+}

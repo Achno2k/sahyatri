@@ -11,6 +11,8 @@ import (
 
 type Service interface {
 	Open(ctx context.Context, rideID, passengerID uuid.UUID) (Conversation, error)
+	// OpenForBooking lets either side of a booking open its conversation.
+	OpenForBooking(ctx context.Context, callerID, bookingID uuid.UUID) (Conversation, error)
 	List(ctx context.Context, userID uuid.UUID) (ConversationList, error)
 	Messages(ctx context.Context, userID, convID uuid.UUID, afterSeq int64, limit int) (MessageList, error)
 	// Send stores a message and pushes it to both parties' sockets after commit. created is false for a repeat.
@@ -32,6 +34,19 @@ func (s *service) Open(ctx context.Context, rideID, passengerID uuid.UUID) (Conv
 	if err != nil {
 		return Conversation{}, err
 	}
+	return s.byID(ctx, passengerID, id)
+}
+
+func (s *service) OpenForBooking(ctx context.Context, callerID, bookingID uuid.UUID) (Conversation, error) {
+	id, passengerID, err := s.repo.OpenForBooking(ctx, callerID, bookingID)
+	if err != nil {
+		return Conversation{}, err
+	}
+	return s.byID(ctx, passengerID, id)
+}
+
+// byID loads one conversation as its passenger, who always sees it (the driver only once it has a message).
+func (s *service) byID(ctx context.Context, passengerID, id uuid.UUID) (Conversation, error) {
 	rows, err := s.repo.List(ctx, passengerID, &id)
 	if err != nil {
 		return Conversation{}, err

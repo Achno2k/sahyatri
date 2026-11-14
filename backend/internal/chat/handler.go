@@ -31,6 +31,18 @@ func (h Handler) open(r *http.Request) (httpx.Response, error) {
 	return httpx.OK(c), nil
 }
 
+func (h Handler) openForBooking(r *http.Request) (httpx.Response, error) {
+	bookingID, err := httpx.PathUUID(r, "id")
+	if err != nil {
+		return httpx.Response{}, err
+	}
+	c, err := h.svc.OpenForBooking(r.Context(), authn.User(r).UserID, bookingID)
+	if err != nil {
+		return httpx.Response{}, err
+	}
+	return httpx.OK(c), nil
+}
+
 func (h Handler) list(r *http.Request) (httpx.Response, error) {
 	l, err := h.svc.List(r.Context(), authn.User(r).UserID)
 	if err != nil {

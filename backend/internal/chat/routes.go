@@ -16,6 +16,7 @@ func Mount(public, authed chi.Router, svc Service, hub *Hub, tokens *authn.Token
 	needOnboarding := authn.RequireOnboarded(onboarded)
 	public.Get("/ws", http.HandlerFunc(h.ws))
 	authed.With(needOnboarding).Post("/rides/{id}/conversation", httpx.Handle(h.open))
+	authed.With(needOnboarding).Post("/bookings/{id}/conversation", httpx.Handle(h.openForBooking))
 	authed.Get("/conversations", httpx.Handle(h.list))
 	authed.Get("/conversations/{id}/messages", httpx.Handle(h.messages))
 	authed.With(needOnboarding).Post("/conversations/{id}/messages", httpx.Handle(h.send))

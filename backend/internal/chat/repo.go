@@ -26,6 +26,9 @@ type Sent struct {
 type Repo interface {
 	// Open returns the passenger's conversation for the ride, creating it if needed.
 	Open(ctx context.Context, rideID, passengerID uuid.UUID) (uuid.UUID, error)
+	// OpenForBooking returns the conversation of the booking's ride and passenger, creating it if needed,
+	// and the passenger's ID. The caller must be that passenger or the ride's driver.
+	OpenForBooking(ctx context.Context, callerID, bookingID uuid.UUID) (convID, passengerID uuid.UUID, err error)
 	// List returns the user's conversations, or only conversation id when id is set.
 	List(ctx context.Context, userID uuid.UUID, id *uuid.UUID) ([]dbq.ListConversationsRow, error)
 	Messages(ctx context.Context, userID, convID uuid.UUID, afterSeq int64, limit int) ([]dbq.Message, error)
@@ -69,6 +72,30 @@ func (r pgRepo) Open(ctx context.Context, rideID, passengerID uuid.UUID) (uuid.U
 		return q.InsertConversation(ctx, dbq.InsertConversationParams{ID: id, RideID: rideID, PassengerID: passengerID})
 	})
 	return id, err
+}
+
+func (r pgRepo) OpenForBooking(ctx context.Context, callerID, bookingID uuid.UUID) (uuid.UUID, uuid.UUID, error) {
+	q := dbq.New(r.pool)
+	b, err := q.GetChatBooking(ctx, bookingID)
+	if db.IsNoRows(err) || (err == nil && callerID != b.PassengerID && callerID != b.DriverID) {
+		return uuid.Nil, uuid.Nil, httpx.ErrNotFound
+	}
+	if err != nil {
+		return uuid.Nil, uuid.Nil, err
+	}
+	switch b.Status {
+	case dbq.BookingStatusPendingApproval, dbq.BookingStatusConfirmed, dbq.BookingStatusCompleted:
+	default:
+		return uuid.Nil, uuid.Nil, errInvalidState
+	}
+	// No daily limit here: every such conversation is backed by a paid booking.
+	if err := q.InsertConversationIfAbsent(ctx, dbq.InsertConversationIfAbsentParams{
+		ID: uuid.Must(uuid.NewV7()), RideID: b.RideID, PassengerID: b.PassengerID,
+	}); err != nil {
+		return uuid.Nil, uuid.Nil, err
+	}
+	id, err := q.GetConversationID(ctx, dbq.GetConversationIDParams{RideID: b.RideID, PassengerID: b.PassengerID})
+	return id, b.PassengerID, err
 }
 
 func (r pgRepo) List(ctx context.Context, userID uuid.UUID, id *uuid.UUID) ([]dbq.ListConversationsRow, error) {

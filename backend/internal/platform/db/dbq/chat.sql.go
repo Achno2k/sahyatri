@@ -35,6 +35,29 @@ func (q *Queries) CountMessagesSince(ctx context.Context, senderID uuid.UUID) (i
 	return count, err
 }
 
+const getChatBooking = `-- name: GetChatBooking :one
+SELECT b.ride_id, b.passenger_id, b.status, r.driver_id FROM bookings b JOIN rides r ON r.id = b.ride_id WHERE b.id = $1
+`
+
+type GetChatBookingRow struct {
+	RideID      uuid.UUID
+	PassengerID uuid.UUID
+	Status      BookingStatus
+	DriverID    uuid.UUID
+}
+
+func (q *Queries) GetChatBooking(ctx context.Context, id uuid.UUID) (GetChatBookingRow, error) {
+	row := q.db.QueryRow(ctx, getChatBooking, id)
+	var i GetChatBookingRow
+	err := row.Scan(
+		&i.RideID,
+		&i.PassengerID,
+		&i.Status,
+		&i.DriverID,
+	)
+	return i, err
+}
+
 const getChatRide = `-- name: GetChatRide :one
 SELECT id, driver_id FROM rides WHERE id = $1
 `
@@ -120,6 +143,22 @@ type InsertConversationParams struct {
 
 func (q *Queries) InsertConversation(ctx context.Context, arg InsertConversationParams) error {
 	_, err := q.db.Exec(ctx, insertConversation, arg.ID, arg.RideID, arg.PassengerID)
+	return err
+}
+
+const insertConversationIfAbsent = `-- name: InsertConversationIfAbsent :exec
+INSERT INTO conversations (id, ride_id, passenger_id) VALUES ($1, $2, $3) ON CONFLICT (ride_id, passenger_id) DO NOTHING
+`
+
+type InsertConversationIfAbsentParams struct {
+	ID          uuid.UUID
+	RideID      uuid.UUID
+	PassengerID uuid.UUID
+}
+
+// The UNIQUE (ride_id, passenger_id) constraint settles concurrent opens.
+func (q *Queries) InsertConversationIfAbsent(ctx context.Context, arg InsertConversationIfAbsentParams) error {
+	_, err := q.db.Exec(ctx, insertConversationIfAbsent, arg.ID, arg.RideID, arg.PassengerID)
 	return err
 }
 

@@ -18,7 +18,10 @@ const (
 	maxMessagesPerMinute      = 20
 )
 
-var errOwnRide = httpx.E(http.StatusConflict, "own_ride", "You cannot chat about your own ride.")
+var (
+	errOwnRide      = httpx.E(http.StatusConflict, "own_ride", "You cannot chat about your own ride.")
+	errInvalidState = httpx.E(http.StatusConflict, "invalid_state", "Chat opens once the booking is paid.")
+)
 
 func errRateLimited(msg string, retryAfter time.Duration) error {
 	return &httpx.Error{Status: http.StatusTooManyRequests, Code: "rate_limited", Message: msg, RetryAfter: int(retryAfter / time.Second)}
