@@ -49,12 +49,12 @@ void main() {
     await waitFor(t, find.text('Add your vehicle first'));
     await shot(t, 'publish-no-vehicle');
     await tapIt(t, find.widgetWithText(FilledButton, 'Add vehicle'));
-    await waitFor(t, find.widgetWithText(TextField, 'Make'));
+    await waitFor(t, find.byKey(const Key('Make')));
     await shot(t, 'vehicle-form-empty');
-    await type(t, find.widgetWithText(TextField, 'Make'), 'Maruti', keyboardShot: 'vehicle-form-keyboard');
-    await type(t, find.widgetWithText(TextField, 'Model'), 'Dzire');
-    await type(t, find.widgetWithText(TextField, 'Colour'), 'White');
-    await type(t, find.widgetWithText(TextField, 'Number plate'), 'RJ27CD${run}42');
+    await type(t, find.byKey(const Key('Make')), 'Maruti', keyboardShot: 'vehicle-form-keyboard');
+    await type(t, find.byKey(const Key('Model')), 'Dzire');
+    await type(t, find.byKey(const Key('Colour')), 'White');
+    await type(t, find.byKey(const Key('Number plate')), 'RJ27CD${run}42');
     await hideKeyboard(t);
     await shot(t, 'vehicle-form-filled');
     await tapIt(t, find.widgetWithText(FilledButton, 'Save'));
@@ -64,9 +64,9 @@ void main() {
     await tab(t, 'Publish');
     await waitFor(t, find.text('Seats to offer'));
     await shot(t, 'publish-empty');
-    await pickPlace(t, 'Leaving from', 'Ud', 'Udaipur', sheetShot: 'place-sheet');
-    await pickPlace(t, 'Going to', 'Sh', 'Shimla');
-    await tapIt(t, find.text('Date and time'));
+    await pickPlace(t, 'LEAVING FROM', 'Ud', 'Udaipur', sheetShot: 'place-sheet');
+    await pickPlace(t, 'GOING TO', 'Sh', 'Shimla');
+    await tapIt(t, find.text('DEPARTURE'));
     await waitFor(t, find.text('OK'));
     await shot(t, 'date-picker');
     // Tomorrow: bookings close a couple of hours before departure.
@@ -75,14 +75,13 @@ void main() {
     await waitFor(t, find.text('OK'));
     await shot(t, 'time-picker');
     await tapIt(t, find.text('OK'));
-    await tapIt(t, find.descendant(of: find.byType(SegmentedButton<int>), matching: find.text('2')));
-    await type(t, find.widgetWithText(TextField, 'Price per seat'), '650', keyboardShot: 'publish-price-keyboard');
+    await type(t, find.byKey(const Key('price')), '650', keyboardShot: 'publish-price-keyboard');
     await hideKeyboard(t);
     await shot(t, 'publish-filled-top');
     await t.scrollUntilVisible(find.text('Publish ride'), 200, scrollable: find.byType(Scrollable).first);
     await shot(t, 'publish-filled-bottom');
     await tapIt(t, find.text('Publish ride'));
-    await waitFor(t, find.text('Ride published'));
+    await waitFor(t, find.text('Your ride is live'));
     await shot(t, 'ride-published');
 
     await signOut(t, 'driver');
