@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -58,6 +59,12 @@ void main() {
     expect(find.text('AP'), findsOneWidget);
   });
 
+  testWidgets('a photo that fails to load falls back to initials', (tester) async {
+    await openProfile(tester, FakeApi({'GET /me': (_) => (200, {...fullMe(), 'photo_url': 'https://cdn.test/missing.png'})}));
+    await tester.pumpAndSettle();
+    expect(find.text('AP'), findsOneWidget);
+  });
+
   testWidgets('shows rating average and count', (tester) async {
     await openProfile(tester, FakeApi({'GET /me': (_) => (200, fullMe(ratingAvg: 4.5, ratingCount: 11))}));
     expect(find.text('4.5 ★ · 11 ratings'), findsOneWidget);
@@ -92,6 +99,24 @@ void main() {
     expect(sent.last['email'], 'adi@example.com');
     expect(find.text('Edit profile'), findsOneWidget); // back on the profile list row
     expect(find.text('Happy to stop for chai.'), findsOneWidget);
+  });
+
+  testWidgets('a field error that arrives after Back is ignored', (tester) async {
+    final reply = Completer<(int, Object?)>();
+    await openProfile(tester, FakeApi({'GET /me': (_) => (200, fullMe()), 'PATCH /me': (_) => reply.future}));
+    await tapVisible(tester, find.text('Edit profile'));
+    await tester.enterText(find.widgetWithText(TextField, 'Email (optional)'), 'bad@');
+    await tester.ensureVisible(find.text('Save'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    expect(find.text('Saving…'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    reply.complete((422, envelope('validation_error', 'Some fields are invalid.', {'email': 'must be a valid email'})));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Edit profile'), findsOneWidget); // still on the profile
   });
 
   testWidgets('log out asks first, then signs out to welcome', (tester) async {

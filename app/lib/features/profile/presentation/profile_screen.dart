@@ -146,6 +146,7 @@ class _ProfileAvatarState extends ConsumerState<ProfileAvatar> {
   Widget build(BuildContext context) {
     final url = widget.me.photoUrl;
     final initials = widget.me.name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).map((w) => w[0]).join();
+    final placeholder = Text(initials.toUpperCase(), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700));
     return Semantics(
       button: true,
       label: 'Change photo',
@@ -160,14 +161,16 @@ class _ProfileAvatarState extends ConsumerState<ProfileAvatar> {
               shape: BoxShape.circle,
               color: AppColors.accent,
               border: Border.all(color: AppColors.ink, width: 3),
-              image: url == null ? null : DecorationImage(image: NetworkImage(url), fit: BoxFit.cover),
             ),
             alignment: Alignment.center,
             child: _busy
                 ? const CircularProgressIndicator(color: AppColors.ink)
                 : url == null
-                    ? Text(initials.toUpperCase(), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700))
-                    : null,
+                    ? placeholder
+                    // photo_url can point at a missing object after a failed upload: fall back to initials.
+                    : ClipOval(
+                        child: Image.network(url, width: 70, height: 70, fit: BoxFit.cover, errorBuilder: (_, _, _) => placeholder),
+                      ),
           ),
           Positioned(
             right: -4,

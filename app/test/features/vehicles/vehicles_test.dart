@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sahyatri/core/api/token_store.dart';
@@ -77,6 +79,26 @@ void main() {
     expect(sent.last, {'make': 'Hyundai', 'model': 'Venue', 'color': 'Grey', 'plate': 'MH 12 AB 1234', 'passenger_seats': 2});
     expect(find.text('Hyundai Venue · Grey'), findsOneWidget);
     expect(find.text('MH12AB1234 · 2 passenger seats'), findsOneWidget);
+  });
+
+  testWidgets('a field error that arrives after Back is ignored', (tester) async {
+    final reply = Completer<(int, Object?)>();
+    await openVehicles(tester, {'GET /vehicles': (_) => (200, {'items': []}), 'POST /vehicles': (_) => reply.future});
+    await tester.tap(find.text('Add vehicle'));
+    await tester.pumpAndSettle();
+    for (final f in ['Make', 'Model', 'Colour', 'Number plate']) {
+      await tester.enterText(field(f), 'ABCD');
+    }
+    await tester.ensureVisible(find.text('Save'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    expect(find.text('Saving…'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    reply.complete((422, envelope('validation_error', 'Some fields are invalid.', {'plate': 'not a valid plate'})));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('edit a vehicle', (tester) async {

@@ -31,20 +31,28 @@ class VehiclesController extends AutoDisposeAsyncNotifier<List<Vehicle>> {
     return [for (final v in body['items'] as List) Vehicle.fromJson(v as Map<String, dynamic>)];
   }
 
-  List<Vehicle> get _list => state.valueOrNull ?? const [];
+  /// Applies [f] to the loaded list. Waits for the first load so a mutation never replaces a list still in flight;
+  /// if that load failed, reloads instead.
+  Future<void> _update(List<Vehicle> Function(List<Vehicle>) f) async {
+    try {
+      state = AsyncData(f(await future));
+    } on Object {
+      ref.invalidateSelf();
+    }
+  }
 
   Future<void> add(Map<String, dynamic> fields) async {
     final v = Vehicle.fromJson((await _api.post('/vehicles', data: fields)) as Map<String, dynamic>);
-    state = AsyncData([..._list, v]);
+    await _update((l) => [for (final o in l) if (o.id != v.id) o, v]);
   }
 
   Future<void> edit(String id, Map<String, dynamic> fields) async {
     final v = Vehicle.fromJson((await _api.patch('/vehicles/$id', data: fields)) as Map<String, dynamic>);
-    state = AsyncData([for (final o in _list) o.id == id ? v : o]);
+    await _update((l) => [for (final o in l) o.id == id ? v : o]);
   }
 
   Future<void> remove(String id) async {
     await _api.delete('/vehicles/$id');
-    state = AsyncData([for (final o in _list) if (o.id != id) o]);
+    await _update((l) => [for (final o in l) if (o.id != id) o]);
   }
 }
