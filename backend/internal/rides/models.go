@@ -1,6 +1,7 @@
 package rides
 
 import (
+	"math"
 	"time"
 	"unicode/utf8"
 
@@ -119,17 +120,33 @@ func photoURL(base string, key *string) *string {
 	return &u
 }
 
+// PointIn is a request place point. Pointers make a missing or null lat/lng a 422, not 0.
+type PointIn struct {
+	Name string   `json:"name"`
+	Lat  *float64 `json:"lat"`
+	Lng  *float64 `json:"lng"`
+}
+
+// StopIn is a request stop.
+type StopIn struct {
+	PointIn
+	ArriveAt *time.Time `json:"arrive_at"`
+}
+
+// point is the validated value; call only after Validate.
+func (p PointIn) point() PlacePoint { return PlacePoint{p.Name, *p.Lat, *p.Lng} }
+
 // CreateRequest is the RideCreate body.
 type CreateRequest struct {
-	VehicleID   uuid.UUID  `json:"vehicle_id"`
-	Origin      PlacePoint `json:"origin"`
-	Destination PlacePoint `json:"destination"`
-	DepartAt    time.Time  `json:"depart_at"`
-	SeatsTotal  int        `json:"seats_total"`
-	PricePaise  int        `json:"price_paise"`
-	BookingMode string     `json:"booking_mode"`
-	Note        *string    `json:"note"`
-	Stops       []Stop     `json:"stops"`
+	VehicleID   uuid.UUID `json:"vehicle_id"`
+	Origin      PointIn   `json:"origin"`
+	Destination PointIn   `json:"destination"`
+	DepartAt    time.Time `json:"depart_at"`
+	SeatsTotal  int       `json:"seats_total"`
+	PricePaise  *int      `json:"price_paise"`
+	BookingMode string    `json:"booking_mode"`
+	Note        *string   `json:"note"`
+	Stops       []StopIn  `json:"stops"`
 }
 
 func (c *CreateRequest) Validate() error {
@@ -139,20 +156,25 @@ func (c *CreateRequest) Validate() error {
 	checkPoint(v, "destination", c.Destination)
 	v.Check(!c.DepartAt.IsZero(), "depart_at", "required")
 	v.Check(c.SeatsTotal >= 1 && c.SeatsTotal <= 6, "seats_total", "must be 1 to 6")
-	v.Check(c.PricePaise >= 0, "price_paise", "must be 0 or more")
+	v.Check(c.PricePaise != nil && validPrice(*c.PricePaise), "price_paise", priceMsg)
 	v.Check(validMode(c.BookingMode), "booking_mode", "must be instant or approval")
 	v.Check(c.Note == nil || utf8.RuneCountInString(*c.Note) <= 1000, "note", "max 1000 characters")
 	v.Check(len(c.Stops) <= 5, "stops", "max 5")
 	for _, s := range c.Stops {
-		v.Check(s.Name != "" && utf8.RuneCountInString(s.Name) <= 200 && places.ValidLatLng(s.Lat, s.Lng), "stops", "each needs a name (max 200) and a valid lat/lng")
+		checkPoint(v, "stops", s.PointIn)
 	}
 	return v.Err()
 }
 
-func checkPoint(v httpx.Fields, field string, p PlacePoint) {
+func checkPoint(v httpx.Fields, field string, p PointIn) {
 	v.Check(p.Name != "" && utf8.RuneCountInString(p.Name) <= 200, field+".name", "must be 1 to 200 characters")
-	v.Check(places.ValidLatLng(p.Lat, p.Lng), field, "lat must be -90 to 90 and lng -180 to 180")
+	v.Check(p.Lat != nil && p.Lng != nil && places.ValidLatLng(*p.Lat, *p.Lng), field, "lat (-90 to 90) and lng (-180 to 180) are required")
 }
+
+const priceMsg = "must be 0 to 2147483647"
+
+// validPrice bounds price_paise to the int column (storage limit, not a business cap).
+func validPrice(p int) bool { return p >= 0 && p <= math.MaxInt32 }
 
 func validMode(m string) bool {
 	return m == string(dbq.BookingModeInstant) || m == string(dbq.BookingModeApproval)
@@ -181,7 +203,7 @@ func (p *PatchRequest) Validate() error {
 	v.Check(p.Note.Null || utf8.RuneCountInString(p.Note.V) <= 1000, "note", "max 1000 characters")
 	v.Check(!p.DepartAt.Null, "depart_at", "cannot be null")
 	v.Check(!p.SeatsTotal.Null && (!p.SeatsTotal.Set || p.SeatsTotal.V >= 1 && p.SeatsTotal.V <= 6), "seats_total", "must be 1 to 6")
-	v.Check(!p.PricePaise.Null && p.PricePaise.V >= 0, "price_paise", "must be 0 or more")
+	v.Check(!p.PricePaise.Null && validPrice(p.PricePaise.V), "price_paise", priceMsg)
 	v.Check(!p.BookingMode.Null && (!p.BookingMode.Set || validMode(p.BookingMode.V)), "booking_mode", "must be instant or approval")
 	v.Check(!p.VehicleID.Null && (!p.VehicleID.Set || p.VehicleID.V != uuid.Nil), "vehicle_id", "required")
 	return v.Err()

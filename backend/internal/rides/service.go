@@ -57,8 +57,8 @@ func (s *service) Create(ctx context.Context, userID uuid.UUID, in CreateRequest
 	if !in.DepartAt.After(s.now()) {
 		return Ride{}, httpx.Invalid("depart_at", "must be in the future")
 	}
-	route, err := s.places.Route(ctx, places.LatLng{Lat: in.Origin.Lat, Lng: in.Origin.Lng},
-		places.LatLng{Lat: in.Destination.Lat, Lng: in.Destination.Lng})
+	origin, dest := in.Origin.point(), in.Destination.point()
+	route, err := s.places.Route(ctx, places.LatLng{Lat: origin.Lat, Lng: origin.Lng}, places.LatLng{Lat: dest.Lat, Lng: dest.Lng})
 	if err != nil {
 		return Ride{}, err
 	}
@@ -71,13 +71,18 @@ func (s *service) Create(ctx context.Context, userID uuid.UUID, in CreateRequest
 		p := dbq.RidesInsertParams{
 			ID: id, DriverID: userID, VehicleID: v.ID,
 			VehicleMake: v.Make, VehicleModel: v.Model, VehicleColor: v.Color, VehiclePlate: v.Plate,
-			OriginName: in.Origin.Name, OriginLat: in.Origin.Lat, OriginLng: in.Origin.Lng,
-			DestName: in.Destination.Name, DestLat: in.Destination.Lat, DestLng: in.Destination.Lng,
+			OriginName: origin.Name, OriginLat: origin.Lat, OriginLng: origin.Lng,
+			DestName: dest.Name, DestLat: dest.Lat, DestLng: dest.Lng,
 			DepartAt: in.DepartAt.UTC(), DistanceM: int32(route.DistanceM), DurationS: int32(route.DurationS),
-			RoutePolyline: route.Polyline, SeatsTotal: int32(in.SeatsTotal), PricePaise: int32(in.PricePaise),
+			RoutePolyline: route.Polyline, SeatsTotal: int32(in.SeatsTotal), PricePaise: int32(*in.PricePaise),
 			FeePaise: int32(FeePaise(route.DistanceM)), BookingMode: dbq.BookingMode(in.BookingMode), Note: in.Note,
 		}
-		if err := tx.Insert(ctx, p, in.Stops); err != nil {
+		stops := make([]Stop, len(in.Stops))
+		for i, st := range in.Stops {
+			pt := st.point()
+			stops[i] = Stop{Name: pt.Name, Lat: pt.Lat, Lng: pt.Lng, ArriveAt: st.ArriveAt}
+		}
+		if err := tx.Insert(ctx, p, stops); err != nil {
 			return err
 		}
 		return tx.EnqueueComplete(ctx, id, completeAt(p.DepartAt, p.DurationS))
@@ -201,14 +206,13 @@ func (s *service) Update(ctx context.Context, userID, rideID uuid.UUID, in Patch
 			if in.VehicleID.Set {
 				p.VehicleID = in.VehicleID.V
 			}
-			if in.VehicleID.Set || in.SeatsTotal.Set {
-				v, err := lockOwnVehicle(ctx, tx, p.VehicleID, userID, int(p.SeatsTotal))
-				if err != nil {
-					return err
-				}
-				if in.VehicleID.Set { // re-snapshot only on a vehicle change
-					p.VehicleMake, p.VehicleModel, p.VehicleColor, p.VehiclePlate = v.Make, v.Model, v.Color, v.Plate
-				}
+			// Every locked-field edit re-checks the resulting vehicle and seats under the vehicle lock (LLD).
+			v, err := lockOwnVehicle(ctx, tx, p.VehicleID, userID, int(p.SeatsTotal))
+			if err != nil {
+				return err
+			}
+			if in.VehicleID.Set { // re-snapshot only on a vehicle change
+				p.VehicleMake, p.VehicleModel, p.VehicleColor, p.VehiclePlate = v.Make, v.Model, v.Color, v.Plate
 			}
 			// The old job stays queued; its handler checks the current due time and reschedules or no-ops.
 			if !p.DepartAt.Equal(cur.DepartAt) {

@@ -28,11 +28,15 @@ func TestSearchRides(t *testing.T) {
 	exec(`INSERT INTO vehicles (id, owner_id, make, model, color, plate, passenger_seats) VALUES ($1, $2, 'Tata', 'Nexon', 'Blue', 'MH14CD5678', 4)`, car, driver)
 
 	rs := rides.NewService(rides.NewRepo(pool), places.NewDev(places.NewDevRepo()), "")
-	pune, mumbai := rides.PlacePoint{Name: "Pune", Lat: 18.5204, Lng: 73.8567}, rides.PlacePoint{Name: "Mumbai", Lat: 19.0760, Lng: 72.8777}
-	publish := func(at time.Time, from rides.PlacePoint, seats int) uuid.UUID {
+	pt := func(name string, lat, lng float64) rides.PointIn {
+		return rides.PointIn{Name: name, Lat: &lat, Lng: &lng}
+	}
+	pune, mumbai := pt("Pune", 18.5204, 73.8567), pt("Mumbai", 19.0760, 72.8777)
+	price := 0
+	publish := func(at time.Time, from rides.PointIn, seats int) uuid.UUID {
 		t.Helper()
 		r, err := rs.Create(ctx, driver, rides.CreateRequest{VehicleID: car, Origin: from, Destination: mumbai, DepartAt: at,
-			SeatsTotal: seats, BookingMode: "instant"})
+			SeatsTotal: seats, PricePaise: &price, BookingMode: "instant"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -41,8 +45,8 @@ func TestSearchRides(t *testing.T) {
 
 	n := time.Now().In(IST).AddDate(0, 0, 5)
 	day := time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, IST)
-	near := rides.PlacePoint{Name: "Near Pune", Lat: pune.Lat + 0.09, Lng: pune.Lng} // ~10 km
-	far := rides.PlacePoint{Name: "Far", Lat: pune.Lat + 0.18, Lng: pune.Lng}        // ~20 km
+	near := pt("Near Pune", *pune.Lat+0.09, *pune.Lng) // ~10 km
+	far := pt("Far", *pune.Lat+0.18, *pune.Lng)        // ~20 km
 
 	first := publish(day, pune, 3)                              // 00:00 IST: inside
 	last := publish(day.Add(24*time.Hour-time.Minute), pune, 3) // 23:59 IST: inside
@@ -55,12 +59,12 @@ func TestSearchRides(t *testing.T) {
 	exec(`UPDATE rides SET status = 'cancelled' WHERE id = $1`, cancelled)
 	// Destination ~20 km off.
 	if _, err := rs.Create(ctx, driver, rides.CreateRequest{VehicleID: car, Origin: pune, DepartAt: day.Add(14 * time.Hour),
-		Destination: rides.PlacePoint{Name: "Far", Lat: mumbai.Lat + 0.18, Lng: mumbai.Lng}, SeatsTotal: 3, BookingMode: "instant"}); err != nil {
+		Destination: pt("Far", *mumbai.Lat+0.18, *mumbai.Lng), SeatsTotal: 3, PricePaise: &price, BookingMode: "instant"}); err != nil {
 		t.Fatal(err)
 	}
 
 	s := NewService(NewRepo(pool), "")
-	q := Query{From: places.LatLng{Lat: pune.Lat, Lng: pune.Lng}, To: places.LatLng{Lat: mumbai.Lat, Lng: mumbai.Lng}, Date: day, Seats: 2, Limit: 20}
+	q := Query{From: places.LatLng{Lat: *pune.Lat, Lng: *pune.Lng}, To: places.LatLng{Lat: *mumbai.Lat, Lng: *mumbai.Lng}, Date: day, Seats: 2, Limit: 20}
 	ids := func(p Page) []uuid.UUID {
 		out := []uuid.UUID{}
 		for _, r := range p.Items {

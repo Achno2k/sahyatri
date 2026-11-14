@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -64,9 +67,12 @@ func wantErr(t *testing.T, err error, code, field string) {
 	}
 }
 
+func pt(name string, lat, lng float64) PointIn { return PointIn{Name: name, Lat: &lat, Lng: &lng} }
+func price(n int) *int                         { return &n }
+
 var (
-	pune   = PlacePoint{"Pune", 18.5204, 73.8567}
-	mumbai = PlacePoint{"Mumbai", 19.0760, 72.8777}
+	pune   = pt("Pune", 18.5204, 73.8567)
+	mumbai = pt("Mumbai", 19.0760, 72.8777)
 )
 
 func setup(t *testing.T) (*pgxpool.Pool, Service) {
@@ -82,14 +88,14 @@ func TestPublish(t *testing.T) {
 	car := newVehicle(t, pool, driver, 4)
 	depart := time.Now().Add(48 * time.Hour).Truncate(time.Second)
 	in := CreateRequest{VehicleID: car, Origin: pune, Destination: mumbai, DepartAt: depart, SeatsTotal: 3,
-		PricePaise: 50000, BookingMode: "instant", Stops: []Stop{{Name: "Lonavala", Lat: 18.7546, Lng: 73.4062}}}
+		PricePaise: price(50000), BookingMode: "instant", Stops: []StopIn{{PointIn: pt("Lonavala", 18.7546, 73.4062)}}}
 	must(t, in.Validate())
 
 	ride, err := s.Create(ctx, driver, in)
 	must(t, err)
 	if ride.FeePaise != 1900 || ride.SeatsLeft != 3 || ride.SeatsTotal != 3 || !ride.IsDriver || ride.Vehicle.Plate == nil ||
 		len(ride.Stops) != 1 || ride.Stops[0].Name != "Lonavala" || ride.DistanceM < 150_000 || ride.RoutePolyline == "" ||
-		ride.Status != "scheduled" || ride.HasLiveBookings || ride.MyBooking != nil || ride.Origin != pune ||
+		ride.Status != "scheduled" || ride.HasLiveBookings || ride.MyBooking != nil || ride.Origin != pune.point() ||
 		ride.CreatedAt.Location() != time.UTC || ride.DepartAt.Location() != time.UTC {
 		t.Fatalf("ride: %+v", ride)
 	}
@@ -159,8 +165,8 @@ func TestPublish(t *testing.T) {
 }
 
 func TestValidateCreate(t *testing.T) {
-	in := CreateRequest{Origin: PlacePoint{"", 91, 0}, Destination: mumbai, SeatsTotal: 7, PricePaise: -1, BookingMode: "x",
-		Stops: make([]Stop, 6)}
+	in := CreateRequest{Origin: pt("", 91, 0), Destination: mumbai, SeatsTotal: 7, PricePaise: price(-1), BookingMode: "x",
+		Stops: make([]StopIn, 6)}
 	var e *httpx.Error
 	if !errors.As(in.Validate(), &e) {
 		t.Fatal("want validation error")
@@ -172,6 +178,36 @@ func TestValidateCreate(t *testing.T) {
 	}
 }
 
+func TestDecodeRequired(t *testing.T) {
+	decode := func(dst any, body string) error {
+		r := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
+		return httpx.Decode(r, dst)
+	}
+	ok := `{"vehicle_id":"0190a000-0000-7000-8000-0000000000aa","origin":{"name":"Pune","lat":18.52,"lng":73.85},
+		"destination":{"name":"Mumbai","lat":19.07,"lng":72.87},"depart_at":"2030-01-01T00:00:00Z","seats_total":1,
+		"price_paise":0,"booking_mode":"instant","stops":[{"name":"Lonavala","lat":18.75,"lng":73.4}]}`
+	must(t, decode(&CreateRequest{}, ok))
+	for name, c := range map[string]struct{ old, new, field string }{
+		"missing lat":      {`"name":"Pune","lat":18.52,`, `"name":"Pune",`, "origin"},
+		"null lng":         {`"lat":19.07,"lng":72.87`, `"lat":19.07,"lng":null`, "destination"},
+		"stop missing lng": {`"lat":18.75,"lng":73.4`, `"lat":18.75`, "stops"},
+		"missing price":    {`"price_paise":0,`, ``, "price_paise"},
+		"null price":       {`"price_paise":0`, `"price_paise":null`, "price_paise"},
+		"price over int32": {`"price_paise":0`, `"price_paise":4294967296`, "price_paise"},
+		"price just over":  {`"price_paise":0`, `"price_paise":2147483648`, "price_paise"},
+	} {
+		err := decode(&CreateRequest{}, strings.Replace(ok, c.old, c.new, 1))
+		var e *httpx.Error
+		if !errors.As(err, &e) || e.Fields[c.field] == "" {
+			t.Errorf("%s: want error on %s, got %v", name, c.field, err)
+		}
+	}
+	must(t, decode(&CreateRequest{}, strings.Replace(ok, `"price_paise":0`, `"price_paise":2147483647`, 1)))
+
+	wantErr(t, decode(&PatchRequest{}, `{"price_paise":4294967297}`), "validation_error", "price_paise")
+	must(t, decode(&PatchRequest{}, `{"price_paise":2147483647}`))
+}
+
 func TestPatch(t *testing.T) {
 	pool, s := setup(t)
 	ctx := context.Background()
@@ -180,7 +216,7 @@ func TestPatch(t *testing.T) {
 	car := newVehicle(t, pool, driver, 4)
 	depart := time.Now().Add(48 * time.Hour).Truncate(time.Second)
 	ride, err := s.Create(ctx, driver, CreateRequest{VehicleID: car, Origin: pune, Destination: mumbai, DepartAt: depart,
-		SeatsTotal: 2, PricePaise: 50000, BookingMode: "instant"})
+		SeatsTotal: 2, PricePaise: price(50000), BookingMode: "instant"})
 	must(t, err)
 
 	patch := func(user uuid.UUID, body string) (Ride, error) {
@@ -226,6 +262,20 @@ func TestPatch(t *testing.T) {
 	_, err = patch(driver, fmt.Sprintf(`{"vehicle_id": %q}`, newVehicle(t, pool, passenger, 6)))
 	wantErr(t, err, "validation_error", "vehicle_id")
 
+	// Departure-only edits still re-check the vehicle: capacity cut below the ride's seats, then deletion.
+	must(t, exec(pool, `UPDATE vehicles SET passenger_seats = 1 WHERE id = $1`, bigCar))
+	_, err = patch(driver, fmt.Sprintf(`{"depart_at": %q}`, newDepart.Add(time.Hour).Format(time.RFC3339)))
+	wantErr(t, err, "validation_error", "seats_total")
+	must(t, exec(pool, `UPDATE vehicles SET passenger_seats = 6, deleted_at = now() WHERE id = $1`, bigCar))
+	_, err = patch(driver, `{"price_paise": 1}`)
+	wantErr(t, err, "validation_error", "vehicle_id")
+	got, err = patch(driver, `{"note": "still editable"}`)
+	must(t, err)
+	if got.PricePaise != 50000 || !got.DepartAt.Equal(newDepart) {
+		t.Fatalf("rejected edits changed the ride: %+v", got)
+	}
+	must(t, exec(pool, `UPDATE vehicles SET deleted_at = NULL WHERE id = $1`, bigCar))
+
 	// A live booking locks everything but the note.
 	bookingID := uuid.Must(uuid.NewV7())
 	must(t, exec(pool, `INSERT INTO bookings (id, ride_id, passenger_id, seats, seat_price_paise, fee_total_paise, status, hold_expires_at, idempotency_key, request_hash)
@@ -259,7 +309,7 @@ func TestListMine(t *testing.T) {
 	ids := make([]uuid.UUID, 4)
 	for i := range ids {
 		r, err := s.Create(ctx, driver, CreateRequest{VehicleID: car, Origin: pune, Destination: mumbai,
-			DepartAt: time.Now().Add(time.Duration(10-i) * time.Hour), SeatsTotal: 1, BookingMode: "instant"})
+			DepartAt: time.Now().Add(time.Duration(10-i) * time.Hour), SeatsTotal: 1, PricePaise: price(0), BookingMode: "instant"})
 		must(t, err)
 		ids[i] = r.ID
 	}
