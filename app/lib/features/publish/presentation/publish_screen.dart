@@ -11,6 +11,7 @@ import '../../../core/routes.dart';
 import '../../../core/theme.dart';
 import '../../../core/widgets/ink_header.dart';
 import '../../../core/widgets/place_field.dart';
+import '../../search/application/booking_api.dart' show approvalCutoff, bookingOpen;
 import '../../search/presentation/ride_card.dart' show RouteMarkers;
 import '../../search/presentation/seat_stepper.dart';
 import '../../rides/data/rides_repo.dart';
@@ -46,7 +47,8 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
 
   Future<void> _pickWhen() async {
     final now = DateTime.now();
-    final start = _departAt ?? now.add(const Duration(hours: 2));
+    // Default past the approval cutoff so a ride published with the defaults can be booked (IOS-04).
+    final start = _departAt ?? now.add(approvalCutoff + const Duration(hours: 1));
     final date = await showDatePicker(
       context: context,
       initialDate: start,
@@ -96,7 +98,9 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
         if (_departAt == null)
           'depart_at': 'Choose a date and time'
         else if (!_departAt!.isAfter(DateTime.now()))
-          'depart_at': 'Pick a time in the future',
+          'depart_at': 'Pick a time in the future'
+        else if (!bookingOpen(_mode, _departAt!))
+          'depart_at': 'Requests close 5 hours before departure. Pick a later time, or choose Instant booking.',
         if (_vehicleId == null) 'vehicle_id': 'Choose a vehicle',
         if (int.tryParse(_price.text) == null) 'price_paise': 'Enter a price per seat',
         if (maxSeats != null && _seats > maxSeats) 'seats_total': 'Your vehicle has $maxSeats passenger seats',
@@ -312,14 +316,14 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                   title: 'I approve requests',
                   body: 'You see who asks and accept or decline.',
                   selected: _mode == 'approval',
-                  onTap: () => setState(() => _mode = 'approval'),
+                  onTap: () => _edit('depart_at', () => _mode = 'approval'),
                 ),
                 const SizedBox(height: 8),
                 _ModeOption(
                   title: 'Instant',
                   body: 'Seats are confirmed as soon as the passenger pays the fee.',
                   selected: _mode == 'instant',
-                  onTap: () => setState(() => _mode = 'instant'),
+                  onTap: () => _edit('depart_at', () => _mode = 'instant'),
                 ),
                 const SizedBox(height: 16),
                 Text('NOTE FOR PASSENGERS (OPTIONAL)', style: label),

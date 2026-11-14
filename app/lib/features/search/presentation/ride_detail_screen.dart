@@ -277,8 +277,10 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
 
   bool get _mineLive => _liveBooking.contains((ride['my_booking'] as Json?)?['status']);
 
+  bool get _closed => !bookingOpen(ride['booking_mode'] as String, at(ride['depart_at']));
+
   bool get _bookable =>
-      ride['is_driver'] != true && !_mineLive && (ride['seats_left'] as int) >= 1 && ride['status'] == 'scheduled';
+      ride['is_driver'] != true && !_mineLive && (ride['seats_left'] as int) >= 1 && ride['status'] == 'scheduled' && !_closed;
 
   Widget _action(TextTheme t, int price, int fee) {
     Widget note(String text) => Row(
@@ -296,7 +298,11 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
           ? FilledButton(onPressed: () => _openPay(id), child: const Text('Continue to payment'))
           : FilledButton(onPressed: () => context.push(Routes.booking(id)), child: const Text('View booking'));
     }
-    if (!_bookable) return note('This ride is not taking bookings.');
+    if (!_bookable) {
+      return note(_closed && ride['booking_mode'] != 'instant'
+          ? 'Requests close 5 hours before departure, so this ride is no longer taking them.'
+          : 'This ride is not taking bookings.');
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,

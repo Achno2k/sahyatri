@@ -46,7 +46,7 @@ class InboxScreen extends ConsumerWidget {
                       Text('No chats yet', style: t.headlineSmall, textAlign: TextAlign.center),
                       const SizedBox(height: 6),
                       Text(
-                        'No messages yet. Message a driver from a ride to start a chat.',
+                        'Chats with your drivers and passengers show up here. As a passenger, message the driver from a ride.',
                         style: t.bodyMedium?.copyWith(color: AppColors.muted),
                         textAlign: TextAlign.center,
                       ),

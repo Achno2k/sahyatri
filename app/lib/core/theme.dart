@@ -94,6 +94,22 @@ ThemeData buildTheme() {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(foregroundColor: AppColors.brand, textStyle: _style(14, FontWeight.w500)),
     ),
+    // Sheets, dialogs and pickers on theme surfaces instead of Material's tinted pink (IOS-03, IOS-07, IOS-09).
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: AppColors.paper,
+      surfaceTintColor: Colors.transparent,
+      dragHandleColor: AppColors.line,
+    ),
+    dialogTheme: const DialogThemeData(backgroundColor: AppColors.card, surfaceTintColor: Colors.transparent),
+    datePickerTheme: const DatePickerThemeData(backgroundColor: AppColors.card, surfaceTintColor: Colors.transparent),
+    timePickerTheme: TimePickerThemeData(
+      backgroundColor: AppColors.card,
+      dayPeriodColor: AppColors.accentSoft.withValues(alpha: 0.35),
+      dayPeriodTextColor: AppColors.ink,
+      hourMinuteColor: AppColors.lineSoft,
+      hourMinuteTextColor: AppColors.ink,
+      dialBackgroundColor: AppColors.lineSoft,
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.card,

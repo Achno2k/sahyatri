@@ -48,3 +48,10 @@ String bookingErrorText(ApiException e) {
     _ => e.message,
   };
 }
+
+/// Approval rides stop taking requests this long before departure (backend bookings.approvalCutoff).
+const approvalCutoff = Duration(hours: 5);
+
+/// Whether a ride with this mode and departure can still take a booking right now.
+bool bookingOpen(String mode, DateTime departAt) =>
+    departAt.difference(DateTime.now()) > (mode == 'instant' ? Duration.zero : approvalCutoff);

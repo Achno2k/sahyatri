@@ -1,9 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/api/api_exception.dart';
 import '../../../core/format.dart';
+import '../../../core/routes.dart';
 import '../../../core/theme.dart';
+import '../../inbox/data/chat_repository.dart';
 import '../../profile/presentation/profile_screen.dart' show SectionLabel, confirm;
 import '../data/rides_repo.dart';
 import 'widgets.dart';
@@ -17,6 +21,23 @@ class MyRideScreen extends ConsumerWidget {
     ref.invalidate(rideProvider(id));
     ref.invalidate(rideBookingsProvider(id));
     ref.invalidate(myRidesProvider);
+  }
+
+  /// Opens the chat with this passenger. Only the passenger can start one, so before they write there is none (IOS-05).
+  Future<void> _message(BuildContext context, WidgetRef ref, Booking b) async {
+    final messenger = ScaffoldMessenger.of(context);
+    void say(String m) => messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(m)));
+    try {
+      final chats = await ref.read(chatRepoProvider).list();
+      final chat = chats.where((c) => c.ride.id == id && c.passenger.id == b.passengerId).firstOrNull;
+      if (!context.mounted) return;
+      if (chat == null) return say("${b.passengerName} hasn't messaged yet. Their chat appears in Inbox when they do.");
+      await context.push(Routes.conversation(chat.id), extra: chat);
+    } on ApiException catch (e) {
+      say(e.message);
+    }
   }
 
   @override
@@ -62,6 +83,7 @@ class MyRideScreen extends ConsumerWidget {
                     booking: b,
                     onAccept: () => act(() => repo.accept(b.id)),
                     onDecline: () => act(() => repo.decline(b.id)),
+                    onMessage: () => _message(context, ref, b),
                     onRate: () async {
                       if (await showRatingSheet(context, bookingId: b.id, who: b.passengerName)) _refresh(ref);
                     },
@@ -100,8 +122,9 @@ class MyRideScreen extends ConsumerWidget {
 }
 
 class _BookingCard extends StatelessWidget {
-  const _BookingCard({required this.booking, required this.onAccept, required this.onDecline, required this.onRate});
+  const _BookingCard({required this.booking, required this.onAccept, required this.onDecline, required this.onMessage, required this.onRate});
   final Booking booking;
+  final VoidCallback onMessage;
   final VoidCallback onAccept;
   final VoidCallback onDecline;
   final VoidCallback onRate;
@@ -127,6 +150,14 @@ class _BookingCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(child: FilledButton(onPressed: onAccept, child: const Text('Accept'))),
               ]),
+            ],
+            if (b.status == 'pending_approval' || b.status == 'confirmed') ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: onMessage,
+                icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                label: Text('Message ${b.passengerName.split(' ').first}'),
+              ),
             ],
             if (b.canRate) ...[
               const SizedBox(height: 10),

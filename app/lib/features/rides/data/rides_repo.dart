@@ -47,6 +47,7 @@ class Booking {
   Booking.fromJson(Map<String, dynamic> j)
       : id = j['id'] as String,
         ride = RideSummary.fromJson(j['ride'] as Map<String, dynamic>),
+        passengerId = (j['passenger'] as Map)['id'] as String?,
         passengerName = (j['passenger'] as Map)['name'] as String,
         seats = j['seats'] as int,
         seatPricePaise = j['seat_price_paise'] as int,
@@ -57,6 +58,7 @@ class Booking {
 
   final String id;
   final RideSummary ride;
+  final String? passengerId;
   final String passengerName;
   final int seats;
   final int seatPricePaise;

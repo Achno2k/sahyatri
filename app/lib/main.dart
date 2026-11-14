@@ -16,6 +16,11 @@ class SahyatriApp extends ConsumerWidget {
       theme: buildTheme(),
       routerConfig: ref.watch(routerProvider),
       debugShowCheckedModeBanner: false,
+      // A tap outside any field closes the keyboard: iOS number pads have no return key (IOS-02).
+      builder: (context, child) => GestureDetector(
+        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+        child: child,
+      ),
     );
   }
 }

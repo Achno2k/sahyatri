@@ -155,7 +155,7 @@ void main() {
     }));
     await tester.tap(navLabel('Inbox'));
     await tester.pumpAndSettle();
-    expect(find.text('No messages yet. Message a driver from a ride to start a chat.'), findsOneWidget);
+    expect(find.text('Chats with your drivers and passengers show up here. As a passenger, message the driver from a ride.'), findsOneWidget);
   });
 
   testWidgets('message driver from a ride: opens the conversation, sends with a uuid client_msg_id', (tester) async {

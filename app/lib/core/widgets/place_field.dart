@@ -24,6 +24,7 @@ class PlaceField extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      showDragHandle: true,
       builder: (_) => _PlaceSearchSheet(title: label),
     );
     if (p != null) onChanged(p);
@@ -150,15 +151,22 @@ class _PlaceSearchSheetState extends ConsumerState<_PlaceSearchSheet> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
+              child: Row(children: [
+                Expanded(child: Text(widget.title, style: Theme.of(context).textTheme.titleMedium)),
+                TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: TextField(
                 autofocus: true,
-                decoration: InputDecoration(labelText: widget.title, hintText: 'City or place', prefixIcon: const Icon(Icons.search)),
+                decoration: const InputDecoration(hintText: 'City or place', prefixIcon: Icon(Icons.search)),
                 onChanged: _onChanged,
               ),
             ),
             if (_loading) const LinearProgressIndicator(minHeight: 2),
-            if (_error != null) Padding(padding: const EdgeInsets.all(16), child: Text(_error!, style: const TextStyle(color: AppColors.danger))),
+            if (_error != null) Padding(padding: const EdgeInsets.all(16), child: Text(_error!, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.danger))),
             Expanded(
               child: ListView.separated(
                 itemCount: _results.length,

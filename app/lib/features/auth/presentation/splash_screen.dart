@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/session.dart';
@@ -11,7 +12,10 @@ class SplashScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final unreachable = ref.watch(sessionProvider) == AuthStatus.unreachable;
-    return Scaffold(
+    // Light status bar icons on the ink background (IOS-01).
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
+      child: Scaffold(
       backgroundColor: AppColors.ink,
       body: Center(
         child: Column(
@@ -22,7 +26,7 @@ class SplashScreen extends ConsumerWidget {
             if (!unreachable)
               const CircularProgressIndicator(color: AppColors.accent)
             else ...[
-              const Text("Couldn't reach Sahyatri", style: TextStyle(color: AppColors.paper, fontSize: 15)),
+              Text("Couldn't reach Sahyatri", style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.paper)),
               const SizedBox(height: 12),
               TextButton(
                 onPressed: () => ref.read(sessionProvider.notifier).restore(),
@@ -33,6 +37,7 @@ class SplashScreen extends ConsumerWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }
