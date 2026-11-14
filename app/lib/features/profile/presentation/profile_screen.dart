@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/auth/session.dart';
+import '../../../core/format.dart';
 import '../../../core/routes.dart';
 import '../../../core/theme.dart';
 import '../data/me_repository.dart';
@@ -15,7 +16,6 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(meProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
       body: switch (me) {
         AsyncData(:final value) => _Body(me: value),
         AsyncError(:final error) => Center(
@@ -44,66 +44,77 @@ class _Body extends ConsumerWidget {
     final rating = me.ratingAvg == null
         ? 'No ratings yet'
         : '${me.ratingAvg!.toStringAsFixed(1)} ★ · ${me.ratingCount} ${me.ratingCount == 1 ? 'rating' : 'ratings'}';
+    final noBio = me.bio == null || me.bio!.isEmpty;
+    Widget row(IconData icon, String title, {String? subtitle, VoidCallback? onTap}) => ListTile(
+          leading: Icon(icon, color: AppColors.muted),
+          title: Text(title, style: t.titleSmall),
+          subtitle: subtitle == null ? null : Text(subtitle, style: t.bodySmall),
+          trailing: onTap == null ? null : const Icon(Icons.chevron_right, color: AppColors.muted),
+          onTap: onTap,
+        );
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+      padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 24, 16, 24),
       children: [
         Row(children: [
           ProfileAvatar(me: me),
-          const SizedBox(width: 14),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(me.name, style: t.headlineMedium),
               const SizedBox(height: 3),
-              Text(rating, style: t.bodyMedium?.copyWith(color: AppColors.muted, fontSize: 13)),
+              Text(rating, style: t.bodyMedium?.copyWith(color: AppColors.muted)),
             ]),
           ),
         ]),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
+        const SizedBox(height: 20),
+        if (noBio)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.accentSoft.withValues(alpha: 0.22),
+              borderRadius: BorderRadius.circular(16),
+            ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const SectionLabel('ABOUT ME'),
-              const SizedBox(height: 6),
-              me.bio == null || me.bio!.isEmpty
-                  ? TextButton(
-                      style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: Size.zero),
-                      onPressed: () => context.go('${Routes.profile}/edit'),
-                      child: const Text('Add a short bio'),
-                    )
-                  : Text(me.bio!, style: t.bodyMedium),
+              Text('Complete your profile', style: t.titleMedium?.copyWith(color: AppColors.brandDark)),
+              const SizedBox(height: 4),
+              Text('A few lines about you help drivers and co-travellers say yes.', style: t.bodySmall?.copyWith(color: AppColors.ink)),
+              const SizedBox(height: 4),
+              TextButton(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero, foregroundColor: AppColors.brandDark),
+                onPressed: () => context.go('${Routes.profile}/edit'),
+                child: const Text('Add a short bio'),
+              ),
             ]),
+          )
+        else
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const SectionLabel('ABOUT ME'),
+                const SizedBox(height: 8),
+                Text(me.bio!, style: t.bodyMedium),
+              ]),
+            ),
           ),
-        ),
+        const SizedBox(height: 20),
+        const Padding(padding: EdgeInsets.only(left: 4), child: SectionLabel('ACCOUNT')),
         const SizedBox(height: 10),
         Card(
           child: Column(children: [
-            ListTile(
-              leading: const Icon(Icons.phone_outlined),
-              title: const Text('Phone'),
-              subtitle: Text(me.phone ?? 'Not added'),
-            ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.edit_outlined),
-              title: const Text('Edit profile'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.go('${Routes.profile}/edit'),
-            ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.directions_car_outlined),
-              title: const Text('Vehicles'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.go('${Routes.profile}/vehicles'),
-            ),
+            row(Icons.phone_outlined, 'Phone', subtitle: me.phone == null ? 'Not added' : phoneText(me.phone!)),
+            const Divider(height: 1),
+            row(Icons.edit_outlined, 'Edit profile', onTap: () => context.go('${Routes.profile}/edit')),
+            const Divider(height: 1),
+            row(Icons.directions_car_outlined, 'Vehicles', onTap: () => context.go('${Routes.profile}/vehicles')),
           ]),
         ),
-        const SizedBox(height: 20),
-        OutlinedButton(
+        const SizedBox(height: 24),
+        OutlinedButton.icon(
           style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
           onPressed: () => _logOut(context, ref),
-          child: const Text('Log out'),
+          icon: const Icon(Icons.logout, size: 18),
+          label: const Text('Log out'),
         ),
       ],
     );
@@ -146,7 +157,7 @@ class _ProfileAvatarState extends ConsumerState<ProfileAvatar> {
   Widget build(BuildContext context) {
     final url = widget.me.photoUrl;
     final initials = widget.me.name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).map((w) => w[0]).join();
-    final placeholder = Text(initials.toUpperCase(), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700));
+    final placeholder = Text(initials.toUpperCase(), style: Theme.of(context).textTheme.headlineSmall);
     return Semantics(
       button: true,
       label: 'Change photo',
@@ -205,7 +216,7 @@ class SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
         text,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.muted, letterSpacing: 1),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.muted, letterSpacing: 1.4),
       );
 }
 

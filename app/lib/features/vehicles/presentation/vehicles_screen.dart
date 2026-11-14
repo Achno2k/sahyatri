@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/routes.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets/ink_header.dart';
 import '../../profile/presentation/profile_screen.dart' show confirm;
 import '../data/vehicles_repository.dart';
 
@@ -18,13 +19,17 @@ class VehiclesScreen extends ConsumerWidget {
     final vehicles = ref.watch(vehiclesProvider);
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Vehicles')),
       floatingActionButton: FloatingActionButton.extended(
+        elevation: 0,
+        highlightElevation: 0,
         onPressed: () => context.go('$vehiclesPath/add'),
         icon: const Icon(Icons.add),
         label: const Text('Add vehicle'),
       ),
-      body: switch (vehicles) {
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const InkHeader(title: 'Vehicles'),
+        Expanded(
+          child: switch (vehicles) {
         AsyncData(:final value) when value.isEmpty => Center(
             child: Padding(
               padding: const EdgeInsets.all(28),
@@ -50,6 +55,8 @@ class VehiclesScreen extends ConsumerWidget {
           ),
         _ => const Center(child: CircularProgressIndicator()),
       },
+        ),
+      ]),
     );
   }
 }

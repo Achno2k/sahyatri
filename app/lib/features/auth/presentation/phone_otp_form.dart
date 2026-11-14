@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../../core/format.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/api/api_exception.dart';
@@ -122,7 +124,7 @@ class _PhoneOtpFormState extends State<PhoneOtpForm> {
       children: [
         Row(
           children: [
-            Expanded(child: Text('Code sent to ${_pretty(_phone!)}', style: text.bodyMedium)),
+            Expanded(child: Text('Code sent to ${phoneText(_phone!)}', style: text.bodyMedium)),
             TextButton(
               onPressed: _busy
                   ? null
@@ -165,9 +167,6 @@ class _PhoneOtpFormState extends State<PhoneOtpForm> {
       ],
     );
   }
-
-  static String _pretty(String e164) =>
-      e164.startsWith('+91') && e164.length == 13 ? '+91 ${e164.substring(3, 8)} ${e164.substring(8)}' : e164;
 }
 
 class _ErrorLine extends StatelessWidget {

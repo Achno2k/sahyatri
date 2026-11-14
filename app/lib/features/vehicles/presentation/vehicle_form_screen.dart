@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/ink_header.dart';
+
 import '../../../core/api/api_exception.dart';
 import '../data/vehicles_repository.dart';
 
@@ -13,15 +15,17 @@ class VehicleFormScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final list = ref.watch(vehiclesProvider);
-    final title = Text(id == null ? 'Add vehicle' : 'Edit vehicle');
-    if (id == null) return Scaffold(appBar: AppBar(title: title), body: const _Form(vehicle: null));
+    Widget page(Widget body) => Scaffold(
+          body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            InkHeader(title: id == null ? 'Add vehicle' : 'Edit vehicle'),
+            Expanded(child: body),
+          ]),
+        );
+    if (id == null) return page(const _Form(vehicle: null));
     final vehicle = list.valueOrNull?.where((v) => v.id == id).firstOrNull;
-    return Scaffold(
-      appBar: AppBar(title: title),
-      body: vehicle != null
-          ? _Form(vehicle: vehicle)
-          : Center(child: list.isLoading ? const CircularProgressIndicator() : const Text('Vehicle not found')),
-    );
+    return page(vehicle != null
+        ? _Form(vehicle: vehicle)
+        : Center(child: list.isLoading ? const CircularProgressIndicator() : const Text('Vehicle not found')));
   }
 }
 

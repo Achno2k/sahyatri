@@ -25,3 +25,7 @@ String? dayShift(DateTime depart, DateTime arrive) {
   final n = DateTime.utc(a.year, a.month, a.day).difference(DateTime.utc(d.year, d.month, d.day)).inDays;
   return n > 0 ? '+$n' : null;
 }
+
+/// "+919876500004" -> "+91 98765 00004"; other numbers unchanged.
+String phoneText(String e164) =>
+    e164.startsWith('+91') && e164.length == 13 ? '+91 ${e164.substring(3, 8)} ${e164.substring(8)}' : e164;

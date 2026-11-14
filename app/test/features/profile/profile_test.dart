@@ -54,7 +54,7 @@ void main() {
     await openProfile(tester, FakeApi({'GET /me': (_) => (200, fullMe())}));
     expect(find.text('Aditya Patel'), findsOneWidget);
     expect(find.text('No ratings yet'), findsOneWidget);
-    expect(find.text('+919812345678'), findsOneWidget);
+    expect(find.text('+91 98123 45678'), findsOneWidget);
     expect(find.text('Drive to Jaipur most months.'), findsOneWidget);
     expect(find.text('AP'), findsOneWidget);
   });
