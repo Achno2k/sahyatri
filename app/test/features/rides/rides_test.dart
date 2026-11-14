@@ -59,12 +59,12 @@ Finder inDialog(String text) => find.descendant(of: find.byType(AlertDialog), ma
 void main() {
   testWidgets('lists bookings as passenger and rides as driver', (tester) async {
     await openRides(tester, {});
-    expect(find.text('Pune → Mumbai'), findsOneWidget);
+    expect(find.text('Pune'), findsOneWidget);
     expect(find.text('Confirmed'), findsOneWidget);
 
     await tester.tap(find.text('As driver'));
     await tester.pumpAndSettle();
-    expect(find.text('Pune → Mumbai'), findsOneWidget);
+    expect(find.text('Pune'), findsOneWidget);
     expect(find.textContaining('0/3 seats booked'), findsOneWidget);
   });
 
@@ -84,7 +84,7 @@ void main() {
     });
     await tester.tap(find.text('As driver'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Pune → Mumbai'));
+    await tester.tap(find.text('Pune'));
     await tester.pumpAndSettle();
 
     expect(find.text('Accept'), findsNWidgets(2));
@@ -119,7 +119,7 @@ void main() {
     });
     await tester.tap(find.text('As driver'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Pune → Mumbai'));
+    await tester.tap(find.text('Pune'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Mark completed (test)'));
@@ -146,7 +146,7 @@ void main() {
     });
     await tester.tap(find.text('As driver'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Pune → Mumbai'));
+    await tester.tap(find.text('Pune'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Cancel ride'));
@@ -173,7 +173,7 @@ void main() {
         return (201, {'id': 'x', 'stars': 5, 'comment': null, 'revealed': false, 'created_at': departAt});
       },
     });
-    await tester.tap(find.text('Pune → Mumbai'));
+    await tester.tap(find.text('Pune'));
     await tester.pumpAndSettle();
     expect(find.text('Message driver'), findsOneWidget);
 

@@ -59,12 +59,22 @@ class StatusChip extends StatelessWidget {
   const StatusChip(this.label, {super.key});
   final String label;
 
+  static const _good = {'Confirmed', 'Completed'};
+  static const _waiting = {'Waiting for payment', 'Waiting for the driver', 'In progress'};
+
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(color: AppColors.lineSoft, borderRadius: BorderRadius.circular(20)),
-        child: Text(label, style: Theme.of(context).textTheme.labelSmall),
-      );
+  Widget build(BuildContext context) {
+    final (bg, fg) = _good.contains(label)
+        ? (AppColors.successSoft, AppColors.success)
+        : _waiting.contains(label)
+            ? (AppColors.accentSoft.withValues(alpha: 0.22), AppColors.brandDark)
+            : (AppColors.lineSoft, AppColors.ink);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
+      child: Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: fg)),
+    );
+  }
 }
 
 /// Bottom sheet with 1-5 stars and a comment; POSTs /bookings/{id}/rating. Returns true when stored.
