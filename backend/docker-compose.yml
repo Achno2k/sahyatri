@@ -1,0 +1,16 @@
+# Local dev database. Host port 54329 so it does not clash with other Postgres instances.
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: sahyatri-db
+    environment:
+      POSTGRES_USER: sahyatri
+      POSTGRES_PASSWORD: sahyatri
+      POSTGRES_DB: sahyatri
+    ports:
+      - "54329:5432"
+    volumes:
+      - sahyatri-db:/var/lib/postgresql/data
+      - ./scripts/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+volumes:
+  sahyatri-db:

@@ -1,0 +1,1462 @@
+openapi: 3.0.3
+info:
+  title: Sahyatri API
+  version: "1.0.0"
+  description: |
+    Phase 1 API. All paths under /v1. JSON only, snake_case fields.
+    Timestamps are RFC 3339 UTC. Dates (dob) are YYYY-MM-DD. Money is integer paise.
+    IDs are UUID v7 strings.
+
+    Errors always use one envelope:
+      {"error": {"code": "validation_error", "message": "…", "fields": {"name": "required"}}}
+    `fields` is present only for validation_error.
+
+    Auth: `Authorization: Bearer <access_token>` (JWT, 15 min). On 401 `unauthorized`, call
+    POST /auth/refresh once (one refresh at a time) and retry. Refresh tokens rotate on every use.
+servers:
+  - url: http://localhost:8081/v1
+security:
+  - bearer: []
+
+tags:
+  - name: auth
+  - name: users
+  - name: vehicles
+  - name: places
+  - name: rides
+  - name: search
+  - name: bookings
+  - name: payments
+  - name: chat
+  - name: ratings
+  - name: dev
+
+paths:
+  /auth/otp/send:
+    post:
+      tags: [auth]
+      summary: Send a login OTP by SMS
+      description: |
+        Limits: 30 s resend cooldown per phone, 5 sends per phone per hour, 20 per IP per hour.
+        Code: 6 digits, valid 5 min, 5 attempts. Sending a new code invalidates the previous one.
+        Dev mode (OTP_DEV_MODE=true): the code is always 123456.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OtpSendRequest' }
+      responses:
+        '200':
+          description: Code sent
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpSent' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/otp/verify:
+    post:
+      tags: [auth]
+      summary: Verify a login OTP and sign in (creates the user on first login)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OtpVerifyRequest' }
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '400': { $ref: '#/components/responses/OtpError' }
+        '403': { $ref: '#/components/responses/AccountDeleted' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /auth/google:
+    post:
+      tags: [auth]
+      summary: Sign in with a Google ID token (creates the user on first login)
+      description: |
+        Nonce: the app makes a random `nonce`, passes sha256_hex(nonce) to Google Sign-In,
+        and sends the raw `nonce` here. The server checks the token's nonce claim equals sha256_hex(nonce).
+        Never links accounts by email. New social users have no phone and must verify one
+        (POST /me/phone/send + /me/phone/verify) during onboarding.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SocialSignInRequest' }
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '401': { $ref: '#/components/responses/InvalidIdToken' }
+        '403': { $ref: '#/components/responses/AccountDeleted' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /auth/apple:
+    post:
+      tags: [auth]
+      summary: Sign in with an Apple identity token (creates the user on first login)
+      description: |
+        Same nonce rule as /auth/google (Apple's nonce claim is sha256_hex(nonce)).
+        Apple sends the user's name only on the first sign-in; pass it in `name` when present.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SocialSignInRequest' }
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '401': { $ref: '#/components/responses/InvalidIdToken' }
+        '403': { $ref: '#/components/responses/AccountDeleted' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      summary: Rotate the refresh token and get a new access token
+      description: |
+        Every call returns a new refresh token; store it and drop the old one.
+        A token already used is accepted once more within 60 s (lost response). Any other reuse
+        revokes the whole session (401 invalid_refresh_token): send the user to sign in.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string }
+              additionalProperties: false
+      responses:
+        '200':
+          description: New token pair
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenPair' }
+        '401':
+          description: invalid_refresh_token (unknown, expired, revoked or reused token)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Revoke the current session
+      description: The access token stays valid until it expires (max 15 min); the app should drop it.
+      responses:
+        '204': { description: 'Logged out' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /auth/logout-all:
+    post:
+      tags: [auth]
+      summary: Revoke every session of the current user
+      responses:
+        '204': { description: 'All sessions revoked' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me:
+    get:
+      tags: [users]
+      summary: Current user's own profile
+      responses:
+        '200':
+          description: Me
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    patch:
+      tags: [users]
+      summary: Edit own profile
+      description: |
+        Only name, gender, email, dob, bio are accepted; any other field is a 422.
+        Omitted field = unchanged. `null` clears email, dob or bio (name and gender cannot be cleared).
+        When name, gender and a verified phone all exist, the server sets onboarded_at.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MePatch' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /me/phone/send:
+    post:
+      tags: [users]
+      summary: Send an OTP to a phone the user wants to add (social sign-ups) or change to
+      description: Same limits as /auth/otp/send. 409 phone_taken if the phone belongs to another user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OtpSendRequest' }
+      responses:
+        '200':
+          description: Code sent
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpSent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/PhoneTaken' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /me/phone/verify:
+    post:
+      tags: [users]
+      summary: Verify the OTP and set the phone on the current user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, code]
+              properties:
+                phone: { $ref: '#/components/schemas/Phone' }
+                code: { type: string, pattern: '^[0-9]{6}$' }
+              additionalProperties: false
+      responses:
+        '200':
+          description: Phone set and verified
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '400': { $ref: '#/components/responses/OtpError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/PhoneTaken' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /me/photo-url:
+    post:
+      tags: [users]
+      summary: Get a presigned S3 PUT URL for a new profile photo
+      description: |
+        The server sets the user's photo to the returned key right away, so if the upload fails photo_url points
+        to a missing object: show the placeholder avatar on any image load error. Upload with
+        `PUT upload_url`, sending exactly the returned `headers` (Content-Type and Content-Length
+        are signed, so the body must be exactly size_bytes). Max 5 MB, JPEG/PNG/WebP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content_type, size_bytes]
+              properties:
+                content_type: { type: string, enum: [image/jpeg, image/png, image/webp] }
+                size_bytes: { type: integer, minimum: 1, maximum: 5242880 }
+              additionalProperties: false
+      responses:
+        '200':
+          description: Upload URL
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PhotoUpload' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /me/fcm-token:
+    put:
+      tags: [users]
+      summary: Set the FCM push token for the current session (device)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fcm_token]
+              properties:
+                fcm_token: { type: string, minLength: 1, maxLength: 4096 }
+              additionalProperties: false
+      responses:
+        '204': { description: 'Saved' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /users/{id}:
+    get:
+      tags: [users]
+      summary: Public profile of any user
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Public user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicUser' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /users/{id}/ratings:
+    get:
+      tags: [users]
+      summary: Revealed ratings a user received, newest first
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of ratings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/RatingReceived' }
+                  next_cursor:
+                    type: string
+                    nullable: true
+                    description: Pass as `cursor` for the next page; null on the last page.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /vehicles:
+    get:
+      tags: [vehicles]
+      summary: Current user's vehicles (deleted ones excluded), oldest first
+      responses:
+        '200':
+          description: Vehicles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Vehicle' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [vehicles]
+      summary: Add a vehicle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VehicleCreate' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vehicle' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /vehicles/{id}:
+    patch:
+      tags: [vehicles]
+      summary: Edit own vehicle (omitted fields unchanged)
+      description: Rides keep a snapshot of the vehicle taken at publish, so edits never change existing rides.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VehiclePatch' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vehicle' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      tags: [vehicles]
+      summary: Delete own vehicle (soft delete)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': { description: 'Deleted' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /places/autocomplete:
+    get:
+      tags: [places]
+      summary: Place suggestions (server proxies Google; dev mode uses a built-in list of ~40 Indian cities)
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2, maxLength: 100 } }
+      responses:
+        '200':
+          description: Suggestions, best first, max 10
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Place' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /places/route:
+    get:
+      tags: [places]
+      summary: 'Driving distance, duration and polyline between two points (dev mode: straight line x 1.3 at 60 km/h)'
+      parameters:
+        - { name: from_lat, in: query, required: true, schema: { type: number } }
+        - { name: from_lng, in: query, required: true, schema: { type: number } }
+        - { name: to_lat, in: query, required: true, schema: { type: number } }
+        - { name: to_lng, in: query, required: true, schema: { type: number } }
+      responses:
+        '200':
+          description: Route
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Route' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /rides:
+    post:
+      tags: [rides]
+      summary: Publish a ride (needs onboarding)
+      description: |
+        The server computes distance_m, duration_s and route_polyline itself (same as /places/route)
+        and sets fee_paise per seat from distance: under 100 km 900, 100-300 km 1900, over 300 km 2900.
+        Checks: vehicle owned by caller and not deleted, seats_total <= vehicle passenger_seats, depart_at in the future.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RideCreate' }
+      responses:
+        '201':
+          description: Published
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ride' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/OnboardingRequired' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /rides/{id}:
+    get:
+      tags: [rides]
+      summary: Ride detail
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200':
+          description: Ride
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ride' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [rides]
+      summary: Edit own ride (driver only)
+      description: |
+        `note` is always editable. Any other field returns 409 ride_locked once the ride has a booking in
+        awaiting_payment, pending_approval or confirmed. Cancelled or completed rides: 409 invalid_state.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RidePatch' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ride' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /rides/{id}/cancel:
+    post:
+      tags: [rides]
+      summary: Cancel own ride (driver only). Closes every live booking with a full refund.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 500 }
+              additionalProperties: false
+      responses:
+        '204': { description: 'Cancelled' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /me/rides:
+    get:
+      tags: [rides]
+      summary: Rides the caller drives
+      description: |
+        upcoming = scheduled or in_progress, depart_at ascending. past = completed, newest first.
+        cancelled = cancelled, newest first.
+      parameters:
+        - { name: tab, in: query, required: true, schema: { type: string, enum: [upcoming, past, cancelled] } }
+      responses:
+        '200':
+          description: Rides
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/RideSummary' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /rides/{id}/bookings:
+    get:
+      tags: [bookings]
+      summary: Bookings on own ride (driver only), all statuses, newest first
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200':
+          description: Bookings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Booking' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [bookings]
+      summary: Request seats (needs onboarding). Creates the booking in awaiting_payment and the payment order.
+      description: |
+        Seats are held for 10 min (cut at departure for instant, at 5 h before departure for approval rides).
+        Approval rides cannot be requested within 5 h of departure. Max 2 unpaid holds per user.
+        Same Idempotency-Key + same body returns the same booking (200); different body: 409 idempotency_conflict.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 8, maxLength: 100 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [seats]
+              properties:
+                seats: { type: integer, minimum: 1, maximum: 6 }
+              additionalProperties: false
+      responses:
+        '201':
+          description: Booking awaiting payment; pay with `payment`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '200':
+          description: Idempotent repeat
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/OnboardingRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /search/rides:
+    get:
+      tags: [search]
+      summary: Rides leaving within 15 km of `from` and arriving within 15 km of `to` on an India-time date
+      parameters:
+        - { name: from_lat, in: query, required: true, schema: { type: number } }
+        - { name: from_lng, in: query, required: true, schema: { type: number } }
+        - { name: to_lat, in: query, required: true, schema: { type: number } }
+        - { name: to_lng, in: query, required: true, schema: { type: number } }
+        - { name: date, in: query, required: true, schema: { type: string, format: date }, description: 'India date (IST)' }
+        - { name: seats, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 6, default: 1 } }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Scheduled rides in the future with seats_left >= seats, ordered by depart_at, id
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/RideSummary' } }
+                  next_cursor: { type: string, nullable: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /bookings/{id}:
+    get:
+      tags: [bookings]
+      summary: Booking detail (its passenger or the ride driver)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200':
+          description: Booking
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /me/bookings:
+    get:
+      tags: [bookings]
+      summary: Caller's bookings as a passenger
+      description: |
+        upcoming = awaiting_payment, pending_approval, confirmed (depart_at ascending).
+        past = completed (newest first). cancelled = cancelled, declined, expired (newest first).
+      parameters:
+        - { name: tab, in: query, required: true, schema: { type: string, enum: [upcoming, past, cancelled] } }
+      responses:
+        '200':
+          description: Bookings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Booking' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /bookings/{id}/accept:
+    post:
+      tags: [bookings]
+      summary: Driver accepts a pending_approval booking (before its approval deadline)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Confirmed, content: { application/json: { schema: { $ref: '#/components/schemas/Booking' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /bookings/{id}/decline:
+    post:
+      tags: [bookings]
+      summary: Driver declines a pending_approval booking (full refund)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Declined, content: { application/json: { schema: { $ref: '#/components/schemas/Booking' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /bookings/{id}/cancel:
+    post:
+      tags: [bookings]
+      summary: Passenger cancels (full refund 5 h or more before departure, 50% under 5 h for confirmed)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 500 }
+              additionalProperties: false
+      responses:
+        '200': { description: Cancelled, content: { application/json: { schema: { $ref: '#/components/schemas/Booking' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /bookings/{id}/payment/verify:
+    post:
+      tags: [payments]
+      summary: Confirm the Razorpay checkout result (passenger only)
+      description: |
+        The server checks the signature against its stored order ID, then fetches the payment from Razorpay.
+        The booking moves to confirmed (instant) or pending_approval (approval) if the hold has not passed;
+        otherwise it expires and the payment is refunded.
+        Dev mode (PAYMENTS_DEV_MODE=true, no Razorpay keys): send razorpay_order_id = payment.gateway_order_id,
+        razorpay_payment_id = "dev_pay", razorpay_signature = "dev". The server ignores the client payment ID in dev mode
+        and records "dev_pay_<payment order id>": unique per booking and the same on a retry, like a real Razorpay retry.
+        It runs the same capture code path.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [razorpay_order_id, razorpay_payment_id, razorpay_signature]
+              properties:
+                razorpay_order_id: { type: string }
+                razorpay_payment_id: { type: string }
+                razorpay_signature: { type: string }
+              additionalProperties: false
+      responses:
+        '200': { description: Booking after payment, content: { application/json: { schema: { $ref: '#/components/schemas/Booking' } } } }
+        '400':
+          description: payment_invalid (bad signature, order mismatch, or payment not captured)
+          content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /webhooks/razorpay:
+    post:
+      tags: [payments]
+      summary: Razorpay webhook (server to server; signature in X-Razorpay-Signature)
+      security: []
+      responses:
+        '200': { description: 'Stored' }
+        '400': { description: 'Bad signature' }
+
+  /bookings/{id}/rating:
+    post:
+      tags: [ratings]
+      summary: Rate the other side of a completed booking (passenger rates driver, driver rates passenger)
+      description: |
+        Once per side, within 7 days of ride completion, no edits. Ratings stay hidden until both
+        sides have rated or 7 days pass.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stars]
+              properties:
+                stars: { type: integer, minimum: 1, maximum: 5 }
+                comment: { type: string, maxLength: 1000, nullable: true }
+              additionalProperties: false
+      responses:
+        '201':
+          description: Rating stored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RatingSubmitted' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /rides/{id}/conversation:
+    post:
+      tags: [chat]
+      summary: Open (or get) the passenger's conversation with the ride's driver (needs onboarding)
+      description: Passengers only (the driver gets 409 own_ride). Max 10 new conversations per user per day.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Existing or new conversation, content: { application/json: { schema: { $ref: '#/components/schemas/Conversation' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/OnboardingRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /bookings/{id}/conversation:
+    post:
+      tags: [chat]
+      summary: Open (or get) the conversation for a booking, from either side (needs onboarding)
+      description: |
+        The booking's passenger or the driver of its ride; anyone else gets 404. The booking must be
+        pending_approval, confirmed or completed (else 409 invalid_state). Returns the conversation for
+        (ride, booking passenger), creating it if needed. Idempotent; same body as POST /rides/{id}/conversation.
+        Creating one counts toward the passenger's 10 new conversations per day (shared with
+        POST /rides/{id}/conversation); an existing one is always returned. The driver's GET /conversations
+        still lists it only once it has a message.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Existing or new conversation, content: { application/json: { schema: { $ref: '#/components/schemas/Conversation' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/OnboardingRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /conversations:
+    get:
+      tags: [chat]
+      summary: Caller's conversations (as passenger or driver), latest message first
+      responses:
+        '200':
+          description: Conversations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Conversation' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /conversations/{id}/messages:
+    get:
+      tags: [chat]
+      summary: Messages with seq > after_seq, ascending, max `limit`
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { name: after_seq, in: query, required: false, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200':
+          description: Messages
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Message' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [chat]
+      summary: Send a message (needs onboarding). Repeat client_msg_id returns the stored message (200).
+      description: Limits 2000 chars, 20 messages per minute per user (429 rate_limited).
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [client_msg_id, body]
+              properties:
+                client_msg_id: { type: string, minLength: 1, maxLength: 64, description: 'Client-generated UUID' }
+                body: { type: string, minLength: 1, maxLength: 2000 }
+              additionalProperties: false
+      responses:
+        '201': { description: Sent, content: { application/json: { schema: { $ref: '#/components/schemas/Message' } } } }
+        '200': { description: Repeat of an earlier send, content: { application/json: { schema: { $ref: '#/components/schemas/Message' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/OnboardingRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /ws:
+    get:
+      tags: [chat]
+      summary: WebSocket for live chat messages
+      description: |
+        Connect with `?access_token=<jwt>` (or the Authorization header). The server closes the socket when the
+        token expires; reconnect with a fresh token and fetch missed messages with after_seq.
+        Server -> client frames (JSON text): {"type":"message","message": Message}. The client sends nothing;
+        it sends messages with POST /conversations/{id}/messages.
+      security: []
+      parameters:
+        - { name: access_token, in: query, required: false, schema: { type: string } }
+      responses:
+        '101': { description: 'Switching protocols' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /dev/rides/{id}/complete:
+    post:
+      tags: [dev]
+      summary: DEV ONLY (DEV_ENDPOINTS=true). Complete the ride now, as the complete_ride job would at its due time.
+      description: Driver only. Marks the ride and its confirmed bookings completed so ratings can be tested. 404 when dev endpoints are off.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: 'Completed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema: { type: string }
+      description: Opaque cursor from the previous page's next_cursor.
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+
+  responses:
+    ValidationError:
+      description: validation_error (fields maps field name to a short reason) or invalid_json
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+          example:
+            error: { code: validation_error, message: Some fields are invalid., fields: { phone: must be an E.164 number like +919812345678 } }
+    Unauthorized:
+      description: unauthorized (missing, malformed or expired access token)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    NotFound:
+      description: not_found (also returned for resources the caller does not own)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    RateLimited:
+      description: rate_limited. The Retry-After header gives seconds to wait.
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    OtpError:
+      description: |
+        otp_invalid (wrong code, attempts left) or
+        otp_expired (no active code: expired, already used, or 5 wrong attempts; request a new one)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    PhoneTaken:
+      description: phone_taken (the phone belongs to another account; no merge in phase 1)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    InvalidIdToken:
+      description: invalid_id_token (bad signature, issuer, audience, expiry or nonce)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    AccountDeleted:
+      description: account_deleted
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    OnboardingRequired:
+      description: onboarding_required (name, gender and a verified phone are needed first)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    Conflict:
+      description: |
+        A business rule refused the action. Codes: ride_locked, invalid_state (wrong status for this action),
+        seats_unavailable, already_booked (live booking on this ride), own_ride (driver acting as passenger),
+        too_many_holds (2 unpaid holds already), booking_closed (approval ride within 5 h, or departed),
+        deadline_passed (hold or approval deadline passed), idempotency_conflict, already_rated, not_rateable.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: |
+                Stable machine code. Wave 1 codes: invalid_json, payload_too_large (413), validation_error, unauthorized,
+                forbidden, onboarding_required, not_found, method_not_allowed, rate_limited,
+                otp_invalid, otp_expired, phone_taken, invalid_id_token, invalid_refresh_token,
+                account_deleted, internal. Later codes: see responses Conflict, plus payment_invalid.
+            message: { type: string, description: 'Human readable, English.' }
+            fields:
+              type: object
+              additionalProperties: { type: string }
+
+    Phone:
+      type: string
+      pattern: '^\+[1-9][0-9]{6,14}$'
+      description: E.164, e.g. +919812345678
+      example: '+919812345678'
+
+    Platform:
+      type: string
+      enum: [ios, android]
+
+    Gender:
+      type: string
+      enum: [male, female, other]
+
+    OtpSendRequest:
+      type: object
+      required: [phone]
+      properties:
+        phone: { $ref: '#/components/schemas/Phone' }
+      additionalProperties: false
+
+    OtpSent:
+      type: object
+      required: [expires_in_s, resend_after_s]
+      properties:
+        expires_in_s: { type: integer, example: 300 }
+        resend_after_s: { type: integer, example: 30 }
+
+    OtpVerifyRequest:
+      type: object
+      required: [phone, code, platform]
+      properties:
+        phone: { $ref: '#/components/schemas/Phone' }
+        code: { type: string, pattern: '^[0-9]{6}$' }
+        platform: { $ref: '#/components/schemas/Platform' }
+      additionalProperties: false
+
+    SocialSignInRequest:
+      type: object
+      required: [id_token, nonce, platform]
+      properties:
+        id_token: { type: string }
+        nonce: { type: string, minLength: 16, description: 'Raw nonce; the token must carry sha256_hex(nonce).' }
+        platform: { $ref: '#/components/schemas/Platform' }
+        name:
+          type: string
+          maxLength: 60
+          description: Apple only, first sign-in. Used for new users when the token has no name.
+      additionalProperties: false
+
+    TokenPair:
+      type: object
+      required: [access_token, access_expires_at, refresh_token, refresh_expires_at]
+      properties:
+        access_token: { type: string }
+        access_expires_at: { type: string, format: date-time }
+        refresh_token: { type: string }
+        refresh_expires_at:
+          type: string
+          format: date-time
+          description: Session expiry. Slides forward 60 days on every refresh.
+
+    AuthResponse:
+      allOf:
+        - $ref: '#/components/schemas/TokenPair'
+        - type: object
+          required: [user]
+          properties:
+            user: { $ref: '#/components/schemas/Me' }
+
+    Me:
+      type: object
+      required: [id, phone, phone_verified_at, name, gender, email, dob, bio, photo_url, onboarded_at, rating_avg, rating_count, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        phone: { type: string, nullable: true, description: 'E.164; null for social sign-ups until verified' }
+        phone_verified_at: { type: string, format: date-time, nullable: true }
+        name: { type: string, description: 'Empty string until set (social or phone sign-ups without a name)' }
+        gender:
+          allOf: [{ $ref: '#/components/schemas/Gender' }]
+          nullable: true
+        email: { type: string, nullable: true }
+        dob: { type: string, format: date, nullable: true }
+        bio: { type: string, nullable: true }
+        photo_url: { type: string, nullable: true }
+        onboarded_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Null until name, gender and a verified phone all exist. Publish, request and chat need it (403 onboarding_required).
+        rating_avg: { type: number, format: float, nullable: true, description: 'One decimal, 1.0 to 5.0; null with no visible ratings' }
+        rating_count: { type: integer }
+        created_at: { type: string, format: date-time }
+
+    MePatch:
+      type: object
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60, description: 'Trimmed' }
+        gender: { $ref: '#/components/schemas/Gender' }
+        email: { type: string, format: email, maxLength: 254, nullable: true }
+        dob: { type: string, format: date, nullable: true, description: 'Must be in the past' }
+        bio: { type: string, maxLength: 500, nullable: true }
+      additionalProperties: false
+
+    PhotoUpload:
+      type: object
+      required: [upload_url, method, headers, photo_url, expires_at]
+      properties:
+        upload_url: { type: string }
+        method: { type: string, enum: [PUT] }
+        headers:
+          type: object
+          additionalProperties: { type: string }
+          description: Send exactly these headers with the PUT.
+        photo_url: { type: string, description: 'Where the photo is served after upload' }
+        expires_at: { type: string, format: date-time }
+
+    PublicUser:
+      type: object
+      description: Never includes phone, dob, email or sessions.
+      required: [id, name, gender, bio, photo_url, rating_avg, rating_count, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        gender:
+          allOf: [{ $ref: '#/components/schemas/Gender' }]
+          nullable: true
+        bio: { type: string, nullable: true }
+        photo_url: { type: string, nullable: true }
+        rating_avg: { type: number, format: float, nullable: true }
+        rating_count: { type: integer }
+        created_at: { type: string, format: date-time, description: 'Member since' }
+
+    UserSummary:
+      type: object
+      required: [id, name, photo_url]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        photo_url: { type: string, nullable: true }
+
+    RatingReceived:
+      type: object
+      required: [id, stars, comment, rater, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        stars: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, nullable: true }
+        rater: { $ref: '#/components/schemas/UserSummary' }
+        created_at: { type: string, format: date-time }
+
+    Vehicle:
+      type: object
+      required: [id, make, model, color, plate, passenger_seats, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        make: { type: string }
+        model: { type: string }
+        color: { type: string }
+        plate: { type: string, description: 'Uppercased, spaces and dashes removed, e.g. MH12AB1234' }
+        passenger_seats: { type: integer, minimum: 1, maximum: 6, description: 'Excludes the driver' }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    VehicleCreate:
+      type: object
+      required: [make, model, color, plate, passenger_seats]
+      properties:
+        make: { type: string, minLength: 1, maxLength: 40 }
+        model: { type: string, minLength: 1, maxLength: 40 }
+        color: { type: string, minLength: 1, maxLength: 30 }
+        plate: { type: string, minLength: 4, maxLength: 15 }
+        passenger_seats: { type: integer, minimum: 1, maximum: 6 }
+      additionalProperties: false
+
+    VehiclePatch:
+      type: object
+      minProperties: 1
+      properties:
+        make: { type: string, minLength: 1, maxLength: 40 }
+        model: { type: string, minLength: 1, maxLength: 40 }
+        color: { type: string, minLength: 1, maxLength: 30 }
+        plate: { type: string, minLength: 4, maxLength: 15 }
+        passenger_seats: { type: integer, minimum: 1, maximum: 6 }
+      additionalProperties: false
+
+    LatLng:
+      type: object
+      required: [lat, lng]
+      properties:
+        lat: { type: number, minimum: -90, maximum: 90 }
+        lng: { type: number, minimum: -180, maximum: 180 }
+
+    Place:
+      type: object
+      required: [name, description, lat, lng]
+      properties:
+        name: { type: string, example: Pune }
+        description: { type: string, example: 'Pune, Maharashtra' }
+        lat: { type: number }
+        lng: { type: number }
+
+    PlacePoint:
+      type: object
+      required: [name, lat, lng]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        lat: { type: number, minimum: -90, maximum: 90 }
+        lng: { type: number, minimum: -180, maximum: 180 }
+
+    Route:
+      type: object
+      required: [distance_m, duration_s, polyline]
+      properties:
+        distance_m: { type: integer }
+        duration_s: { type: integer }
+        polyline: { type: string, description: 'Google encoded polyline' }
+
+    Stop:
+      type: object
+      required: [name, lat, lng]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        lat: { type: number }
+        lng: { type: number }
+        arrive_at: { type: string, format: date-time, nullable: true }
+
+    BookingMode:
+      type: string
+      enum: [instant, approval]
+
+    RideStatus:
+      type: string
+      enum: [scheduled, in_progress, completed, cancelled]
+
+    Driver:
+      type: object
+      required: [id, name, photo_url, rating_avg, rating_count]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        photo_url: { type: string, nullable: true }
+        rating_avg: { type: number, nullable: true }
+        rating_count: { type: integer }
+
+    RideVehicle:
+      type: object
+      required: [make, model, color, plate]
+      properties:
+        make: { type: string }
+        model: { type: string }
+        color: { type: string }
+        plate: { type: string, nullable: true, description: 'Shown only to the driver and to passengers with a confirmed booking' }
+
+    RideCreate:
+      type: object
+      required: [vehicle_id, origin, destination, depart_at, seats_total, price_paise, booking_mode]
+      properties:
+        vehicle_id: { type: string, format: uuid }
+        origin: { $ref: '#/components/schemas/PlacePoint' }
+        destination: { allOf: [{ $ref: '#/components/schemas/PlacePoint' }], description: 'Must be at least 10 km (straight line) from origin, else 422 on `destination`.' }
+        depart_at: { type: string, format: date-time }
+        seats_total: { type: integer, minimum: 1, maximum: 6 }
+        price_paise: { type: integer, minimum: 0, description: 'Per seat, paid to the driver after the ride' }
+        booking_mode: { $ref: '#/components/schemas/BookingMode' }
+        note: { type: string, maxLength: 1000, nullable: true }
+        stops: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/Stop' }, description: 'Display only' }
+      additionalProperties: false
+
+    RidePatch:
+      type: object
+      minProperties: 1
+      properties:
+        note: { type: string, maxLength: 1000, nullable: true }
+        depart_at: { type: string, format: date-time }
+        seats_total: { type: integer, minimum: 1, maximum: 6 }
+        price_paise: { type: integer, minimum: 0 }
+        booking_mode: { $ref: '#/components/schemas/BookingMode' }
+        vehicle_id: { type: string, format: uuid }
+      additionalProperties: false
+
+    RideSummary:
+      type: object
+      required: [id, driver, vehicle, origin, destination, depart_at, arrive_at, seats_total, seats_left, price_paise, fee_paise, currency, booking_mode, status, bookable_until, booking_open, pending_requests, confirmed_seats]
+      properties:
+        id: { type: string, format: uuid }
+        driver: { $ref: '#/components/schemas/Driver' }
+        vehicle: { $ref: '#/components/schemas/RideVehicle' }
+        origin: { $ref: '#/components/schemas/PlacePoint' }
+        destination: { $ref: '#/components/schemas/PlacePoint' }
+        depart_at: { type: string, format: date-time }
+        arrive_at: { type: string, format: date-time, description: 'depart_at + duration_s' }
+        seats_total: { type: integer }
+        seats_left: { type: integer }
+        price_paise: { type: integer, description: 'Per seat' }
+        fee_paise: { type: integer, description: 'Platform booking fee per seat, paid in app' }
+        currency: { type: string, enum: [INR] }
+        booking_mode: { $ref: '#/components/schemas/BookingMode' }
+        status: { $ref: '#/components/schemas/RideStatus' }
+        bookable_until:
+          type: string
+          format: date-time
+          description: 'Last moment a seat can be requested: depart_at for instant rides, depart_at - 5 h for approval rides'
+        booking_open:
+          type: boolean
+          description: 'status is scheduled, seats_left > 0 and now is before bookable_until. Server time decides; the app should not re-derive it.'
+        pending_requests:
+          type: integer
+          nullable: true
+          description: 'Bookings in pending_approval. Driver only, in GET /me/rides and GET /rides/{id}; null everywhere else.'
+        confirmed_seats:
+          type: integer
+          nullable: true
+          description: 'Sum of seats in confirmed bookings. Driver only, in GET /me/rides and GET /rides/{id}; null everywhere else.'
+
+    Ride:
+      allOf:
+        - $ref: '#/components/schemas/RideSummary'
+        - type: object
+          required: [distance_m, duration_s, route_polyline, note, stops, is_driver, has_live_bookings, my_booking, cancelled_at, completed_at, created_at]
+          properties:
+            distance_m: { type: integer }
+            duration_s: { type: integer }
+            route_polyline: { type: string }
+            note: { type: string, nullable: true }
+            stops: { type: array, items: { $ref: '#/components/schemas/Stop' } }
+            is_driver: { type: boolean, description: 'Caller is this ride''s driver' }
+            has_live_bookings: { type: boolean, description: 'When true, only note is editable' }
+            my_booking:
+              allOf: [{ $ref: '#/components/schemas/BookingRef' }]
+              nullable: true
+              description: Caller's latest booking on this ride as a passenger, if any
+            cancelled_at: { type: string, format: date-time, nullable: true }
+            completed_at: { type: string, format: date-time, nullable: true }
+            created_at: { type: string, format: date-time }
+
+    BookingStatus:
+      type: string
+      enum: [awaiting_payment, pending_approval, confirmed, declined, expired, cancelled, completed]
+
+    BookingRef:
+      type: object
+      required: [id, status, seats]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/BookingStatus' }
+        seats: { type: integer }
+
+    PaymentInfo:
+      type: object
+      required: [order_id, gateway_order_id, amount_paise, currency, status, key_id, dev_mode]
+      properties:
+        order_id: { type: string, format: uuid }
+        gateway_order_id: { type: string, nullable: true, description: 'Razorpay order ID (dev mode "dev_order_<uuid>")' }
+        amount_paise: { type: integer, description: '= fee_total_paise' }
+        currency: { type: string, enum: [INR] }
+        status: { type: string, enum: [creating, created, paid, failed] }
+        key_id: { type: string, nullable: true, description: 'Razorpay key ID for the checkout sheet; null in dev mode' }
+        dev_mode: { type: boolean, description: 'true -> show "Pay (test)" and call /payment/verify with dev values' }
+
+    RefundInfo:
+      type: object
+      required: [amount_paise, status, reason]
+      properties:
+        amount_paise: { type: integer }
+        status: { type: string, enum: [requested, submitted, succeeded, failed] }
+        reason: { type: string, enum: [declined, driver_cancelled, expired, passenger_cancelled, late_capture, duplicate_capture] }
+
+    Booking:
+      type: object
+      required: [id, ride, passenger, seats, seat_price_paise, fee_total_paise, currency, status, hold_expires_at, approval_expires_at, cancelled_by, cancel_reason, paid_at, confirmed_at, closed_at, created_at, payment, refund, can_rate, my_rating]
+      properties:
+        id: { type: string, format: uuid }
+        ride: { $ref: '#/components/schemas/RideSummary' }
+        passenger: { $ref: '#/components/schemas/Driver' }
+        seats: { type: integer }
+        seat_price_paise: { type: integer, description: 'Per seat, snapshot at request; paid to the driver directly' }
+        fee_total_paise: { type: integer, description: 'Exact amount charged in app' }
+        currency: { type: string, enum: [INR] }
+        status: { $ref: '#/components/schemas/BookingStatus' }
+        hold_expires_at: { type: string, format: date-time, description: 'Pay before this' }
+        approval_expires_at: { type: string, format: date-time, nullable: true }
+        cancelled_by: { type: string, enum: [passenger, driver], nullable: true }
+        cancel_reason: { type: string, nullable: true }
+        paid_at: { type: string, format: date-time, nullable: true }
+        confirmed_at: { type: string, format: date-time, nullable: true }
+        closed_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+        payment:
+          allOf: [{ $ref: '#/components/schemas/PaymentInfo' }]
+          nullable: true
+          description: Present for the passenger only
+        refund:
+          allOf: [{ $ref: '#/components/schemas/RefundInfo' }]
+          nullable: true
+          description: Present for the passenger only
+        can_rate: { type: boolean, description: 'Caller can rate the other side of this booking now' }
+        my_rating:
+          allOf: [{ $ref: '#/components/schemas/MyRating' }]
+          nullable: true
+          description: 'The rating the caller gave on this booking, shown even before reveal. The other side''s rating is never included.'
+
+    MyRating:
+      type: object
+      required: [stars, comment]
+      properties:
+        stars: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, nullable: true }
+
+    RatingSubmitted:
+      type: object
+      required: [id, stars, comment, revealed, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        stars: { type: integer }
+        comment: { type: string, nullable: true }
+        revealed: { type: boolean, description: 'false until both sides rated or 7 days passed' }
+        created_at: { type: string, format: date-time }
+
+    Conversation:
+      type: object
+      required: [id, ride, passenger, driver, last_seq, last_message, last_message_at]
+      properties:
+        id: { type: string, format: uuid }
+        ride:
+          type: object
+          required: [id, origin_name, dest_name, depart_at, status]
+          properties:
+            id: { type: string, format: uuid }
+            origin_name: { type: string }
+            dest_name: { type: string }
+            depart_at: { type: string, format: date-time }
+            status: { $ref: '#/components/schemas/RideStatus' }
+        passenger: { $ref: '#/components/schemas/UserSummary' }
+        driver: { $ref: '#/components/schemas/UserSummary' }
+        last_seq: { type: integer }
+        last_message:
+          allOf: [{ $ref: '#/components/schemas/Message' }]
+          nullable: true
+        last_message_at: { type: string, format: date-time, nullable: true }
+
+    Message:
+      type: object
+      required: [id, conversation_id, seq, sender_id, client_msg_id, body, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        conversation_id: { type: string, format: uuid }
+        seq: { type: integer }
+        sender_id: { type: string, format: uuid }
+        client_msg_id: { type: string }
+        body: { type: string }
+        created_at: { type: string, format: date-time }
