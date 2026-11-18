@@ -29,15 +29,23 @@ class OwnerTripScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final provider = liveTripProvider(rideId);
+    // Cancelled (or no longer ours): stop sharing location. My ride refreshes itself on the event.
+    ref.listen(provider, (_, next) {
+      if (next.error is! TripUnavailable) return;
+      final tracker = ref.read(ownerTrackerProvider);
+      if (tracker.activeRideId == rideId) unawaited(tracker.stop());
+    });
     final ride = ref.watch(rideProvider(rideId));
-    final live = ref.watch(liveTripProvider(rideId));
+    final live = ref.watch(provider);
     void retry() {
       ref.invalidate(rideProvider(rideId));
-      ref.invalidate(liveTripProvider(rideId));
+      ref.invalidate(provider);
     }
 
     return Scaffold(
       body: switch ((ride, live)) {
+        (_, AsyncValue(error: TripUnavailable(:final cancelled))) => _NoTrip(rideId: rideId, cancelled: cancelled),
         (AsyncValue(value: final r?), AsyncValue(value: final l?)) => _OwnerTrip(ride: r, live: l),
         _ => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -49,6 +57,38 @@ class OwnerTripScreen extends ConsumerWidget {
       },
     );
   }
+}
+
+/// The trip can't be driven any more: the ride was cancelled or is no longer this owner's.
+class _NoTrip extends StatelessWidget {
+  const _NoTrip({required this.rideId, required this.cancelled});
+  final String rideId;
+  final bool cancelled;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const InkHeader(title: 'Your trip'),
+      Expanded(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.location_off_outlined, size: 32, color: AppColors.muted),
+                const SizedBox(height: 12),
+                Text(cancelled ? 'This ride was cancelled.' : "This trip isn't available any more.", textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                OutlinedButton(onPressed: () => context.go(Routes.myRide(rideId)), child: const Text('View ride')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 class _OwnerTrip extends ConsumerStatefulWidget {

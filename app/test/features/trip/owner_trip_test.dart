@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,6 +59,10 @@ Future<Owner> pumpOwner(WidgetTester tester, FakeApi api, {String? path = '/ride
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   FlutterSecureStorage.setMockInitialValues({'access_token': 'a1', 'refresh_token': 'r1'});
+  // The Android POST_NOTIFICATIONS ask (MainActivity's channel) before the tracker starts.
+  const notifications = MethodChannel('sahyatri/notifications');
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(notifications, (_) async => true);
+  addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(notifications, null));
   final sockets = <FakeSocket>[];
   final fixes = StreamController<GeoFix>.broadcast();
   addTearDown(fixes.close);
@@ -190,6 +195,29 @@ void main() {
     unawaited(o.tracker.stop());
     await tester.pump();
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('owner trip: ride cancelled over /ws stops the tracker and says so', (tester) async {
+    var phase = 'heading';
+    final api = FakeApi(base(() => phase));
+    final o = await pumpOwner(tester, api, path: null);
+    o.c.read(routerProvider).go('/rides/ride/r1/trip'); // My ride underneath
+    await tester.pumpAndSettle();
+    expect(o.tracker.activeRideId, 'r1');
+    final rideLoads = api.count('GET /rides/r1');
+
+    phase = 'cancelled';
+    o.sockets.last.push(rideTrip('cancelled'));
+    await tester.pumpAndSettle();
+    expect(o.tracker.activeRideId, isNull);
+    expect(find.text('This ride was cancelled.'), findsOneWidget);
+    expect(find.text('Start trip'), findsNothing);
+    // My ride (under the trip screen) reloads the ride on the event.
+    expect(api.count('GET /rides/r1'), greaterThan(rideLoads));
+    unawaited(o.tracker.stop());
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox());
+
   });
 
   testWidgets('owner trip: refused location permission shows clear copy and a retry', (tester) async {
