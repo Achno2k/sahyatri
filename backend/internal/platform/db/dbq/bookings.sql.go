@@ -159,7 +159,12 @@ SELECT
   r.origin_name, ST_Y(r.origin_point::geometry)::float8 AS origin_lat, ST_X(r.origin_point::geometry)::float8 AS origin_lng,
   r.dest_name, ST_Y(r.dest_point::geometry)::float8 AS dest_lat, ST_X(r.dest_point::geometry)::float8 AS dest_lng,
   r.depart_at, r.duration_s, r.seats_total, r.seats_left, r.price_paise, r.fee_paise, r.currency AS ride_currency,
-  r.booking_mode, r.status AS ride_status, r.completed_at AS ride_completed_at,
+  r.booking_mode, r.status AS ride_status, r.completed_at AS ride_completed_at, r.heading_at AS ride_heading_at,
+  -- Pickup/drop lat/lng are 0 when the point is null (phase 1 rides); pickup_name tells them apart.
+  r.pickup_name, r.pickup_address, COALESCE(ST_Y(r.pickup_point::geometry), 0)::float8 AS pickup_lat,
+  COALESCE(ST_X(r.pickup_point::geometry), 0)::float8 AS pickup_lng, r.pickup_note,
+  r.drop_name, r.drop_address, COALESCE(ST_Y(r.drop_point::geometry), 0)::float8 AS drop_lat,
+  COALESCE(ST_X(r.drop_point::geometry), 0)::float8 AS drop_lng, r.drop_note,
   d.name AS driver_name, d.photo_key AS driver_photo_key, d.rating_avg AS driver_rating_avg, d.rating_count AS driver_rating_count,
   p.name AS passenger_name, p.photo_key AS passenger_photo_key, p.rating_avg AS passenger_rating_avg, p.rating_count AS passenger_rating_count,
   po.id AS order_id, po.gateway_order_id, po.amount_paise AS order_amount_paise, po.currency AS order_currency, po.status AS order_status,
@@ -220,6 +225,17 @@ type GetBookingViewsRow struct {
 	BookingMode          BookingMode
 	RideStatus           RideStatus
 	RideCompletedAt      *time.Time
+	RideHeadingAt        *time.Time
+	PickupName           *string
+	PickupAddress        *string
+	PickupLat            float64
+	PickupLng            float64
+	PickupNote           *string
+	DropName             *string
+	DropAddress          *string
+	DropLat              float64
+	DropLng              float64
+	DropNote             *string
 	DriverName           string
 	DriverPhotoKey       *string
 	DriverRatingAvg      *float64
@@ -289,6 +305,17 @@ func (q *Queries) GetBookingViews(ctx context.Context, arg GetBookingViewsParams
 			&i.BookingMode,
 			&i.RideStatus,
 			&i.RideCompletedAt,
+			&i.RideHeadingAt,
+			&i.PickupName,
+			&i.PickupAddress,
+			&i.PickupLat,
+			&i.PickupLng,
+			&i.PickupNote,
+			&i.DropName,
+			&i.DropAddress,
+			&i.DropLat,
+			&i.DropLng,
+			&i.DropNote,
 			&i.DriverName,
 			&i.DriverPhotoKey,
 			&i.DriverRatingAvg,
@@ -398,23 +425,29 @@ func (q *Queries) HasLiveBooking(ctx context.Context, arg HasLiveBookingParams) 
 }
 
 const insertBooking = `-- name: InsertBooking :one
-INSERT INTO bookings (id, ride_id, passenger_id, seats, seat_price_paise, fee_total_paise, status, hold_expires_at, idempotency_key, request_hash)
-VALUES ($1, $2, $3, $4, $5, $6, 'awaiting_payment', $7, $8, $9)
+INSERT INTO bookings (id, ride_id, passenger_id, seats, seat_price_paise, fee_total_paise, status, hold_expires_at,
+  approval_expires_at, confirmed_at, idempotency_key, request_hash)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
+  $9, $10, $11, $12)
 RETURNING id, ride_id, passenger_id, seats, seat_price_paise, fee_total_paise, currency, status, hold_expires_at, approval_expires_at, cancelled_by, cancel_reason, idempotency_key, request_hash, paid_at, confirmed_at, closed_at, created_at, updated_at
 `
 
 type InsertBookingParams struct {
-	ID             uuid.UUID
-	RideID         uuid.UUID
-	PassengerID    uuid.UUID
-	Seats          int32
-	SeatPricePaise int32
-	FeeTotalPaise  int32
-	HoldExpiresAt  *time.Time
-	IdempotencyKey string
-	RequestHash    string
+	ID                uuid.UUID
+	RideID            uuid.UUID
+	PassengerID       uuid.UUID
+	Seats             int32
+	SeatPricePaise    int32
+	FeeTotalPaise     int32
+	Status            BookingStatus
+	HoldExpiresAt     *time.Time
+	ApprovalExpiresAt *time.Time
+	ConfirmedAt       *time.Time
+	IdempotencyKey    string
+	RequestHash       string
 }
 
+// Fee on: awaiting_payment with a hold. Fee off: pending_approval (approval_expires_at) or confirmed (confirmed_at), no hold.
 func (q *Queries) InsertBooking(ctx context.Context, arg InsertBookingParams) (Booking, error) {
 	row := q.db.QueryRow(ctx, insertBooking,
 		arg.ID,
@@ -423,7 +456,10 @@ func (q *Queries) InsertBooking(ctx context.Context, arg InsertBookingParams) (B
 		arg.Seats,
 		arg.SeatPricePaise,
 		arg.FeeTotalPaise,
+		arg.Status,
 		arg.HoldExpiresAt,
+		arg.ApprovalExpiresAt,
+		arg.ConfirmedAt,
 		arg.IdempotencyKey,
 		arg.RequestHash,
 	)
@@ -565,6 +601,35 @@ func (q *Queries) InsertRefund(ctx context.Context, arg InsertRefundParams) (Ref
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const listConfirmedRideBookings = `-- name: ListConfirmedRideBookings :many
+SELECT id, passenger_id FROM bookings WHERE ride_id = $1 AND status = 'confirmed' ORDER BY id
+`
+
+type ListConfirmedRideBookingsRow struct {
+	ID          uuid.UUID
+	PassengerID uuid.UUID
+}
+
+func (q *Queries) ListConfirmedRideBookings(ctx context.Context, rideID uuid.UUID) ([]ListConfirmedRideBookingsRow, error) {
+	rows, err := q.db.Query(ctx, listConfirmedRideBookings, rideID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListConfirmedRideBookingsRow
+	for rows.Next() {
+		var i ListConfirmedRideBookingsRow
+		if err := rows.Scan(&i.ID, &i.PassengerID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listPassengerBookingIDs = `-- name: ListPassengerBookingIDs :many
@@ -737,7 +802,7 @@ func (q *Queries) LockPaymentOrder(ctx context.Context, id uuid.UUID) (PaymentOr
 }
 
 const lockRideForBooking = `-- name: LockRideForBooking :one
-SELECT id, driver_id, depart_at, duration_s, seats_total, seats_left, price_paise, fee_paise, booking_mode, status
+SELECT id, driver_id, depart_at, duration_s, seats_total, seats_left, price_paise, fee_paise, booking_mode, status, heading_at
 FROM rides WHERE id = $1 FOR UPDATE
 `
 
@@ -752,6 +817,7 @@ type LockRideForBookingRow struct {
 	FeePaise    int32
 	BookingMode BookingMode
 	Status      RideStatus
+	HeadingAt   *time.Time
 }
 
 func (q *Queries) LockRideForBooking(ctx context.Context, id uuid.UUID) (LockRideForBookingRow, error) {
@@ -768,6 +834,7 @@ func (q *Queries) LockRideForBooking(ctx context.Context, id uuid.UUID) (LockRid
 		&i.FeePaise,
 		&i.BookingMode,
 		&i.Status,
+		&i.HeadingAt,
 	)
 	return i, err
 }
@@ -831,5 +898,20 @@ UPDATE payment_orders SET status = 'paid' WHERE id = $1
 
 func (q *Queries) SetPaymentOrderPaid(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, setPaymentOrderPaid, id)
+	return err
+}
+
+const startRide = `-- name: StartRide :exec
+UPDATE rides SET status = 'in_progress', started_at = $1::timestamptz, heading_at = COALESCE(heading_at, $1::timestamptz)
+WHERE id = $2
+`
+
+type StartRideParams struct {
+	At time.Time
+	ID uuid.UUID
+}
+
+func (q *Queries) StartRide(ctx context.Context, arg StartRideParams) error {
+	_, err := q.db.Exec(ctx, startRide, arg.At, arg.ID)
 	return err
 }

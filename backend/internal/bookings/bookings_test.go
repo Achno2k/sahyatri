@@ -41,7 +41,7 @@ func newEnv(t *testing.T) *env {
 	pool := testdb.New(t)
 	gw := payments.Dev{OrderAmount: payments.DevOrderAmount(pool)}
 	e := &env{t: t, ctx: context.Background(), pool: pool, clock: time.Now().UTC()}
-	e.svc = bookings.NewService(bookings.NewRepo(pool), gw, "https://cdn.test")
+	e.svc = bookings.NewService(bookings.NewRepo(pool), gw, "https://cdn.test", true, nil, nil)
 	e.svc.Now = func() time.Time { return e.clock }
 	e.pay = payments.NewService(payments.NewRepo(pool), gw, e.svc, "whsec", slog.New(slog.NewTextHandler(io.Discard, nil)))
 	e.pay.Now = func() time.Time { return e.clock }

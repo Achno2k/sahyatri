@@ -26,7 +26,8 @@ const (
 	approvalTTL     = 12 * time.Hour
 	fullRefundUntil = 5 * time.Hour // passenger cancel this long or more before departure: full refund
 	rateWindow      = 7 * 24 * time.Hour
-	completeAfter   = time.Hour // ride completes at depart_at + duration_s + this
+	completeAfter   = time.Hour        // ride completes at depart_at + duration_s + this
+	startWindow     = 30 * time.Minute // the driver can start the trip this long before departure
 
 	JobExpireCheckout = "expire_checkout"
 	JobExpireApproval = "expire_approval"
@@ -47,18 +48,33 @@ type Service interface {
 	Cancel(ctx context.Context, caller, id uuid.UUID, reason *string) (Booking, error)
 	CancelRide(ctx context.Context, caller, rideID uuid.UUID, reason *string) error
 	DevCompleteRide(ctx context.Context, caller, rideID uuid.UUID) error
+	StartRide(ctx context.Context, caller, rideID uuid.UUID) (rides.Ride, error)
+	EndRide(ctx context.Context, caller, rideID uuid.UUID) (rides.Ride, error)
+}
+
+// RideGetter returns the Ride schema as the caller may see it (rides.Service).
+type RideGetter interface {
+	Get(ctx context.Context, userID, rideID uuid.UUID) (rides.Ride, error)
+}
+
+// Publisher fans a WebSocket frame out to users (chat.Hub).
+type Publisher interface {
+	Publish(v any, userIDs ...uuid.UUID)
 }
 
 // Svc implements Service, the capture path shared with the webhook, and the booking job handlers.
 type Svc struct {
-	repo      Repo
-	gw        payments.Gateway
-	photoBase string
-	Now       func() time.Time
+	repo       Repo
+	gw         payments.Gateway
+	photoBase  string
+	feeEnabled bool // BOOKING_FEE_ENABLED: new bookings go through checkout
+	rides      RideGetter
+	hub        Publisher
+	Now        func() time.Time
 }
 
-func NewService(repo Repo, gw payments.Gateway, photoBaseURL string) *Svc {
-	return &Svc{repo: repo, gw: gw, photoBase: photoBaseURL, Now: time.Now}
+func NewService(repo Repo, gw payments.Gateway, photoBaseURL string, feeEnabled bool, rides RideGetter, hub Publisher) *Svc {
+	return &Svc{repo: repo, gw: gw, photoBase: photoBaseURL, feeEnabled: feeEnabled, rides: rides, hub: hub, Now: time.Now}
 }
 
 type ride = dbq.LockRideForBookingRow
@@ -77,7 +93,8 @@ func requestHash(rideID uuid.UUID, seats int) string {
 	return hex.EncodeToString(h[:])
 }
 
-// Request holds seats and creates the payment order (LLD: (none) -> awaiting_payment).
+// Request takes the seats. Fee on: holds them and creates the payment order (LLD: (none) -> awaiting_payment).
+// Fee off: no checkout; the booking starts in pending_approval or confirmed.
 func (s *Svc) Request(ctx context.Context, caller, rideID uuid.UUID, idemKey string, seats int) (Booking, bool, error) {
 	hash := requestHash(rideID, seats)
 	var id uuid.UUID
@@ -118,36 +135,56 @@ func (s *Svc) Request(ctx context.Context, caller, rideID uuid.UUID, idemKey str
 		if live {
 			return errAlreadyBooked
 		}
-		holds, err := q.CountUnpaidHolds(ctx, caller)
-		if err != nil {
-			return err
-		}
-		if holds >= 2 {
-			return errTooManyHolds
+		if s.feeEnabled {
+			holds, err := q.CountUnpaidHolds(ctx, caller)
+			if err != nil {
+				return err
+			}
+			if holds >= 2 {
+				return errTooManyHolds
+			}
 		}
 		if int32(seats) > r.SeatsLeft {
 			return errSeatsUnavailable
 		}
 
-		hold := earliest(now.Add(holdTTL), closeAt)
-		b, err := q.InsertBooking(ctx, dbq.InsertBookingParams{
+		in := dbq.InsertBookingParams{
 			ID: uuid.Must(uuid.NewV7()), RideID: rideID, PassengerID: caller, Seats: int32(seats),
-			SeatPricePaise: r.PricePaise, FeeTotalPaise: r.FeePaise * int32(seats),
-			HoldExpiresAt: &hold, IdempotencyKey: idemKey, RequestHash: hash,
-		})
+			SeatPricePaise: r.PricePaise, IdempotencyKey: idemKey, RequestHash: hash,
+		}
+		switch {
+		case s.feeEnabled:
+			hold := earliest(now.Add(holdTTL), closeAt)
+			in.Status, in.HoldExpiresAt, in.FeeTotalPaise = dbq.BookingStatusAwaitingPayment, &hold, r.FeePaise*int32(seats)
+		case r.BookingMode == dbq.BookingModeInstant:
+			in.Status, in.ConfirmedAt = dbq.BookingStatusConfirmed, &now
+		default:
+			exp := earliest(now.Add(approvalTTL), r.DepartAt.Add(-approvalCutoff))
+			in.Status, in.ApprovalExpiresAt = dbq.BookingStatusPendingApproval, &exp
+		}
+		b, err := q.InsertBooking(ctx, in)
 		if err != nil {
 			return err
 		}
 		if err := q.AdjustRideSeats(ctx, dbq.AdjustRideSeatsParams{ID: rideID, Delta: -int32(seats)}); err != nil {
 			return err
 		}
-		if _, err := q.InsertPaymentOrder(ctx, dbq.InsertPaymentOrderParams{
-			ID: uuid.Must(uuid.NewV7()), BookingID: b.ID, PayerID: caller, AmountPaise: b.FeeTotalPaise,
-		}); err != nil {
-			return err
-		}
 		id, created = b.ID, true
-		return jobs.Enqueue(ctx, tx, JobExpireCheckout, bookingPayload{b.ID}, hold)
+		switch b.Status {
+		case dbq.BookingStatusAwaitingPayment:
+			if _, err := q.InsertPaymentOrder(ctx, dbq.InsertPaymentOrderParams{
+				ID: uuid.Must(uuid.NewV7()), BookingID: b.ID, PayerID: caller, AmountPaise: b.FeeTotalPaise,
+			}); err != nil {
+				return err
+			}
+			return jobs.Enqueue(ctx, tx, JobExpireCheckout, bookingPayload{b.ID}, *b.HoldExpiresAt)
+		case dbq.BookingStatusPendingApproval:
+			if err := s.push(ctx, tx, r.DriverID, "New seat request", "A passenger is waiting for your approval.", b.ID); err != nil {
+				return err
+			}
+			return jobs.Enqueue(ctx, tx, JobExpireApproval, bookingPayload{b.ID}, *b.ApprovalExpiresAt)
+		}
+		return nil
 	})
 	if err != nil {
 		return Booking{}, false, err
@@ -216,7 +253,14 @@ func (s *Svc) ListRide(ctx context.Context, caller, rideID uuid.UUID) ([]Booking
 // VerifyPayment checks the checkout result against our stored order and the gateway, then captures.
 func (s *Svc) VerifyPayment(ctx context.Context, caller, id uuid.UUID, body VerifyBody) (Booking, error) {
 	o, err := s.repo.Q().GetPaymentOrderByBooking(ctx, id)
-	if db.IsNoRows(err) || (err == nil && o.PayerID != caller) {
+	if db.IsNoRows(err) {
+		// Booked with the fee off: nothing to pay. Only its passenger learns that.
+		if b, verr := s.view(ctx, caller, id); verr == nil && b.Passenger.ID == caller {
+			return Booking{}, errInvalidState
+		}
+		return Booking{}, httpx.ErrNotFound
+	}
+	if err == nil && o.PayerID != caller {
 		return Booking{}, httpx.ErrNotFound
 	} else if err != nil {
 		return Booking{}, err
@@ -334,10 +378,11 @@ func (s *Svc) Decline(ctx context.Context, caller, id uuid.UUID) (Booking, error
 		if err := s.close(ctx, q, b, dbq.BookingStatusDeclined, dbq.NullBookingActor{}, nil); err != nil {
 			return err
 		}
-		if err := s.refundFunding(ctx, tx, q, b.ID, b.FeeTotalPaise, dbq.RefundReasonDeclined); err != nil {
+		refunded, err := s.refundFunding(ctx, tx, q, b.ID, b.FeeTotalPaise, dbq.RefundReasonDeclined)
+		if err != nil {
 			return err
 		}
-		return s.push(ctx, tx, b.PassengerID, "Request declined", "The driver declined your request. Your fee will be refunded.", b.ID)
+		return s.push(ctx, tx, b.PassengerID, "Request declined", "The driver declined your request."+refundNote(refunded), b.ID)
 	})
 	if err != nil {
 		return Booking{}, err
@@ -373,7 +418,7 @@ func (s *Svc) Cancel(ctx context.Context, caller, id uuid.UUID, reason *string) 
 		if err := s.close(ctx, q, b, dbq.BookingStatusCancelled, by, reason); err != nil {
 			return err
 		}
-		if err := s.refundFunding(ctx, tx, q, b.ID, refund, dbq.RefundReasonPassengerCancelled); err != nil {
+		if _, err := s.refundFunding(ctx, tx, q, b.ID, refund, dbq.RefundReasonPassengerCancelled); err != nil {
 			return err
 		}
 		if b.Status == dbq.BookingStatusAwaitingPayment {
@@ -387,9 +432,12 @@ func (s *Svc) Cancel(ctx context.Context, caller, id uuid.UUID, reason *string) 
 	return s.view(ctx, caller, id)
 }
 
-// CancelRide is the driver cancelling their ride: every live booking closes with a full refund.
+// CancelRide is the driver cancelling their ride: every live booking closes, with a full refund when it was paid.
 func (s *Svc) CancelRide(ctx context.Context, caller, rideID uuid.UUID, reason *string) error {
-	return s.repo.Tx(ctx, func(tx pgx.Tx, q *dbq.Queries) error {
+	var closed []uuid.UUID
+	var at time.Time
+	err := s.repo.Tx(ctx, func(tx pgx.Tx, q *dbq.Queries) error {
+		closed = nil
 		r, err := q.LockRideForBooking(ctx, rideID)
 		if db.IsNoRows(err) || (err == nil && r.DriverID != caller) {
 			return httpx.ErrNotFound
@@ -411,19 +459,183 @@ func (s *Svc) CancelRide(ctx context.Context, caller, rideID uuid.UUID, reason *
 			if err := s.close(ctx, q, b, dbq.BookingStatusCancelled, by, reason); err != nil {
 				return err
 			}
+			closed = append(closed, b.PassengerID)
 			if b.Status == dbq.BookingStatusAwaitingPayment {
 				continue
 			}
-			if err := s.refundFunding(ctx, tx, q, b.ID, b.FeeTotalPaise, dbq.RefundReasonDriverCancelled); err != nil {
+			refunded, err := s.refundFunding(ctx, tx, q, b.ID, b.FeeTotalPaise, dbq.RefundReasonDriverCancelled)
+			if err != nil {
 				return err
 			}
-			if err := s.push(ctx, tx, b.PassengerID, "Ride cancelled", "The driver cancelled the ride. Your fee will be refunded.", b.ID); err != nil {
+			if err := s.push(ctx, tx, b.PassengerID, "Ride cancelled", "The driver cancelled the ride."+refundNote(refunded), b.ID); err != nil {
 				return err
 			}
 		}
-		now := s.now()
-		return q.CancelRide(ctx, dbq.CancelRideParams{ID: rideID, CancelledAt: &now})
+		at = s.now()
+		return q.CancelRide(ctx, dbq.CancelRideParams{ID: rideID, CancelledAt: &at})
 	})
+	if err != nil {
+		return err
+	}
+	s.publishTrip(rideID, rides.PhaseCancelled, at, append(closed, caller))
+	return nil
+}
+
+// StartRide is the driver starting the trip: scheduled -> in_progress. Requests still open on the ride
+// close as at departure. A repeat on an in_progress ride changes nothing.
+func (s *Svc) StartRide(ctx context.Context, caller, rideID uuid.UUID) (rides.Ride, error) {
+	var notify []uuid.UUID
+	var at time.Time
+	err := s.repo.Tx(ctx, func(tx pgx.Tx, q *dbq.Queries) error {
+		notify = nil
+		r, err := s.lockDriverRide(ctx, q, caller, rideID)
+		if err != nil {
+			return err
+		}
+		switch r.Status {
+		case dbq.RideStatusInProgress:
+			return nil
+		case dbq.RideStatusScheduled:
+		default:
+			return errInvalidState
+		}
+		at = s.now()
+		if at.Before(r.DepartAt.Add(-startWindow)) {
+			return errTooEarly
+		}
+		live, err := q.LockLiveRideBookings(ctx, rideID)
+		if err != nil {
+			return err
+		}
+		var confirmed []dbq.Booking
+		for _, b := range live {
+			if b.Status == dbq.BookingStatusConfirmed {
+				confirmed = append(confirmed, b)
+			}
+		}
+		if len(confirmed) == 0 {
+			return errNoConfirmed
+		}
+		for _, b := range live {
+			if b.Status == dbq.BookingStatusConfirmed {
+				continue
+			}
+			// As at departure: an unpaid hold just expires; a pending request expires with a refund when paid.
+			if err := s.close(ctx, q, b, dbq.BookingStatusExpired, dbq.NullBookingActor{}, nil); err != nil {
+				return err
+			}
+			if b.Status == dbq.BookingStatusAwaitingPayment {
+				continue
+			}
+			refunded, err := s.refundFunding(ctx, tx, q, b.ID, b.FeeTotalPaise, dbq.RefundReasonExpired)
+			if err != nil {
+				return err
+			}
+			if err := s.push(ctx, tx, b.PassengerID, "Request expired", "The ride has started."+refundNote(refunded), b.ID); err != nil {
+				return err
+			}
+		}
+		if err := q.StartRide(ctx, dbq.StartRideParams{ID: rideID, At: at}); err != nil {
+			return err
+		}
+		for _, b := range confirmed {
+			if err := s.push(ctx, tx, b.PassengerID, "Trip started", "Your driver has started the trip.", b.ID); err != nil {
+				return err
+			}
+			notify = append(notify, b.PassengerID)
+		}
+		notify = append(notify, caller)
+		return nil
+	})
+	if err != nil {
+		return rides.Ride{}, err
+	}
+	s.publishTrip(rideID, rides.PhaseInProgress, at, notify)
+	return s.rides.Get(ctx, caller, rideID)
+}
+
+// EndRide is the driver ending the trip: in_progress -> completed, the same completion as the
+// complete_ride job. A repeat on a completed ride changes nothing.
+func (s *Svc) EndRide(ctx context.Context, caller, rideID uuid.UUID) (rides.Ride, error) {
+	var notify []uuid.UUID
+	var at time.Time
+	err := s.repo.Tx(ctx, func(tx pgx.Tx, q *dbq.Queries) error {
+		notify = nil
+		r, err := s.lockDriverRide(ctx, q, caller, rideID)
+		if err != nil {
+			return err
+		}
+		switch r.Status {
+		case dbq.RideStatusCompleted:
+			return nil
+		case dbq.RideStatusInProgress:
+		default:
+			return errInvalidState
+		}
+		at = s.now()
+		bs, err := s.finishRide(ctx, q, rideID, at)
+		if err != nil {
+			return err
+		}
+		for _, b := range bs {
+			if err := s.push(ctx, tx, b.PassengerID, "Trip ended", "You have arrived. Rate your trip.", b.ID); err != nil {
+				return err
+			}
+			notify = append(notify, b.PassengerID)
+		}
+		notify = append(notify, caller)
+		return nil
+	})
+	if err != nil {
+		return rides.Ride{}, err
+	}
+	s.publishTrip(rideID, rides.PhaseCompleted, at, notify)
+	return s.rides.Get(ctx, caller, rideID)
+}
+
+// lockDriverRide locks the ride for a driver action; anyone but its driver gets 404.
+func (s *Svc) lockDriverRide(ctx context.Context, q *dbq.Queries, caller, rideID uuid.UUID) (ride, error) {
+	r, err := q.LockRideForBooking(ctx, rideID)
+	if db.IsNoRows(err) || (err == nil && r.DriverID != caller) {
+		return ride{}, httpx.ErrNotFound
+	}
+	return r, err
+}
+
+// finishRide completes the ride and its confirmed bookings (end and the complete_ride job share it).
+// It returns the bookings it completed. Caller holds the ride lock.
+func (s *Svc) finishRide(ctx context.Context, q *dbq.Queries, rideID uuid.UUID, now time.Time) ([]dbq.ListConfirmedRideBookingsRow, error) {
+	bs, err := q.ListConfirmedRideBookings(ctx, rideID)
+	if err != nil {
+		return nil, err
+	}
+	if err := q.CompleteRide(ctx, dbq.CompleteRideParams{ID: rideID, CompletedAt: &now}); err != nil {
+		return nil, err
+	}
+	return bs, q.CompleteRideBookings(ctx, dbq.CompleteRideBookingsParams{RideID: rideID, ClosedAt: &now})
+}
+
+// RideTripEvent is the WsRideTrip frame.
+type RideTripEvent struct {
+	Type      string    `json:"type"`
+	RideID    uuid.UUID `json:"ride_id"`
+	TripPhase string    `json:"trip_phase"`
+	At        time.Time `json:"at"`
+}
+
+// publishTrip sends ride_trip after the change committed. A zero at means nothing changed.
+func (s *Svc) publishTrip(rideID uuid.UUID, phase string, at time.Time, users []uuid.UUID) {
+	if s.hub == nil || at.IsZero() || len(users) == 0 {
+		return
+	}
+	s.hub.Publish(RideTripEvent{Type: "ride_trip", RideID: rideID, TripPhase: phase, At: at}, users...)
+}
+
+func refundNote(refunded bool) string {
+	if refunded {
+		return " Your fee will be refunded."
+	}
+	return ""
 }
 
 func (s *Svc) DevCompleteRide(ctx context.Context, caller, rideID uuid.UUID) error {
@@ -433,7 +645,10 @@ func (s *Svc) DevCompleteRide(ctx context.Context, caller, rideID uuid.UUID) err
 // completeRide marks the ride and its confirmed bookings completed. With dev set, it is the
 // dev endpoint: driver only, ignores the due time, and reports wrong states.
 func (s *Svc) completeRide(ctx context.Context, rideID uuid.UUID, dev *uuid.UUID) error {
-	return s.repo.Tx(ctx, func(tx pgx.Tx, q *dbq.Queries) error {
+	var notify []uuid.UUID
+	var at time.Time
+	err := s.repo.Tx(ctx, func(tx pgx.Tx, q *dbq.Queries) error {
+		notify, at = nil, time.Time{}
 		r, err := q.LockRideForBooking(ctx, rideID)
 		if db.IsNoRows(err) || (err == nil && dev != nil && r.DriverID != *dev) {
 			if dev == nil {
@@ -454,11 +669,21 @@ func (s *Svc) completeRide(ctx context.Context, rideID uuid.UUID, dev *uuid.UUID
 		if dev == nil && now.Before(due) {
 			return jobs.Enqueue(ctx, tx, JobCompleteRide, ridePayload{rideID}, due)
 		}
-		if err := q.CompleteRide(ctx, dbq.CompleteRideParams{ID: rideID, CompletedAt: &now}); err != nil {
+		bs, err := s.finishRide(ctx, q, rideID, now)
+		if err != nil {
 			return err
 		}
-		return q.CompleteRideBookings(ctx, dbq.CompleteRideBookingsParams{RideID: rideID, ClosedAt: &now})
+		for _, b := range bs {
+			notify = append(notify, b.PassengerID)
+		}
+		notify, at = append(notify, r.DriverID), now
+		return nil
 	})
+	if err != nil {
+		return err
+	}
+	s.publishTrip(rideID, rides.PhaseCompleted, at, notify)
+	return nil
 }
 
 type bookingPayload struct {
@@ -504,10 +729,11 @@ func (s *Svc) ExpireApproval(ctx context.Context, payload json.RawMessage) error
 		if err := s.close(ctx, q, b, dbq.BookingStatusExpired, dbq.NullBookingActor{}, nil); err != nil {
 			return err
 		}
-		if err := s.refundFunding(ctx, tx, q, b.ID, b.FeeTotalPaise, dbq.RefundReasonExpired); err != nil {
+		refunded, err := s.refundFunding(ctx, tx, q, b.ID, b.FeeTotalPaise, dbq.RefundReasonExpired)
+		if err != nil {
 			return err
 		}
-		return s.push(ctx, tx, b.PassengerID, "Request expired", "The driver did not respond in time. Your fee will be refunded.", b.ID)
+		return s.push(ctx, tx, b.PassengerID, "Request expired", "The driver did not respond in time."+refundNote(refunded), b.ID)
 	})
 }
 
@@ -549,18 +775,19 @@ func (s *Svc) close(ctx context.Context, q *dbq.Queries, b dbq.Booking, to dbq.B
 	return q.AdjustRideSeats(ctx, dbq.AdjustRideSeatsParams{ID: b.RideID, Delta: b.Seats})
 }
 
-// refundFunding refunds amount of the payment that funded the booking, if one was captured.
-func (s *Svc) refundFunding(ctx context.Context, tx pgx.Tx, q *dbq.Queries, bookingID uuid.UUID, amount int32, reason dbq.RefundReason) error {
+// refundFunding refunds amount of the payment that funded the booking, if one was captured, and
+// reports whether it did. A booking made with the fee off has none, so it is never refunded.
+func (s *Svc) refundFunding(ctx context.Context, tx pgx.Tx, q *dbq.Queries, bookingID uuid.UUID, amount int32, reason dbq.RefundReason) (bool, error) {
 	if amount <= 0 {
-		return nil
+		return false, nil
 	}
 	pa, err := q.GetFundingAttempt(ctx, bookingID)
 	if db.IsNoRows(err) {
-		return nil
+		return false, nil
 	} else if err != nil {
-		return err
+		return false, err
 	}
-	return s.refundAttempt(ctx, tx, q, bookingID, pa, amount, reason)
+	return min(amount, pa.AmountPaise) > 0, s.refundAttempt(ctx, tx, q, bookingID, pa, amount, reason)
 }
 
 func (s *Svc) refundAttempt(ctx context.Context, tx pgx.Tx, q *dbq.Queries, bookingID uuid.UUID, pa dbq.PaymentAttempt, amount int32, reason dbq.RefundReason) error {
@@ -641,6 +868,7 @@ func (s *Svc) toBooking(r dbq.GetBookingViewsRow, caller uuid.UUID) Booking {
 			DepartAt:    r.DepartAt, ArriveAt: r.DepartAt.Add(time.Duration(r.DurationS) * time.Second),
 			SeatsTotal: r.SeatsTotal, SeatsLeft: r.SeatsLeft, PricePaise: r.PricePaise, FeePaise: r.FeePaise,
 			Currency: r.RideCurrency, BookingMode: string(r.BookingMode), Status: string(r.RideStatus),
+			TripPhase:     rides.TripPhase(r.RideStatus, r.RideHeadingAt),
 			BookableUntil: rides.BookableUntil(r.BookingMode, r.DepartAt).UTC(),
 			BookingOpen:   r.SeatsLeft > 0 && rides.Bookable(r.RideStatus, r.BookingMode, r.DepartAt, s.now()),
 		},
@@ -652,6 +880,10 @@ func (s *Svc) toBooking(r dbq.GetBookingViewsRow, caller uuid.UUID) Booking {
 		CancelReason: r.CancelReason, PaidAt: r.PaidAt, ConfirmedAt: r.ConfirmedAt, ClosedAt: r.ClosedAt, CreatedAt: r.CreatedAt,
 		CanRate: r.Status == dbq.BookingStatusCompleted && r.RideCompletedAt != nil &&
 			s.now().Before(r.RideCompletedAt.Add(rateWindow)) && !r.CallerRated,
+	}
+	if isDriver || (isPassenger && (r.Status == dbq.BookingStatusConfirmed || r.Status == dbq.BookingStatusCompleted)) {
+		b.Pickup = meetingPoint(r.PickupName, r.PickupAddress, r.PickupLat, r.PickupLng, r.PickupNote)
+		b.Drop = meetingPoint(r.DropName, r.DropAddress, r.DropLat, r.DropLng, r.DropNote)
 	}
 	if r.MyStars != nil {
 		b.MyRating = &MyRating{*r.MyStars, r.MyComment}
@@ -671,4 +903,16 @@ func (s *Svc) toBooking(r dbq.GetBookingViewsRow, caller uuid.UUID) Booking {
 		b.Refund = &RefundInfo{r.RefundAmountPaise, r.RefundStatus, r.RefundReason}
 	}
 	return b
+}
+
+// meetingPoint is nil for rides published before pickup/drop points existed.
+func meetingPoint(name, address *string, lat, lng float64, note *string) *rides.MeetingPoint {
+	if name == nil {
+		return nil
+	}
+	m := rides.MeetingPoint{Name: *name, Lat: lat, Lng: lng, Note: note}
+	if address != nil {
+		m.Address = *address
+	}
+	return &m
 }

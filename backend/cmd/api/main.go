@@ -145,7 +145,7 @@ func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *
 	if os.Getenv("PAYMENTS_DEV_MODE") == "true" { // fail closed: only an explicit "true" accepts fake payments
 		gw = payments.Dev{OrderAmount: payments.DevOrderAmount(pool)}
 	}
-	bookingSvc := bookings.NewService(bookings.NewRepo(pool), gw, cfg.PhotoBaseURL)
+	bookingSvc := bookings.NewService(bookings.NewRepo(pool), gw, cfg.PhotoBaseURL, cfg.BookingFeeEnabled, ridesSvc, hub)
 	paymentsRepo := payments.NewRepo(pool)
 	paymentSvc := payments.NewService(paymentsRepo, gw, bookingSvc, cfg.RazorpayWebhookSecret, log)
 	worker.Register(bookings.JobExpireCheckout, bookingSvc.ExpireCheckout)
