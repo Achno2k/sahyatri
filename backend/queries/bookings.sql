@@ -12,6 +12,13 @@ UPDATE rides SET seats_left = seats_left + sqlc.arg(delta)::int WHERE id = sqlc.
 -- name: CancelRide :exec
 UPDATE rides SET status = 'cancelled', cancelled_at = $2 WHERE id = $1;
 
+-- name: StartRide :exec
+UPDATE rides SET status = 'in_progress', started_at = sqlc.arg(at)::timestamptz, heading_at = COALESCE(heading_at, sqlc.arg(at)::timestamptz)
+WHERE id = sqlc.arg(id);
+
+-- name: ListConfirmedRideBookings :many
+SELECT id, passenger_id FROM bookings WHERE ride_id = $1 AND status = 'confirmed' ORDER BY id;
+
 -- name: CompleteRide :exec
 UPDATE rides SET status = 'completed', completed_at = $2 WHERE id = $1;
 
@@ -42,8 +49,11 @@ SELECT EXISTS (
 ) AS ok;
 
 -- name: InsertBooking :one
-INSERT INTO bookings (id, ride_id, passenger_id, seats, seat_price_paise, fee_total_paise, status, hold_expires_at, idempotency_key, request_hash)
-VALUES ($1, $2, $3, $4, $5, $6, 'awaiting_payment', $7, $8, $9)
+-- Fee on: awaiting_payment with a hold. Fee off: pending_approval (approval_expires_at) or confirmed (confirmed_at), no hold.
+INSERT INTO bookings (id, ride_id, passenger_id, seats, seat_price_paise, fee_total_paise, status, hold_expires_at,
+  approval_expires_at, confirmed_at, idempotency_key, request_hash)
+VALUES (@id, @ride_id, @passenger_id, @seats, @seat_price_paise, @fee_total_paise, @status, sqlc.narg(hold_expires_at),
+  sqlc.narg(approval_expires_at), sqlc.narg(confirmed_at), @idempotency_key, @request_hash)
 RETURNING *;
 
 -- name: SetBookingPaid :exec
@@ -116,7 +126,12 @@ SELECT
   r.origin_name, ST_Y(r.origin_point::geometry)::float8 AS origin_lat, ST_X(r.origin_point::geometry)::float8 AS origin_lng,
   r.dest_name, ST_Y(r.dest_point::geometry)::float8 AS dest_lat, ST_X(r.dest_point::geometry)::float8 AS dest_lng,
   r.depart_at, r.duration_s, r.seats_total, r.seats_left, r.price_paise, r.fee_paise, r.currency AS ride_currency,
-  r.booking_mode, r.status AS ride_status, r.completed_at AS ride_completed_at,
+  r.booking_mode, r.status AS ride_status, r.completed_at AS ride_completed_at, r.heading_at AS ride_heading_at,
+  -- Pickup/drop lat/lng are 0 when the point is null (phase 1 rides); pickup_name tells them apart.
+  r.pickup_name, r.pickup_address, COALESCE(ST_Y(r.pickup_point::geometry), 0)::float8 AS pickup_lat,
+  COALESCE(ST_X(r.pickup_point::geometry), 0)::float8 AS pickup_lng, r.pickup_note,
+  r.drop_name, r.drop_address, COALESCE(ST_Y(r.drop_point::geometry), 0)::float8 AS drop_lat,
+  COALESCE(ST_X(r.drop_point::geometry), 0)::float8 AS drop_lng, r.drop_note,
   d.name AS driver_name, d.photo_key AS driver_photo_key, d.rating_avg AS driver_rating_avg, d.rating_count AS driver_rating_count,
   p.name AS passenger_name, p.photo_key AS passenger_photo_key, p.rating_avg AS passenger_rating_avg, p.rating_count AS passenger_rating_count,
   po.id AS order_id, po.gateway_order_id, po.amount_paise AS order_amount_paise, po.currency AS order_currency, po.status AS order_status,

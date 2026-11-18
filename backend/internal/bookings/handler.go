@@ -111,6 +111,22 @@ func (h *Handler) CancelRide(r *http.Request) (httpx.Response, error) {
 	return httpx.NoContent(), nil
 }
 
+func (h *Handler) StartRide(r *http.Request) (httpx.Response, error) {
+	id, err := httpx.PathUUID(r, "id")
+	if err != nil {
+		return httpx.Response{}, err
+	}
+	return ok(h.svc.StartRide(r.Context(), authn.User(r).UserID, id))
+}
+
+func (h *Handler) EndRide(r *http.Request) (httpx.Response, error) {
+	id, err := httpx.PathUUID(r, "id")
+	if err != nil {
+		return httpx.Response{}, err
+	}
+	return ok(h.svc.EndRide(r.Context(), authn.User(r).UserID, id))
+}
+
 func (h *Handler) DevComplete(r *http.Request) (httpx.Response, error) {
 	id, err := httpx.PathUUID(r, "id")
 	if err != nil {
