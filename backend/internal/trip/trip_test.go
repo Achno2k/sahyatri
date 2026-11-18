@@ -367,6 +367,11 @@ func TestTripFlow(t *testing.T) {
 	}
 	e.want(e.do("POST", bp+"/location", pTok, pt(18.5301, 73.8451, time.Now())), 409, "tracking_off")
 	e.want(e.do("POST", sp, pTok, map[string]string{"kind": "late", "client_msg_id": "s3"}), 409, "invalid_state")
+	// A repeat of a signal that was stored still returns it (200) after the ride moved on.
+	if r := e.do("POST", sp, pTok, map[string]string{"kind": "here", "client_msg_id": "s1"}); r.code != 200 || r.body["id"] != s1.body["id"] {
+		t.Fatalf("repeat signal after start: %d %v", r.code, r.body)
+	}
+	e.want(e.do("POST", sp, oTok, map[string]string{"kind": "here", "client_msg_id": "s1"}), 404, "not_found")
 	live = e.do("GET", rp+"/live", dTok, nil)
 	if live.body["eta_to"] != "drop" || live.body["eta_s"] == nil || live.body["passengers"].([]any)[0].(map[string]any)["point"] != nil {
 		t.Fatalf("in_progress live %v", live.body)

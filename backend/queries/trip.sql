@@ -87,3 +87,8 @@ WHERE l.booking_id = b.id AND b.ride_id = r.id AND r.status IN ('completed', 'ca
 INSERT INTO jobs (id, kind, payload, run_at)
 SELECT $1, 'purge_trails', '{}', now()
 WHERE NOT EXISTS (SELECT 1 FROM jobs WHERE kind = 'purge_trails' AND done_at IS NULL);
+
+-- name: TripSentMessage :one
+-- A message the passenger already sent in their conversation for the ride (signal repeat lookup).
+SELECT m.* FROM messages m JOIN conversations c ON c.id = m.conversation_id
+WHERE c.ride_id = @ride_id AND c.passenger_id = @passenger_id AND m.sender_id = @passenger_id AND m.client_msg_id = @client_msg_id;

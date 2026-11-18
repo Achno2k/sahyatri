@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Achno2k/sahyatri/backend/internal/chat"
 	"github.com/Achno2k/sahyatri/backend/internal/notifications"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/db"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/db/dbq"
@@ -44,6 +45,8 @@ type Repo interface {
 	MyBookingStatus(ctx context.Context, rideID, userID uuid.UUID) (dbq.BookingStatus, error)
 	LivePassengers(ctx context.Context, rideID uuid.UUID) ([]dbq.TripLivePassengersRow, error)
 	Booking(ctx context.Context, bookingID uuid.UUID) (dbq.TripGetBookingRow, error)
+	// SentMessage is the passenger's earlier message with this client_msg_id in their conversation for the ride, or nil.
+	SentMessage(ctx context.Context, rideID, passengerID uuid.UUID, clientMsgID string) (*chat.Message, error)
 	// StoreBookingPoint keeps p as the booking's latest point. It reports false when a newer point is already stored.
 	StoreBookingPoint(ctx context.Context, bookingID uuid.UUID, p Point) (bool, error)
 	// Purge deletes trails and live points of rides that ended over 24 h ago and schedules the next run.
@@ -190,6 +193,18 @@ func (r pgRepo) MyBookingStatus(ctx context.Context, rideID, userID uuid.UUID) (
 
 func (r pgRepo) LivePassengers(ctx context.Context, rideID uuid.UUID) ([]dbq.TripLivePassengersRow, error) {
 	return dbq.New(r.pool).TripLivePassengers(ctx, rideID)
+}
+
+func (r pgRepo) SentMessage(ctx context.Context, rideID, passengerID uuid.UUID, clientMsgID string) (*chat.Message, error) {
+	m, err := dbq.New(r.pool).TripSentMessage(ctx, dbq.TripSentMessageParams{RideID: rideID, PassengerID: passengerID, ClientMsgID: clientMsgID})
+	if db.IsNoRows(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &chat.Message{ID: m.ID, ConversationID: m.ConversationID, Seq: m.Seq, SenderID: m.SenderID,
+		ClientMsgID: m.ClientMsgID, Body: m.Body, CreatedAt: m.CreatedAt.UTC()}, nil
 }
 
 func (r pgRepo) Booking(ctx context.Context, bookingID uuid.UUID) (dbq.TripGetBookingRow, error) {

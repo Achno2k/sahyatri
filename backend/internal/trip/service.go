@@ -219,6 +219,14 @@ func (s *service) Signal(ctx context.Context, userID, bookingID uuid.UUID, in Si
 	if b.PassengerID != userID {
 		return chat.Message{}, false, httpx.ErrNotFound
 	}
+	// A repeat returns the stored message even after the booking or ride moved on (a retry of a send that worked).
+	sent, err := s.repo.SentMessage(ctx, b.RideID, userID, in.ClientMsgID)
+	if err != nil {
+		return chat.Message{}, false, err
+	}
+	if sent != nil {
+		return *sent, false, nil
+	}
 	if b.Status != dbq.BookingStatusConfirmed || b.RideStatus != dbq.RideStatusScheduled {
 		return chat.Message{}, false, errInvalidState
 	}

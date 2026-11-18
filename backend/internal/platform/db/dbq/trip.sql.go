@@ -354,6 +354,33 @@ func (q *Queries) TripPurgeTrails(ctx context.Context) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
+const tripSentMessage = `-- name: TripSentMessage :one
+SELECT m.id, m.conversation_id, m.seq, m.sender_id, m.client_msg_id, m.body, m.created_at FROM messages m JOIN conversations c ON c.id = m.conversation_id
+WHERE c.ride_id = $1 AND c.passenger_id = $2 AND m.sender_id = $2 AND m.client_msg_id = $3
+`
+
+type TripSentMessageParams struct {
+	RideID      uuid.UUID
+	PassengerID uuid.UUID
+	ClientMsgID string
+}
+
+// A message the passenger already sent in their conversation for the ride (signal repeat lookup).
+func (q *Queries) TripSentMessage(ctx context.Context, arg TripSentMessageParams) (Message, error) {
+	row := q.db.QueryRow(ctx, tripSentMessage, arg.RideID, arg.PassengerID, arg.ClientMsgID)
+	var i Message
+	err := row.Scan(
+		&i.ID,
+		&i.ConversationID,
+		&i.Seq,
+		&i.SenderID,
+		&i.ClientMsgID,
+		&i.Body,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const tripSetHeading = `-- name: TripSetHeading :exec
 UPDATE rides SET heading_at = $1 WHERE id = $2
 `
