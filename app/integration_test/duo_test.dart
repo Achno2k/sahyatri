@@ -74,17 +74,7 @@ Future<void> _owner(WidgetTester t) async {
   await shot(t, 'vehicle-added');
 
   await tab(t, 'Publish');
-  await waitFor(t, find.text('Seats to offer'));
-  await pickPlace(t, 'LEAVING FROM', from.substring(0, 3), from);
-  await pickPlace(t, 'GOING TO', to.substring(0, 3), to);
-  await tapIt(t, find.text('DEPARTURE'));
-  await pickTomorrow(t, withTime: true);
-  await type(t, find.byKey(const Key('price')), '500');
-  await hideKeyboard(t);
-  await shot(t, 'publish-filled');
-  await t.scrollUntilVisible(find.text('Publish ride'), 200, scrollable: find.byType(Scrollable).first);
-  await tapIt(t, find.text('Publish ride'));
-  await waitFor(t, find.text('Your ride is live'));
+  await publishRide(t, from: from, to: to, price: 500, prefix: 'publish');
   await shot(t, 'published');
 
   // Wait for the passenger's request on Your ride, pulling to refresh.
@@ -143,10 +133,8 @@ Future<void> _passenger(WidgetTester t) async {
   await t.scrollUntilVisible(ride.first, 200, scrollable: find.byType(Scrollable).first);
   await tapIt(t, ride);
   await tapIt(t, find.textContaining('Request 1 seat'));
-  await waitFor(t, find.textContaining('Pay (test)'), timeout: 20);
-  await tapIt(t, find.textContaining('Pay (test)'));
-  await waitFor(t, find.text('Message driver'), timeout: 20);
-  await shot(t, 'paid');
+  await payIfAsked(t);
+  await shot(t, 'requested');
 
   // Open the thread and stay in it: the owner's message must arrive live, then reply.
   await tapIt(t, find.text('Message driver'));

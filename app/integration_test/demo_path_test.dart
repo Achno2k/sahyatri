@@ -55,21 +55,9 @@ void main() {
     await shot(t, 'vehicles-list');
 
     await tab(t, 'Publish');
-    await waitFor(t, find.text('Seats to offer'));
-    await shot(t, 'publish-empty');
-    await pickPlace(t, 'LEAVING FROM', 'Ud', 'Udaipur', sheetShot: 'place-sheet');
-    await pickPlace(t, 'GOING TO', 'Sh', 'Shimla');
-    await tapIt(t, find.text('DEPARTURE'));
-    // Tomorrow: approval requests close 5 hours before departure.
-    await pickTomorrow(t, withTime: true);
-    await type(t, find.byKey(const Key('price')), '650', keyboardShot: 'publish-price-keyboard');
-    await hideKeyboard(t);
-    await shot(t, 'publish-filled-top');
-    await t.scrollUntilVisible(find.text('Publish ride'), 200, scrollable: find.byType(Scrollable).first);
-    await shot(t, 'publish-filled-bottom');
-    await tapIt(t, find.text('Publish ride'));
-    await waitFor(t, find.text('Your ride is live'));
-    await shot(t, 'ride-published');
+    // Publish wizard: pickup and drop spots from the nearby list, second route, tomorrow 17:00, approval mode
+    // (requests close 5 hours before departure).
+    await publishRide(t, from: 'Udaipur', to: 'Shimla', price: 650);
 
     await signOut(t, 'driver');
 
@@ -102,11 +90,8 @@ void main() {
     }
 
     await tapIt(t, find.textContaining('Request 1 seat'));
-    await waitFor(t, find.textContaining('Pay (test)'), timeout: 20);
-    await shot(t, 'pay');
-    await tapIt(t, find.textContaining('Pay (test)'));
-    await waitFor(t, find.text('Message driver'), timeout: 20);
-    await shot(t, 'paid');
+    await payIfAsked(t);
+    await shot(t, 'requested');
     await tapIt(t, find.text('Message driver'));
     await waitFor(t, find.widgetWithText(TextField, 'Message'));
     await shot(t, 'chat-empty');
