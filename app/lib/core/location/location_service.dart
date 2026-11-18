@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -62,6 +64,29 @@ LocPermission _map(LocationPermission p) => switch (p) {
       LocationPermission.denied || LocationPermission.unableToDetermine => LocPermission.denied,
     };
 
+/// iOS only, called with While Using granted: shows the system "Change to Always Allow" prompt
+/// (`requestAlwaysAuthorization`, native in AppDelegate). iOS shows it at most once; after that,
+/// or when the user keeps While Using, this returns [LocPermission.whileInUse]. No answer within
+/// [timeout] or no handler also counts as While Using. [openLocationSettings] is the way back.
+Future<LocPermission> requestIosAlwaysUpgrade({Duration timeout = const Duration(seconds: 60)}) async {
+  try {
+    final r = await const MethodChannel('sahyatri/location')
+        .invokeMethod<String>('requestAlways')
+        .timeout(timeout, onTimeout: () => null);
+    return switch (r) {
+      'always' => LocPermission.always,
+      'denied' => LocPermission.denied,
+      'deniedForever' => LocPermission.deniedForever,
+      _ => LocPermission.whileInUse,
+    };
+  } catch (_) {
+    return LocPermission.whileInUse;
+  }
+}
+
+/// App settings, where the user can switch location to Always.
+Future<bool> openLocationSettings() => Geolocator.openAppSettings();
+
 class GeolocatorLocationService implements LocationService {
   @override
   Future<LocPermission> request({required bool always}) async {
@@ -70,8 +95,10 @@ class GeolocatorLocationService implements LocationService {
     if (p == LocationPermission.denied || p == LocationPermission.unableToDetermine) {
       p = await Geolocator.requestPermission();
     }
-    // Upgrading to Always is a second prompt (iOS) or the settings page (Android 11+).
     if (always && p == LocationPermission.whileInUse) {
+      // iOS: geolocator never asks again once While Using is granted, so the upgrade prompt is
+      // asked natively. Android: background location (dialog on 10, settings page on 11+).
+      if (defaultTargetPlatform == TargetPlatform.iOS) return requestIosAlwaysUpgrade();
       p = await Geolocator.requestPermission();
     }
     return _map(p);

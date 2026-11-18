@@ -28,40 +28,23 @@ class _GoogleAppMapState extends State<GoogleAppMap> {
   @override
   void didUpdateWidget(GoogleAppMap old) {
     super.didUpdateWidget(old);
-    final f = widget.followPoint;
-    if (f != null && f != old.followPoint) {
-      _ctrl?.animateCamera(gm.CameraUpdate.newLatLng(_ll(f)));
-    } else if (f == null && !_sameRoutes(old.routes, widget.routes)) {
-      _fit();
+    // Refit whenever the box around routes, markers and the follow point changes: a new route,
+    // a marker arriving outside the view, or the followed car leaving it. Moves inside the box
+    // leave the camera alone.
+    if (boundsOf(_allPoints) != boundsOf(mapFitPoints(old.routes, old.markers, old.followPoint))) {
+      _fit(animate: true);
     }
   }
 
-  static bool _sameRoutes(List<MapRoute> a, List<MapRoute> b) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i].id != b[i].id || a[i].points.length != b[i].points.length) return false;
-    }
-    return true;
-  }
-
-  void _fit() {
+  void _fit({bool animate = false}) {
     final c = _ctrl;
-    final pts = _allPoints;
-    if (c == null || pts.isEmpty) return;
-    if (pts.length == 1 || widget.followPoint != null) {
-      c.moveCamera(gm.CameraUpdate.newLatLngZoom(_ll(widget.followPoint ?? pts.first), 15));
-      return;
-    }
-    final b = boundsOf(pts)!;
+    final b = boundsOf(_allPoints);
+    if (c == null || b == null) return;
     final s = b.south, n = b.north, w = b.west, e = b.east;
-    if (n == s && e == w) {
-      c.moveCamera(gm.CameraUpdate.newLatLngZoom(gm.LatLng(n, e), 15));
-      return;
-    }
-    c.moveCamera(gm.CameraUpdate.newLatLngBounds(
-      gm.LatLngBounds(southwest: gm.LatLng(s, w), northeast: gm.LatLng(n, e)),
-      48,
-    ));
+    final update = n == s && e == w
+        ? gm.CameraUpdate.newLatLngZoom(gm.LatLng(n, e), 15)
+        : gm.CameraUpdate.newLatLngBounds(gm.LatLngBounds(southwest: gm.LatLng(s, w), northeast: gm.LatLng(n, e)), 48);
+    animate ? c.animateCamera(update) : c.moveCamera(update);
   }
 
   static double _hue(MapMarkerKind k) => switch (k) {
@@ -77,7 +60,7 @@ class _GoogleAppMapState extends State<GoogleAppMap> {
   @override
   Widget build(BuildContext context) {
     final pts = _allPoints;
-    final start = widget.followPoint ?? (pts.isEmpty ? const GeoPoint(20.59, 78.96) : pts.first);
+    final start = pts.isEmpty ? const GeoPoint(20.59, 78.96) : pts.first;
     final onTap = widget.onRouteTap;
     return gm.GoogleMap(
       initialCameraPosition: gm.CameraPosition(target: _ll(start), zoom: pts.isEmpty ? 4 : 11),
