@@ -7,7 +7,7 @@ class OwnerTripScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Your trip')),
-        body: const Center(child: Text('Trip controls coming soon')),
-      );
+    appBar: AppBar(title: const Text('Your trip')),
+    body: const Center(child: Text('Trip controls coming soon')),
+  );
 }
