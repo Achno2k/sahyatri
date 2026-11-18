@@ -87,7 +87,11 @@ Future<void> tapIt(WidgetTester t, Finder f) async {
 /// Taps the field (real keyboard comes up), types, optionally shoots with the keyboard open.
 Future<void> type(WidgetTester t, Finder f, String text, {String? keyboardShot}) async {
   await tapIt(t, f);
-  await t.enterText(f.first, text);
+  // Type into the field the tap focused: the keyed finder can come up empty while the keyboard
+  // relayouts the step (seen on the review step's note field).
+  final focused = find.byWidgetPredicate((w) => w is EditableText && w.focusNode.hasFocus);
+  await waitFor(t, focused);
+  await t.enterText(focused.first, text);
   await settle(t);
   if (keyboardShot != null) await shot(t, keyboardShot);
 }
@@ -243,6 +247,7 @@ Future<Published> publishRide(
   await _continue(t, 9);
 
   await waitFor(t, find.text('Ready to publish your ride?'));
+  await settle(t, 1000); // let the step slide in, or the tap lands on a review row
   await type(t, find.byKey(const Key('note')), 'AC car, small boot');
   await hideKeyboard(t);
   await shot(t, '$prefix-9-review');

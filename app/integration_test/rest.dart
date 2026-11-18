@@ -60,8 +60,11 @@ class RestUser {
 
   Future<Json> get(String path, [Map<String, dynamic>? q]) async => (await _call(() => dio.get(path, queryParameters: q))).data as Json;
 
-  Future<Json?> post(String path, [Object? body, Map<String, dynamic>? headers]) async =>
-      (await _call(() => dio.post(path, data: body ?? {}, options: Options(headers: headers)))).data as Json?;
+  /// null for an empty (204) body.
+  Future<Json?> post(String path, [Object? body, Map<String, dynamic>? headers]) async {
+    final data = (await _call(() => dio.post(path, data: body ?? {}, options: Options(headers: headers)))).data;
+    return data is Json ? data : null;
+  }
 
   /// Dio errors with the server's error body, so a failed step says why.
   Future<Response<dynamic>> _call(Future<Response<dynamic>> Function() f) async {
