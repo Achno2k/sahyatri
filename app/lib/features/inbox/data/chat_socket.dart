@@ -58,9 +58,13 @@ class ChatSocket {
 
   final _messages = StreamController<Message>.broadcast();
   final _connected = StreamController<void>.broadcast();
+  final _events = StreamController<Map<String, dynamic>>.broadcast();
 
   /// Every message the server pushes, for any conversation.
   Stream<Message> get messages => _messages.stream;
+
+  /// Every decoded frame, of any type (trip events: ride_trip, ride_location, passenger_location).
+  Stream<Map<String, dynamic>> get events => _events.stream;
 
   /// Fires after each (re)connect: listeners fetch what they missed while offline.
   Stream<void> get connected => _connected.stream;
@@ -79,6 +83,7 @@ class ChatSocket {
     unawaited(_sock?.close());
     _messages.close();
     _connected.close();
+    _events.close();
   }
 
   Future<void> _run() async {
@@ -109,6 +114,7 @@ class ChatSocket {
   void _onFrame(dynamic frame) {
     try {
       final j = jsonDecode(frame as String) as Map<String, dynamic>;
+      _events.add(j);
       if (j['type'] == 'message') _messages.add(Message.fromJson(j['message'] as Map<String, dynamic>));
     } catch (_) {
       // Unknown or malformed frame: ignore.
