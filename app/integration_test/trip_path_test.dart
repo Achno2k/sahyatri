@@ -19,7 +19,9 @@
 //   Android: adb emu geo fix <lng> <lat> near the origin city; once the app is installed,
 //            adb shell pm grant com.sahyatri.sahyatri android.permission.ACCESS_FINE_LOCATION (and
 //            ACCESS_COARSE_LOCATION, ACCESS_BACKGROUND_LOCATION, POST_NOTIFICATIONS).
-//   iOS sim: xcrun simctl location <sim> set <lat>,<lng>; xcrun simctl privacy <sim> grant location-always com.sahyatri.sahyatri
+//   iOS sim: xcrun simctl location <sim> set <lat>,<lng>; flutter test installs the app fresh (and removes it after),
+//            so run `xcrun simctl privacy <sim> grant location-always com.sahyatri.sahyatri` right after the
+//            install, before launch (poll the sim's Containers/Bundle/Application/*/Runner.app/Info.plist).
 // Each screenshot logs `[trip] shot trip-<role>-<nn>-<name>` and pauses, so a host watcher can take it.
 import 'dart:io';
 
@@ -198,7 +200,7 @@ Future<void> _passengerOnDevice(WidgetTester t) async {
   await shot(t, 'pax-ride-detail');
 
   await tapIt(t, find.text('Book 1 seat'));
-  await waitFor(t, find.text('Message driver'), timeout: 20);
+  await waitFor(t, find.text('Your booking'), timeout: 20); // "Message driver" sits below the fold on iOS
   expect(find.textContaining('Pay (test)'), findsNothing, reason: 'fee off: no pay step');
   await waitFor(t, find.text(pickup['name'] as String)); // exact spot unlocked
   await waitFor(t, find.textContaining('once they are on the way'));
