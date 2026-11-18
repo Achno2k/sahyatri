@@ -2,7 +2,9 @@ package search
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -107,6 +109,17 @@ func TestSearchRides(t *testing.T) {
 	if page.NextCursor != nil || page.Items[0].Vehicle.Plate != nil || page.Items[0].Driver.Name != "Ravi" ||
 		!page.Items[0].BookingOpen || !page.Items[0].BookableUntil.Equal(day) || page.Items[0].PendingRequests != nil {
 		t.Fatalf("page: %+v", page)
+	}
+
+	// Search shows the area only: no exact pickup/drop anywhere in the JSON; trip_phase is derived.
+	if js, _ := json.Marshal(page); strings.Contains(string(js), `"pickup"`) || strings.Contains(string(js), `"drop"`) ||
+		strings.Contains(string(js), "Main road") || page.Items[0].TripPhase != "not_started" {
+		t.Fatalf("search leaks points or lacks trip_phase: %s", js)
+	}
+	exec(`UPDATE rides SET heading_at = now() WHERE id = $1`, first)
+	page, _ = s.Rides(ctx, searcher, q)
+	if page.Items[0].ID != first || page.Items[0].TripPhase != "heading" {
+		t.Fatalf("heading phase: %+v", page.Items[0])
 	}
 
 	q.Seats = 1
