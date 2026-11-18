@@ -43,6 +43,9 @@ func NewService(repo Repo, quotes Quotes, photoBase string, feeEnabled bool) Ser
 	return &service{repo: repo, quotes: quotes, photoBase: photoBase, feeEnabled: feeEnabled, now: time.Now}
 }
 
+// hiddenLineEndM is cut off both ends of route_polyline for callers who cannot see pickup/drop.
+const hiddenLineEndM = 1500
+
 // maxQuoteDriftM: a route option's ends must be this close to the published pickup and drop.
 const maxQuoteDriftM = 50
 
@@ -190,6 +193,10 @@ func (s *service) Get(ctx context.Context, userID, rideID uuid.UUID) (Ride, erro
 	}
 	for i, st := range stops {
 		out.Stops[i] = Stop{Name: st.Name, Lat: st.Lat, Lng: st.Lng, ArriveAt: utc(st.ArriveAt)}
+	}
+	if !seesPoints {
+		// The line's ends are the exact pickup and drop: hide 1.5 km of each from everyone else.
+		out.RoutePolyline = places.TrimPolyline(det.RoutePolyline, hiddenLineEndM)
 	}
 	if seesPoints && det.PickupName != nil {
 		out.Pickup = &MeetingPoint{*det.PickupName, deref(det.PickupAddress), det.PickupLat, det.PickupLng, det.PickupNote}

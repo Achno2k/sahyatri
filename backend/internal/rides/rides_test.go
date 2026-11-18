@@ -634,6 +634,33 @@ func TestPickupPrivacy(t *testing.T) {
 	if !sees(driver) {
 		t.Fatal("driver must see the points")
 	}
+	// route_polyline: full for those who see the points; else its first and last 1.5 km are cut off.
+	var stored string
+	must(t, pool.QueryRow(ctx, `SELECT route_polyline FROM rides WHERE id = $1`, ride.ID).Scan(&stored))
+	line := func(user uuid.UUID) string {
+		t.Helper()
+		r, err := s.Get(ctx, user, ride.ID)
+		must(t, err)
+		return r.RoutePolyline
+	}
+	hidden := func(name, got string) {
+		t.Helper()
+		pts := places.DecodePolyline(got)
+		if got == stored || len(pts) < 2 ||
+			places.DistanceM(pts[0], places.LatLng{Lat: *pune.Lat, Lng: *pune.Lng}) < 1490 ||
+			places.DistanceM(pts[len(pts)-1], places.LatLng{Lat: *mumbai.Lat, Lng: *mumbai.Lng}) < 1490 {
+			t.Fatalf("%s line reveals the ends: %v", name, pts)
+		}
+	}
+	if line(driver) != stored {
+		t.Fatal("driver must get the full line")
+	}
+	hidden("stranger", line(newUser(t, pool, true)))
+	hidden("pending", line(book("pending_approval", 0)))
+	hidden("cancelled", line(book("cancelled", 0)))
+	if line(book("confirmed", 0)) != stored || line(book("completed", 0)) != stored {
+		t.Fatal("confirmed/completed passengers must get the full line")
+	}
 	if sees(newUser(t, pool, true)) {
 		t.Fatal("stranger sees the points")
 	}
