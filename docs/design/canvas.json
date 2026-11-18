@@ -1,0 +1,370 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-10-24T10:00:00Z"
+  },
+  "title": "Sahyatri — Verified Carpool Prototype",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "1 · Welcome",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Verify.dc.html": {
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "3 · Sign up — mobile + email (Govt ID optional, needed to book)",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Find.dc.html": {
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "4 · Find a journey — type From / To, any date",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Results.dc.html": {
+      "x": 1880,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "5 · Verified results — sort, filters, ride alert",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Detail.dc.html": {
+      "x": 2350,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "6 · Journey detail — who's in the car + message the car owner",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Selfie.dc.html": {
+      "x": 2820,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "7 · Live selfie (Pehchaan check)",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Confirmed.dc.html": {
+      "x": 0,
+      "y": 1224,
+      "w": 390,
+      "h": 844,
+      "title": "8 · Seat confirmed + pickup check + cancel booking",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Live.dc.html": {
+      "x": 470,
+      "y": 1224,
+      "w": 390,
+      "h": 844,
+      "title": "9 · Live journey + Raksha SOS",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Offer.dc.html": {
+      "x": 940,
+      "y": 1224,
+      "w": 390,
+      "h": 844,
+      "title": "10 · Car owner — edit or cancel a ride (date/time until 9 h before)",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Safety.dc.html": {
+      "x": 1410,
+      "y": 1224,
+      "w": 390,
+      "h": 844,
+      "title": "11 · Safety centre",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "MyRides.dc.html": {
+      "x": 1880,
+      "y": 1224,
+      "w": 390,
+      "h": 844,
+      "title": "12 · Your rides — car owner (Upcoming / Past / Cancelled)",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Requests.dc.html": {
+      "x": 2350,
+      "y": 1224,
+      "w": 390,
+      "h": 844,
+      "title": "13 · Car owner — request inbox",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Rate.dc.html": {
+      "x": 2820,
+      "y": 1224,
+      "w": 390,
+      "h": 844,
+      "title": "14 · Rate the trip",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Research.dc.html": {
+      "x": 0,
+      "y": 4898,
+      "w": 1280,
+      "h": 3200,
+      "title": "Research — BlaBlaCar India"
+    },
+    "Playbook.dc.html": {
+      "x": 1360,
+      "y": 4898,
+      "w": 1280,
+      "h": 3600,
+      "title": "Playbook — game changers, pricing, roadmap"
+    },
+    "Publish.dc.html": {
+      "x": 0,
+      "y": 2450,
+      "w": 390,
+      "h": 844,
+      "title": "15 · Publish a ride — 11 steps (pick a step in Tweaks)",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Profile.dc.html": {
+      "x": 470,
+      "y": 2450,
+      "w": 390,
+      "h": 844,
+      "title": "16 · Profile — About you / Account",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Inbox.dc.html": {
+      "x": 940,
+      "y": 2450,
+      "w": 390,
+      "h": 844,
+      "title": "17 · Inbox — passenger + car owner chats, with history",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Sakhi.dc.html": {
+      "x": 1410,
+      "y": 2450,
+      "w": 390,
+      "h": 844,
+      "title": "18 · Sakhi — women-only space (find + offer)",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "SakhiRide.dc.html": {
+      "x": 1880,
+      "y": 2450,
+      "w": 390,
+      "h": 844,
+      "title": "19 · Sakhi ride — all-women car",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Teardown.dc.html": {
+      "x": 2720,
+      "y": 4898,
+      "w": 1280,
+      "h": 3700,
+      "title": "BlaBlaCar teardown — step by step + 12 new features"
+    },
+    "Pickup.dc.html": {
+      "x": 0,
+      "y": 3674,
+      "w": 390,
+      "h": 844,
+      "title": "20 · Car owner live ETA before pickup",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "NoShow.dc.html": {
+      "x": 470,
+      "y": 3674,
+      "w": 390,
+      "h": 844,
+      "title": "21 · No-show rescue",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Ratings.dc.html": {
+      "x": 940,
+      "y": 3674,
+      "w": 390,
+      "h": 844,
+      "title": "22 · Honest ratings",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "PickupPin.dc.html": {
+      "x": 1410,
+      "y": 3674,
+      "w": 390,
+      "h": 844,
+      "title": "23 · Private pickup pin",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Arrived.dc.html": {
+      "x": 1880,
+      "y": 3674,
+      "w": 390,
+      "h": 844,
+      "title": "24 · Pahunch gaye — the emotional arrival",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "BookFor.dc.html": {
+      "x": 2350,
+      "y": 3674,
+      "w": 390,
+      "h": 844,
+      "title": "25 · Who's travelling — Govt ID check + book for someone else",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Milestones.dc.html": {
+      "x": 2820,
+      "y": 3674,
+      "w": 390,
+      "h": 844,
+      "title": "26 · Milestones and gifts",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Login.dc.html": {
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "2 · Log in — mobile OTP or email link",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Strategy.dc.html": {
+      "x": 4080,
+      "y": 4898,
+      "w": 1280,
+      "h": 7600,
+      "title": "Launch strategy — North India (researched Nov 2026)"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Login.dc.html",
+    "Verify.dc.html",
+    "Find.dc.html",
+    "Results.dc.html",
+    "Detail.dc.html",
+    "Selfie.dc.html",
+    "Confirmed.dc.html",
+    "Live.dc.html",
+    "Offer.dc.html",
+    "Safety.dc.html",
+    "MyRides.dc.html",
+    "Requests.dc.html",
+    "Rate.dc.html",
+    "Publish.dc.html",
+    "Profile.dc.html",
+    "Inbox.dc.html",
+    "Sakhi.dc.html",
+    "SakhiRide.dc.html",
+    "Pickup.dc.html",
+    "NoShow.dc.html",
+    "Ratings.dc.html",
+    "PickupPin.dc.html",
+    "Arrived.dc.html",
+    "BookFor.dc.html",
+    "Milestones.dc.html",
+    "Research.dc.html",
+    "Playbook.dc.html",
+    "Teardown.dc.html",
+    "Strategy.dc.html"
+  ],
+  "notes": {
+    "t1": {
+      "x": 0,
+      "y": -300,
+      "text": "Sahyatri prototype — sign up, find, book",
+      "kind": "title1",
+      "maxW": 3210
+    },
+    "t2": {
+      "x": 0,
+      "y": 964,
+      "text": "Confirm, ride, stay safe, rate — and the car owner side",
+      "kind": "title1",
+      "maxW": 3210
+    },
+    "t3": {
+      "x": 0,
+      "y": 4638,
+      "text": "Research, playbook, BlaBlaCar teardown and North India launch strategy",
+      "kind": "title1",
+      "maxW": 5360
+    },
+    "s1": {
+      "x": 3300,
+      "y": 0,
+      "w": 320,
+      "size": "m",
+      "fill": "orange",
+      "text": "Press Play on screen 1 and tap through. Light / dark: the moon button on Search, or Profile → Account → Appearance. Each screen also has a theme option in Tweaks for viewing here."
+    },
+    "t4": {
+      "x": 0,
+      "y": 2190,
+      "text": "Publish, profile, inbox — and Sakhi, the women-only space",
+      "kind": "title1",
+      "maxW": 2270
+    },
+    "s2": {
+      "x": 2350,
+      "y": 2450,
+      "w": 320,
+      "size": "m",
+      "fill": "pink",
+      "text": "Tabs: Search = passengers find rides (and see their booked trips). Publish = car owners offer seats. Your rides = car owner's Upcoming / Past / Cancelled. Inbox = chats for both roles, kept as history. Profile = both roles. Sakhi = woman car owner + women passengers only."
+    },
+    "t5": {
+      "x": 0,
+      "y": 3414,
+      "text": "Build now — what BlaBlaCar doesn't do, and how it should feel",
+      "kind": "title1",
+      "maxW": 3210
+    },
+    "s3": {
+      "x": 3290,
+      "y": 3674,
+      "w": 340,
+      "size": "m",
+      "fill": "teal",
+      "text": "Car owner = host, not a cab driver.\nWe ask only: verified ID, licence and RC; one safe meeting spot; live location during the trip. They set their own price.\nWe never ask: acceptance targets, trip quotas, fixed routes, uniforms, speed scores or commission. Car owners choose who rides, their music and their breaks."
+    }
+  },
+  "designSystems": []
+}

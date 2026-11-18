@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Launch strategy — North India</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8A3F12}a:hover{color:#5E2A0B}
+</style>
+</helmet>
+<div style="width: 1280px; min-height: 7600px; box-sizing: border-box; background: #F6F2EA; color: #1C2230; font-family: Inter, system-ui, sans-serif; padding: 72px 80px 80px 80px; display: flex; flex-direction: column; gap: 56px">
+
+  <header style="display: flex; flex-direction: column; gap: 16px; max-width: 1000px">
+    <span style="font-size: 13px; letter-spacing: 2.4px; color: #8A3F12; font-weight: 700">LAUNCH STRATEGY · NORTH INDIA · RESEARCHED 17 NOV 2026</span>
+    <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 56px; line-height: 1.08; letter-spacing: -1px">Win North India on trust, one corridor at a time.</h1>
+    <p style="margin: 0; font-size: 18px; line-height: 1.6; color: #3F4553">BlaBlaCar already has the users in India. What it doesn't have is trust: ID checks are optional, there's no live location sharing, and last-minute cancellations are the top complaint. Sahyatri should launch as the carpool families trust — starting from Delhi NCR and growing outward along the busiest corridors.</p>
+  </header>
+
+  <section aria-label="Market in numbers" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+    <sc-for list="{{stats}}" as="st" hint-placeholder-count="4">
+      <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 44px; font-weight: 700; line-height: 1; color: #8A3F12">{{st.n}}</span>
+        <span style="font-size: 15px; line-height: 1.5; color: #1C2230; font-weight: 600">{{st.t}}</span>
+        <span style="font-size: 12.5px; color: #5B6270">{{st.src}}</span>
+      </div>
+    </sc-for>
+  </section>
+
+  <section aria-label="Where BlaBlaCar is weak" style="display: flex; flex-direction: column; gap: 20px">
+    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 32px">Where the market leader is weak — and our answer</h2>
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px">
+      <sc-for list="{{gaps}}" as="g" hint-placeholder-count="5">
+        <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 15px; font-weight: 700; line-height: 1.35">{{g.weak}}</span>
+          <span style="font-size: 13px; color: #5B6270; line-height: 1.5">{{g.detail}}</span>
+          <span style="height: 1px; background: #E4DED3"></span>
+          <span style="font-size: 13.5px; color: #1F5139; font-weight: 600; line-height: 1.45">Sahyatri: {{g.ours}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section aria-label="Positioning" style="display: flex; flex-direction: column; gap: 20px">
+    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 32px">Positioning</h2>
+    <div style="background: #1C2230; color: #F6F2EA; border-radius: 24px; padding: 32px; display: flex; flex-direction: column; gap: 14px">
+      <span style="font-size: 13px; letter-spacing: 2px; color: #F0A066; font-weight: 700">ONE LINE</span>
+      <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 30px; line-height: 1.3">For Indians travelling 100–400 km between cities — and the families who worry about them — Sahyatri is the carpool where you know exactly who is in the car, and your family can see where you are.</span>
+      <span style="font-size: 16px; color: #C9CED6; line-height: 1.55">BlaBlaCar is the cheapest way to share a car. Sahyatri is the one you'd put your mother or daughter in. Har safar, pehchaan ke saath.</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+      <sc-for list="{{segments}}" as="sg" hint-placeholder-count="3">
+        <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 12px; letter-spacing: 1.4px; color: #8A3F12; font-weight: 700">{{sg.tag}}</span>
+          <span style="font-size: 19px; font-weight: 700">{{sg.title}}</span>
+          <span style="font-size: 14.5px; color: #3F4553; line-height: 1.55">{{sg.text}}</span>
+          <span style="font-size: 13px; color: #1F5139; font-weight: 600; line-height: 1.45">{{sg.hook}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section aria-label="Game changers not in the app yet" style="display: flex; flex-direction: column; gap: 20px">
+    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 32px">Game changers not in the app yet</h2>
+    <span style="font-size: 15px; color: #3F4553">Ranked by impact for these states. The top four should be ready before launch.</span>
+    <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 20px; overflow: hidden">
+      <div style="display: grid; grid-template-columns: 56px 300px minmax(0, 1fr) 170px; gap: 16px; padding: 14px 22px; background: #EDE7DC; font-size: 12px; font-weight: 700; letter-spacing: 1px; color: #5B6270">
+        <span>#</span><span>FEATURE</span><span>WHY IT MATTERS HERE</span><span>WHEN</span>
+      </div>
+      <sc-for list="{{changers}}" as="c" hint-placeholder-count="10">
+        <div style="display: grid; grid-template-columns: 56px 300px minmax(0, 1fr) 170px; gap: 16px; padding: 16px 22px; border-top: 1px solid #EEE8DE; align-items: start">
+          <span style="{{c.numStyle}}">{{c.n}}</span>
+          <span style="font-size: 16px; font-weight: 700; line-height: 1.35">{{c.title}}</span>
+          <span style="font-size: 14px; color: #3F4553; line-height: 1.55">{{c.why}}</span>
+          <span style="font-size: 13.5px; font-weight: 600; color: #8A3F12">{{c.when}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section aria-label="The 9 rupee fee" style="display: flex; flex-direction: column; gap: 20px">
+    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 32px">The ₹9 Suvidha fee — yes, but not on day one</h2>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px">
+      <div style="background: #B9581C; color: #FFFFFF; border-radius: 22px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
+        <span style="font-size: 13px; letter-spacing: 2px; color: #FFE3CF; font-weight: 700">RECOMMENDATION</span>
+        <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 26px; line-height: 1.3">Launch free. Switch on ₹9 per seat once a corridor has steady supply — and make it pay for something people can see.</span>
+        <sc-for list="{{feeRules}}" as="fr" hint-placeholder-count="5">
+          <span style="display: flex; gap: 10px; font-size: 15px; line-height: 1.5"><span style="font-weight: 700; flex-shrink: 0">→</span>{{fr}}</span>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 16px; font-weight: 700">What one booking costs us (estimate)</span>
+          <sc-for list="{{costs}}" as="co" hint-placeholder-count="5">
+            <div style="display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding: 6px 0; border-bottom: 1px solid #EEE8DE">
+              <span style="color: #3F4553">{{co.k}}</span><span style="font-weight: 600; white-space: nowrap">{{co.v}}</span>
+            </div>
+          </sc-for>
+          <div style="display: flex; justify-content: space-between; font-size: 15px; font-weight: 700; padding-top: 4px"><span>Total per booking</span><span>about ₹10–20</span></div>
+          <span style="font-size: 12.5px; color: #5B6270; line-height: 1.5">Govt ID figures are vendor list prices (eKYCNow: ₹10 standard, ₹18 with liveness; Didit: $0.11 Aadhaar, $0.33 full bundle). The rest are my estimates — get quotes before deciding.</span>
+        </div>
+        <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 16px; font-weight: 700">So ₹9 alone won't cover safety. Add:</span>
+          <span style="font-size: 14px; color: #3F4553; line-height: 1.6">₹9 for seats under ₹500 and ₹19 for ₹500+ (your earlier ₹9 / ₹19 / ₹29 plan) · Sahyatri Pass ₹99–149 a month · office and campus plans · bus and train fallback commissions · petrol pump and dhaba partners sponsoring Milan points and milestone gifts.</span>
+          <span style="font-size: 13px; color: #8C1D18; font-weight: 600; line-height: 1.5">Legal check first: taking any fee can make Sahyatri an "aggregator" under some state rules. BlaBlaCar still takes nothing in India.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="State by state" style="display: flex; flex-direction: column; gap: 20px">
+    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 32px">Your 8 states — where to start</h2>
+    <span style="font-size: 15px; color: #3F4553; line-height: 1.55">Open the waitlist in all 8 states on day one, but switch rides on corridor by corridor. A carpool app only works when a search returns enough rides at the right time. Spreading thin across 8 states at once is how this category fails.</span>
+    <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 20px; overflow: hidden">
+      <div style="display: grid; grid-template-columns: 170px 290px minmax(0, 1fr) 210px 90px; gap: 16px; padding: 14px 22px; background: #EDE7DC; font-size: 12px; font-weight: 700; letter-spacing: 1px; color: #5B6270">
+        <span>STATE</span><span>FIRST CORRIDORS</span><span>WHY</span><span>RULES RISK</span><span>PHASE</span>
+      </div>
+      <sc-for list="{{states}}" as="s" hint-placeholder-count="8">
+        <div style="display: grid; grid-template-columns: 170px 290px minmax(0, 1fr) 210px 90px; gap: 16px; padding: 16px 22px; border-top: 1px solid #EEE8DE; align-items: start">
+          <span style="font-size: 16px; font-weight: 700">{{s.name}}</span>
+          <span style="font-size: 14px; line-height: 1.5">{{s.routes}}</span>
+          <span style="font-size: 14px; color: #3F4553; line-height: 1.5">{{s.why}}</span>
+          <span style="{{s.riskStyle}}">{{s.risk}}</span>
+          <span style="{{s.phaseStyle}}">{{s.phase}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <span style="font-size: 13px; color: #5B6270; line-height: 1.5">"Rules risk" comes from news reports, not official notifications. Before going live in any state, get a transport lawyer to confirm in writing that app-based cost-sharing in private cars is allowed there.</span>
+  </section>
+
+  <section aria-label="Roadmap" style="display: flex; flex-direction: column; gap: 20px">
+    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 32px">First 12 months</h2>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+      <sc-for list="{{phases}}" as="p" hint-placeholder-count="4">
+        <div style="{{p.card}}">
+          <span style="font-size: 12px; letter-spacing: 1.4px; font-weight: 700; color: {{p.tagColor}}">{{p.when}}</span>
+          <span style="font-size: 20px; font-weight: 700">{{p.title}}</span>
+          <sc-for list="{{p.items}}" as="it" hint-placeholder-count="4">
+            <span style="display: flex; gap: 8px; font-size: 14px; line-height: 1.5; color: {{p.textColor}}"><span style="flex-shrink: 0">•</span>{{it}}</span>
+          </sc-for>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section aria-label="Go to market" style="display: flex; flex-direction: column; gap: 20px">
+    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 32px">How to get the first 1 lakh riders</h2>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+      <sc-for list="{{gtm}}" as="g" hint-placeholder-count="8">
+        <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 17px; font-weight: 700">{{g.title}}</span>
+          <span style="font-size: 14px; color: #3F4553; line-height: 1.55">{{g.text}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section aria-label="Risks" style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 32px">Risks and what to do</h2>
+      <sc-for list="{{risks}}" as="r" hint-placeholder-count="6">
+        <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 15.5px; font-weight: 700">{{r.risk}}</span>
+          <span style="font-size: 14px; color: #3F4553; line-height: 1.5">{{r.fix}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 32px">Numbers to watch</h2>
+      <sc-for list="{{kpis}}" as="k" hint-placeholder-count="6">
+        <div style="background: #1C2230; color: #F6F2EA; border-radius: 16px; padding: 16px 18px; display: flex; justify-content: space-between; align-items: center; gap: 14px">
+          <span style="font-size: 14.5px; line-height: 1.45">{{k.k}}</span>
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 26px; font-weight: 700; color: #F0A066; white-space: nowrap">{{k.v}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section aria-label="Sources" style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 24px">Sources</h2>
+    <sc-for list="{{sources}}" as="so" hint-placeholder-count="10">
+      <a href="{{so.url}}" target="_blank" rel="noopener" style="font-size: 13.5px; line-height: 1.5">{{so.t}}</a>
+    </sc-for>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":7600}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const num = (hot) => "width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; " + (hot ? "background: #B9581C; color: #FFFFFF" : "background: #1C2230; color: #FFFFFF");
+    const pill = (bg, fg) => "align-self: start; display: inline-flex; align-items: center; min-height: 28px; padding: 3px 12px; border-radius: 14px; font-size: 12.5px; font-weight: 700; line-height: 1.35; background: " + bg + "; color: " + fg;
+    const risk = { low: pill("#E3F0E8", "#1F5139"), med: pill("#F5E6D8", "#6E3210"), high: pill("#FBEDEB", "#8C1D18") };
+    const phase = (n) => pill(n === "1" ? "#B9581C" : n === "2" ? "#1C2230" : "#E6E9EF", n === "3" ? "#1C2230" : "#FFFFFF");
+    const changers = [
+      { title: "Trip insurance for everyone in the car", why: "Personal accident cover for every trip, through an insurer partner. No carpool app in India offers it today. It's the clearest reason to pay a ₹9 fee.", when: "Before the fee" },
+      { title: "24×7 Hindi safety desk + SOS that reaches 112", why: "BlaBlaCar's support is mostly automated and outsourced. A human answering in Hindi within 30 seconds, connected to India's 112 emergency service, is the promise families need.", when: "Launch" },
+      { title: "SOS by SMS when there's no data", why: "Hill stretches in Uttarakhand and Himachal, and parts of rural Bihar and MP, have weak mobile data. SOS and live location must fall back to SMS.", when: "Launch" },
+      { title: "Weekly repeat rides — \"every Friday 6 pm\"", why: "Office workers and students going home every weekend are the core car owners. One tap to repeat a ride (not picking many dates at once, which confused people).", when: "Launch" },
+      { title: "Fog, monsoon and yatra mode", why: "Dense fog in Punjab, UP and Delhi every winter; landslides in the hills in monsoon; Kanwar Yatra road closures in July. Alerts, free rescheduling and no reliability hit on alert days.", when: "Before December" },
+      { title: "Verified office and college circles", why: "Ride only with colleagues or classmates via work or college email. Easy sell to HR teams in Gurugram and Noida and to campuses — and a paid B2B line.", when: "Month 3" },
+      { title: "Bus and train fallback", why: "When no seat is free, show buses and trains (redBus, IRCTC) instead of a dead end. Earns commission. BlaBlaCar says it wants to go multimodal too.", when: "Month 4" },
+      { title: "Hindi voice search and WhatsApp booking", why: "\"Kal subah Jaipur\". Many users in UP, Bihar and MP prefer voice and WhatsApp to forms.", when: "Month 4" },
+      { title: "Hill-route badge for car owners", why: "Only car owners with proven hill driving can offer Shimla, Manali or Mussoorie rides. A safety promise built for two of your launch states.", when: "Phase 3" },
+      { title: "Festival rush planner", why: "Chhath, Diwali, Holi and long weekends: open ride alerts early, invite regular car owners, show the safest times to leave. Demand spikes, and so does trust if you get it right.", when: "Before Diwali 2027" }
+    ].map((c, i) => ({ ...c, n: String(i + 1), numStyle: num(i < 4) }));
+    const states = [
+      { name: "Delhi NCR (hub)", routes: "Pickup hubs in Gurugram, Noida and Dhaula Kuan for every corridor", why: "Biggest pool of car owners and office workers who travel home at weekends. Every Phase 1 corridor starts here.", risk: "Medium — Delhi calls carpooling non-commercial, but the rules are still being written", r: "med", phase: "1" },
+      { name: "Rajasthan", routes: "Delhi–Jaipur · Jaipur–Ajmer · Jaipur–Kota", why: "Delhi–Jaipur is one of the busiest NCR corridors. Kota is a big student town.", risk: "Low–medium — no crackdown found", r: "low", phase: "1" },
+      { name: "Uttar Pradesh", routes: "Noida/Delhi–Agra · Delhi–Lucknow · Lucknow–Kanpur · Lucknow–Prayagraj–Varanasi", why: "Largest population, new expressways, student towns (Prayagraj, Varanasi). Start on the NCR side, then a Lucknow hub.", risk: "Low–medium — no crackdown found", r: "low", phase: "1 → 2" },
+      { name: "Punjab + Chandigarh", routes: "Delhi–Chandigarh · Chandigarh–Ludhiana–Jalandhar–Amritsar", why: "High car ownership, family travel, big universities around Mohali and Phagwara.", risk: "Low–medium — no crackdown found", r: "low", phase: "1 → 2" },
+      { name: "Madhya Pradesh", routes: "Indore–Bhopal · Indore–Ujjain · Bhopal–Jabalpur", why: "Indore–Bhopal is about 190 km — the perfect carpool distance — and Indore is a coaching hub.", risk: "Low–medium — no crackdown found", r: "low", phase: "2" },
+      { name: "Uttarakhand", routes: "Delhi–Dehradun · Delhi–Haridwar–Rishikesh", why: "The Delhi–Dehradun expressway opened in April 2026 (about 2.5 h). Students (UPES, IIT Roorkee) and tourists.", risk: "High — Dehradun has seized private vehicles used through apps; one source says app carpooling is illegal there", r: "high", phase: "2, after written clearance" },
+      { name: "Himachal Pradesh", routes: "Chandigarh–Shimla · Chandigarh–Manali · Delhi–Dharamshala", why: "Tourism and students. Needs the hill-route badge and SMS SOS.", risk: "High — strong taxi unions; one source says app carpooling is illegal there", r: "high", phase: "3, after written clearance" },
+      { name: "Bihar", routes: "Patna–Gaya · Patna–Muzaffarpur · Patna–Bhagalpur · Patna–Ranchi", why: "Huge demand, few cars on platforms. Seed car owners first (fuel gifts, office circles in Patna).", risk: "Medium — little information; fewer private cars", r: "med", phase: "3" }
+    ].map((s) => ({ ...s, riskStyle: risk[s.r], phaseStyle: phase(s.phase.charAt(0)) }));
+    const dark = "background: #1C2230; color: #F6F2EA; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 10px";
+    const light = "background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 10px";
+    const phases = [
+      { when: "MONTH 0–1", title: "Get ready", items: ["Waitlist open in all 8 states", "Sign up 500 verified car owners on the Phase 1 corridors", "10 petrol pumps signed as Milan points", "Legal opinions for each state; insurer partner"], d: false },
+      { when: "MONTH 1–3", title: "Phase 1: four corridors from Delhi NCR", items: ["Delhi–Jaipur, Delhi–Chandigarh, Delhi–Agra, Delhi–Lucknow", "Free — no fee", "Goal: 70% of searches show 3+ rides at the right time", "Goal: under 5% late cancellations"], d: true },
+      { when: "MONTH 3–6", title: "Phase 2: second hubs", items: ["Lucknow, Chandigarh–Punjab, Jaipur, Indore–Bhopal", "Delhi–Dehradun if cleared in writing", "₹9 fee on in Phase 1 corridors (first 3 rides free)", "Office and college circles"], d: false },
+      { when: "MONTH 6–12", title: "Phase 3: hills and Bihar", items: ["Himachal (if cleared), Patna hub", "Trip insurance live, Hindi voice", "Bus and train fallback", "Festival rush planner for Diwali and Chhath"], d: false }
+    ].map((p) => ({ ...p, card: p.d ? dark : light, tagColor: p.d ? "#F0A066" : "#8A3F12", textColor: p.d ? "#C9CED6" : "#3F4553" }));
+    return {
+      stats: [
+        { n: "20M+", t: "BlaBlaCar users in India in 2025 — now its biggest market", src: "TechCrunch, Oct 2025" },
+        { n: "~₹390", t: "Average seat price; average trip about 180 km", src: "TechCrunch, Oct 2025" },
+        { n: "+40%", t: "More carpool passengers since the Feb 2026 fuel shock; PM asked people to carpool in May", src: "AFP, Jun 2026" },
+        { n: "₹0", t: "BlaBlaCar's fee in India today (about 20% in most other countries)", src: "AFP, Jun 2026" }
+      ],
+      gaps: [
+        { weak: "ID check is optional", detail: "People can book or publish without finishing it; about 70% of trips have an ID-checked driver.", ours: "Govt ID before the first booking, plus a live selfie every booking." },
+        { weak: "No live location sharing", detail: "Which also makes booking for family hard.", ours: "Live tracking, WhatsApp link for family, book for Maa." },
+        { weak: "Last-minute cancellations", detail: "Even after reaching the meeting point — the most common complaint.", ours: "Public reliability %, rescue seat, ₹9 booking fee kept on late cancellation." },
+        { weak: "Support is hard to reach", detail: "Mostly automated, outsourced; small team in Paris.", ours: "24×7 human safety desk in Hindi." },
+        { weak: "Not built for India", detail: "First India office only planned for late 2025 / early 2026.", ours: "Hindi-first, UPI in the app, Sakhi, fog and festival modes." }
+      ],
+      segments: [
+        { tag: "CAR OWNERS + PASSENGERS", title: "Weekend home-goers", text: "Office workers in Gurugram and Noida and students who go home every Friday — to Jaipur, Chandigarh, Agra, Lucknow, Dehradun. They are your first car owners and your most loyal passengers.", hook: "Hook: weekly repeat rides, office circles, fuel gifts." },
+        { tag: "PASSENGERS + PARENTS", title: "Women travelling alone — and their families", text: "Women's bus trips grew 136% from 2019 to 2025, and 47% check how many women are on board before booking (redBus Pink Report). Nearly 4 in 10 urban women say they feel unsafe (NARI 2025).", hook: "Hook: Sakhi, book for your daughter, Pahunch gaye message." },
+        { tag: "PASSENGERS", title: "Students on coaching and college routes", text: "Kota, Indore, Prayagraj, Patna, Mohali, Dehradun. Price-sensitive, phone-first, and they spread apps by word of mouth.", hook: "Hook: campus captains, first 3 rides free, milestone gifts." }
+      ],
+      changers,
+      feeRules: [
+        "Switch it on in a corridor after about 3 months, or once 70% of searches show 3+ rides. First 3 rides are always free.",
+        "Say what it pays for: Govt ID checks, live tracking, the 24×7 safety desk and trip insurance.",
+        "Charge it at booking; the seat price is still paid at pickup. If the passenger cancels, the ₹9 stays with us — this cuts late cancellations.",
+        "If the car owner cancels, the ₹9 comes back as ride credit.",
+        "Car owners always pay ₹0. At ₹9 it's about 1.3% of a ₹690 seat."
+      ],
+      costs: [
+        { k: "Govt ID check (once per user, spread over first 5 rides)", v: "₹2–4" },
+        { k: "Live selfie + face match, each booking", v: "₹3–8" },
+        { k: "SMS and WhatsApp alerts (5–8 per trip)", v: "₹1–2" },
+        { k: "Maps and live tracking", v: "₹1–2" },
+        { k: "Trip insurance (needs a quote)", v: "₹3–6" }
+      ],
+      states,
+      phases,
+      gtm: [
+        { title: "Friday Home Run", text: "Partner with HR at offices in Gurugram and Noida: verified office circles for weekend trips home." },
+        { title: "Campus captains", text: "One paid student lead per campus on each corridor; Sakhi circles in women's hostels." },
+        { title: "Parents campaign", text: "\"Book for your daughter\" ads in Tier 2 cities. The Pahunch gaye message to Maa is the hook." },
+        { title: "WhatsApp group captains", text: "Thousands of route groups already exist (\"Delhi to Jaipur daily\"). Bring their admins on as community captains." },
+        { title: "Fuel-saving moment", text: "Fuel prices and Delhi's winter smog make carpooling a national cause. Pitch it with oil companies and state governments." },
+        { title: "Petrol pump Milan points", text: "Co-branded pickup spots with lights, CCTV and washrooms. Fuel brands sponsor milestone gifts." },
+        { title: "Regional creators", text: "Hindi, Haryanvi, Punjabi and Bhojpuri creators who travel these routes — real trips, not ads." },
+        { title: "Public safety report", text: "Every month: IDs verified, SOS calls answered and in how many seconds. Trust you can check." }
+      ],
+      risks: [
+        { risk: "State transport rules (private white-plate cars)", fix: "Stay cost-sharing, not profit. Get written clarity per state. In Uttarakhand and Himachal, consider bringing back a price guide that keeps seats at or below the real trip cost." },
+        { risk: "Taxi union backlash in the hills", fix: "Enter later, run intercity only (never local taxi routes), and talk to transport departments before launch." },
+        { risk: "Empty app at launch", fix: "Four corridors, not eight states. Fuel gifts for the first 500 car owners. Weekly repeat rides." },
+        { risk: "BlaBlaCar copies features or adds a fee", fix: "Their fee would be our opening. Move faster on trust: women-first, family tracking, human support." },
+        { risk: "A serious safety incident", fix: "24×7 desk, insurance, incident playbook, and quick, honest public communication." },
+        { risk: "Fake IDs or shared accounts", fix: "DigiLocker IDs, live selfie every booking, one account per phone." }
+      ],
+      kpis: [
+        { k: "Searches showing 3+ rides at the right time", v: "70%" },
+        { k: "Late cancellations", v: "<5%" },
+        { k: "Women among passengers", v: "35%+" },
+        { k: "SOS answered by a person", v: "<30 s" },
+        { k: "Car owners who drive again next month", v: "40%" },
+        { k: "Passengers with a verified Govt ID", v: "100%" }
+      ],
+      sources: [
+        { t: "TechCrunch — India, the market BlaBlaCar once walked away from, is now its biggest (Oct 2025)", url: "https://techcrunch.com/2025/10/25/india-the-market-blablacar-once-walked-away-from-is-now-its-biggest" },
+        { t: "AFP via Malay Mail — Fuel price surge drives carpooling boom in India (Jun 2026)", url: "https://www.malaymail.com/news/money/2026/06/01/fuel-price-surge-drives-carpooling-boom-in-india-says-blablacar/222041" },
+        { t: "Deccan Herald — The uncharted territory of carpooling in Bengaluru (MVAG 2020 pooling clause)", url: "https://www.deccanherald.com/india/karnataka/bengaluru/uncharted-territory-of-carpooling-in-bluru-2716435" },
+        { t: "Business Standard — Carpooling not banned, using non-commercial vehicles for it is: Karnataka", url: "https://www.business-standard.com/india-news/carpooling-not-banned-using-non-commercial-vehicles-for-it-are-karnataka-123100300210_1.html" },
+        { t: "Bajaj General Insurance — Carpooling legal framework (state claims for Uttarakhand and Himachal; unverified)", url: "https://www.bajajgeneralinsurance.com/blog/motor-insurance-articles/what-is-carpooling.html" },
+        { t: "NewsBytes — Uttarakhand transport department crackdown on private vehicles used commercially", url: "https://www.newsbytesapp.com/news/india/uttarakhand-transport-department-prepares-crackdown-on-personal-bikes-used-commercially/tldr" },
+        { t: "Goemkarponn — Delhi revives push for carpooling (treated as non-commercial)", url: "https://goemkarponn.com/fewer-vehicles-cleaner-air-delhi-revives-push-for-carpooling" },
+        { t: "YourStory — Rapido to launch car and bike pooling under new app Hopr (Aug 2025)", url: "https://yourstory.com/2025/08/rapido-launch-car-bikepooling-services-new-app-hopr" },
+        { t: "QuickRide — Carpooling in Delhi NCR (intercity fares)", url: "https://quickride.in/cities/carpooling-in-delhi-ncr.php" },
+        { t: "Business Today — Delhi–Dehradun Expressway explainer (Apr 2026)", url: "https://www.businesstoday.in/india/story/bt-explainer-delhi-dehradun-expressway-route-travel-time-cost-and-key-features-525446-2026-04-13" },
+        { t: "redBus Pink Report 2026 — women's bus travel up 136%", url: "https://coachbuildersindia.com/?p=12216" },
+        { t: "eKYCNow pricing (India)", url: "https://www.messagecentral.com/product/ekyc-now/pricing/india" },
+        { t: "Didit — India identity verification pricing", url: "https://didit.me/solutions/countries/india/" }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

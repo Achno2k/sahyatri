@@ -11,13 +11,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;family=Noto+Sans+Devanagari:wght@400;600&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#B9581C}a:hover{color:#8A3F12}
+a{color:#B9581C}a:hover{color:var(--sft2)}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F2EA; color: #1C2230; font-family: Inter, 'Noto Sans Devanagari', system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div style="{{tv}} width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-family: Inter, 'Noto Sans Devanagari', system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
 
   <sc-if value="{{listView}}" hint-placeholder-val="{{ true }}">
-    <div style="padding: 48px 16px 10px 16px; display: flex; flex-direction: column; gap: 12px">
+    <div style="padding: 44px 16px 10px 16px; display: flex; flex-direction: column; gap: 8px">
+      <a href="Find.dc.html" aria-label="Back to search" style="color: var(--ink); width: 36px; height: 32px; margin-left: -6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-left: -2px"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
       <h1 style="margin: 0 4px; font-family: 'Source Serif 4', Georgia, serif; font-size: 28px">Inbox</h1>
       <div style="display: flex; gap: 8px" role="group" aria-label="Filter chats">
         <sc-for list="{{filters}}" as="f" hint-placeholder-count="3">
@@ -27,17 +28,17 @@ a{color:#B9581C}a:hover{color:#8A3F12}
     </div>
   </sc-if>
   <sc-if value="{{threadView}}" hint-placeholder-val="{{ false }}">
-    <div style="padding: 44px 12px 10px 8px; background: #FFFFFF; border-bottom: 1px solid #E4DED3; display: flex; align-items: center; gap: 8px">
-      <button onClick="{{closeThread}}" aria-label="Back to inbox" style="width: 40px; height: 40px; border: none; background: transparent; color: #1C2230; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0">
+    <div style="padding: 44px 12px 10px 8px; background: var(--card); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px">
+      <button onClick="{{closeThread}}" aria-label="Back to inbox" style="width: 40px; height: 40px; border: none; background: transparent; color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0">
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
       </button>
       <span style="{{open.avatarSmall}}">{{open.init}}</span>
       <span style="display: flex; flex-direction: column; gap: 1px; flex-grow: 1; min-width: 0">
         <span style="font-size: 15px; font-weight: 700">{{open.name}}</span>
-        <span style="font-size: 11.5px; color: #5B6270">{{open.roleLabel}} · {{open.ride}}</span>
+        <span style="font-size: 11.5px; color: var(--muted)">{{open.roleLabel}} · {{open.ride}}</span>
       </span>
       <sc-if value="{{canChat}}" hint-placeholder-val="{{ true }}">
-        <button aria-label="Masked call" style="width: 40px; height: 40px; border-radius: 50%; border: 1px solid #E4DED3; background: #FFFFFF; color: #1C2230; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <button aria-label="Masked call" style="width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer">
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15 15 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.6 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.6 3.6a1 1 0 01-.25 1z" stroke="currentColor" stroke-width="1.6" fill="none"></path></svg>
         </button>
       </sc-if>
@@ -47,19 +48,19 @@ a{color:#B9581C}a:hover{color:#8A3F12}
   <div style="flex-grow: 1; min-height: 0; overflow-y: auto">
     <sc-if value="{{listView}}" hint-placeholder-val="{{ true }}">
       <div style="display: flex; flex-direction: column; gap: 10px; padding: 0 14px 16px 14px">
-        <div style="display: flex; gap: 10px; align-items: flex-start; background: #E3F0E8; border-radius: 14px; padding: 11px 13px">
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><path d="M12 3l7 3v6c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6l7-3z" stroke="#1F5139" stroke-width="1.8" fill="none" stroke-linejoin="round"></path></svg>
-          <span style="font-size: 12.5px; color: #1F5139; line-height: 1.45">Chats stay in Sahyatri and are kept as history. Phone numbers and payment links are hidden automatically.</span>
+        <div style="display: flex; gap: 10px; align-items: flex-start; background: var(--gl); border-radius: 14px; padding: 11px 13px">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><path d="M12 3l7 3v6c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6l7-3z" stroke="#1F5139" stroke-width="1.8" fill="none" stroke-linejoin="round" style="stroke: var(--gt)"></path></svg>
+          <span style="font-size: 12.5px; color: var(--gt); line-height: 1.45">Chats stay in Sahyatri and are kept as history. Phone numbers and payment links are hidden automatically.</span>
         </div>
 
-        <span style="font-size: 12px; font-weight: 700; color: #5B6270; letter-spacing: 0.8px; margin-top: 4px">UPCOMING TRIPS</span>
+        <span style="font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 0.8px; margin-top: 4px">UPCOMING TRIPS</span>
         <sc-for list="{{activeThreads}}" as="t" hint-placeholder-count="3">
-          <button onClick="{{t.open}}" style="display: flex; gap: 12px; align-items: center; width: 100%; background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 12px; cursor: pointer; font-family: inherit; text-align: left">
+          <button onClick="{{t.open}}" style="display: flex; gap: 12px; align-items: center; width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; cursor: pointer; font-family: inherit; text-align: left">
             <span style="{{t.avatar}}">{{t.init}}</span>
             <span style="display: flex; flex-direction: column; gap: 3px; flex-grow: 1; min-width: 0">
               <span style="display: flex; justify-content: space-between; gap: 8px">
-                <span style="font-size: 14.5px; font-weight: 700; color: #1C2230">{{t.name}}</span>
-                <span style="font-size: 11.5px; color: #5B6270; flex-shrink: 0">{{t.when}}</span>
+                <span style="font-size: 14.5px; font-weight: 700; color: var(--ink)">{{t.name}}</span>
+                <span style="font-size: 11.5px; color: var(--muted); flex-shrink: 0">{{t.when}}</span>
               </span>
               <span style="{{t.roleStyle}}">{{t.roleLabel}} · {{t.ride}}</span>
               <span style="{{t.previewStyle}}">{{t.preview}}</span>
@@ -70,17 +71,17 @@ a{color:#B9581C}a:hover{color:#8A3F12}
           </button>
         </sc-for>
         <sc-if value="{{noActive}}" hint-placeholder-val="{{ false }}">
-          <span style="font-size: 13px; color: #5B6270; padding: 4px">No chats for upcoming trips here.</span>
+          <span style="font-size: 13px; color: var(--muted); padding: 4px">No chats for upcoming trips here.</span>
         </sc-if>
 
-        <span style="font-size: 12px; font-weight: 700; color: #5B6270; letter-spacing: 0.8px; margin-top: 8px">EARLIER TRIPS · HISTORY</span>
+        <span style="font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 0.8px; margin-top: 8px">EARLIER TRIPS · HISTORY</span>
         <sc-for list="{{pastThreads}}" as="t" hint-placeholder-count="2">
-          <button onClick="{{t.open}}" style="display: flex; gap: 12px; align-items: center; width: 100%; background: #FBF9F5; border: 1px solid #E4DED3; border-radius: 16px; padding: 12px; cursor: pointer; font-family: inherit; text-align: left">
+          <button onClick="{{t.open}}" style="display: flex; gap: 12px; align-items: center; width: 100%; background: var(--card2); border: 1px solid var(--line); border-radius: 16px; padding: 12px; cursor: pointer; font-family: inherit; text-align: left">
             <span style="{{t.avatar}}">{{t.init}}</span>
             <span style="display: flex; flex-direction: column; gap: 3px; flex-grow: 1; min-width: 0">
               <span style="display: flex; justify-content: space-between; gap: 8px">
-                <span style="font-size: 14.5px; font-weight: 600; color: #3F4553">{{t.name}}</span>
-                <span style="font-size: 11.5px; color: #5B6270; flex-shrink: 0">{{t.when}}</span>
+                <span style="font-size: 14.5px; font-weight: 600; color: var(--ink2)">{{t.name}}</span>
+                <span style="font-size: 11.5px; color: var(--muted); flex-shrink: 0">{{t.when}}</span>
               </span>
               <span style="{{t.roleStyle}}">{{t.roleLabel}} · {{t.ride}}</span>
               <span style="{{t.previewStyle}}">{{t.preview}}</span>
@@ -92,14 +93,14 @@ a{color:#B9581C}a:hover{color:#8A3F12}
 
     <sc-if value="{{threadView}}" hint-placeholder-val="{{ false }}">
       <div style="display: flex; flex-direction: column; gap: 8px; padding: 14px">
-        <span style="align-self: center; font-size: 11.5px; color: #5B6270; background: #EDE7DC; border-radius: 10px; padding: 5px 10px">{{open.system}}</span>
+        <span style="align-self: center; font-size: 11.5px; color: var(--muted); background: var(--chip2); border-radius: 10px; padding: 5px 10px">{{open.system}}</span>
         <sc-for list="{{msgs}}" as="m" hint-placeholder-count="4">
           <div style="{{m.wrap}}">
             <span style="{{m.bubble}}">{{m.text}}</span>
             <sc-if value="{{m.masked}}" hint-placeholder-val="{{ false }}">
-              <span style="font-size: 11px; color: #8A3F12; font-weight: 600; max-width: 260px">Number hidden for safety. Use the masked call button.</span>
+              <span style="font-size: 11px; color: var(--sft2); font-weight: 600; max-width: 260px">Number hidden for safety. Use the masked call button.</span>
             </sc-if>
-            <span style="font-size: 10.5px; color: #5B6270">{{m.time}}</span>
+            <span style="font-size: 10.5px; color: var(--muted)">{{m.time}}</span>
           </div>
         </sc-for>
       </div>
@@ -107,15 +108,15 @@ a{color:#B9581C}a:hover{color:#8A3F12}
   </div>
 
   <sc-if value="{{canChat}}" hint-placeholder-val="{{ false }}">
-    <div style="background: #FFFFFF; border-top: 1px solid #E4DED3; padding: 10px 12px 26px 12px; display: flex; flex-direction: column; gap: 10px">
+    <div style="background: var(--card); border-top: 1px solid var(--line); padding: 10px 12px 26px 12px; display: flex; flex-direction: column; gap: 10px">
       <div style="display: flex; gap: 8px; overflow-x: auto">
         <sc-for list="{{quick}}" as="q" hint-placeholder-count="4">
-          <button onClick="{{q.send}}" style="flex-shrink: 0; height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid #E4DED3; background: #F6F2EA; color: #1C2230; font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit">{{q.label}}</button>
+          <button onClick="{{q.send}}" style="flex-shrink: 0; height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit">{{q.label}}</button>
         </sc-for>
       </div>
       <div style="display: flex; gap: 8px; align-items: center">
         <label for="msg-input" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Message</label>
-        <input id="msg-input" value="{{draft}}" onChange="{{setDraft}}" placeholder="Message {{open.first}}…" style="flex-grow: 1; height: 44px; border-radius: 22px; border: 1px solid #E4DED3; background: #F6F2EA; padding: 0 16px; font-size: 14px; font-family: inherit; color: #1C2230; min-width: 0">
+        <input id="msg-input" value="{{draft}}" onChange="{{setDraft}}" placeholder="Message {{open.first}}…" style="flex-grow: 1; height: 44px; border-radius: 22px; border: 1px solid var(--line); background: var(--bg); padding: 0 16px; font-size: 14px; font-family: inherit; color: var(--ink); min-width: 0">
         <button onClick="{{sendDraft}}" aria-label="Send" style="width: 44px; height: 44px; border-radius: 50%; border: none; background: #B9581C; color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0">
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2-7-8-1z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"></path></svg>
         </button>
@@ -123,25 +124,64 @@ a{color:#B9581C}a:hover{color:#8A3F12}
     </div>
   </sc-if>
   <sc-if value="{{isArchived}}" hint-placeholder-val="{{ false }}">
-    <div style="background: #FFFFFF; border-top: 1px solid #E4DED3; padding: 14px 16px 28px 16px; display: flex; flex-direction: column; gap: 8px">
-      <span style="font-size: 13px; color: #3F4553; line-height: 1.45; text-align: center">This trip has ended. The chat is kept as history for 180 days and can be shared with our safety desk if needed.</span>
-      <button style="height: 44px; border-radius: 12px; border: 1px solid #E4DED3; background: #FFFFFF; color: #1C2230; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit">Report something about this trip</button>
+    <div style="background: var(--card); border-top: 1px solid var(--line); padding: 14px 16px 28px 16px; display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 13px; color: var(--ink2); line-height: 1.45; text-align: center">This trip has ended. The chat is kept as history for 180 days and can be shared with our safety desk if needed.</span>
+      <button style="height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit">Report something about this trip</button>
     </div>
   </sc-if>
 
   <sc-if value="{{listView}}" hint-placeholder-val="{{ true }}">
-    <nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #FFFFFF; border-top: 1px solid #E4DED3; padding: 8px 4px 24px 4px">
-      <a href="Find.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5B6270; font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>Search</a>
-      <a href="Publish.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5B6270; font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>Publish</a>
-      <a href="MyRides.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5B6270; font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8" fill="none"></rect><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>Your rides</a>
+    <nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--card); border-top: 1px solid var(--line); padding: 8px 4px 24px 4px">
+      <a href="Find.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--muted); font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>Search</a>
+      <a href="Publish.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--muted); font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>Publish</a>
+      <a href="MyRides.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--muted); font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8" fill="none"></rect><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>Your rides</a>
       <a href="Inbox.dc.html" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #B9581C; font-size: 11px; font-weight: 600; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1 1 0 011 1v9a1 1 0 01-1 1h-8l-4 3v-3H5a1 1 0 01-1-1V6a1 1 0 011-1z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"></path></svg>Inbox</a>
-      <a href="Profile.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5B6270; font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M4.5 20c1.2-3.5 4-5 7.5-5s6.3 1.5 7.5 5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"></path></svg>Profile</a>
+      <a href="Profile.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--muted); font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M4.5 20c1.2-3.5 4-5 7.5-5s6.3 1.5 7.5 5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"></path></svg>Profile</a>
     </nav>
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 390, "height": 844}}'>
 class Component extends DCLogic {
+  _themeName() {
+    const st = this.state || {};
+    if (st._theme === "dark" || st._theme === "light") return st._theme;
+    let t = null;
+    try { t = window.localStorage.getItem("sahyatri-theme"); } catch (e) {}
+    if (t === "dark" || t === "light") return t;
+    return this.props.theme === "dark" ? "dark" : "light";
+  }
+  _setTheme(t) {
+    try { window.localStorage.setItem("sahyatri-theme", t); } catch (e) {}
+    this.setState({ _theme: t });
+  }
+  _themeVars(t) {
+    const T = {"bg": ["#F6F2EA", "#12151C"], "card": ["#FFFFFF", "#1C212B"], "card2": ["#FBF9F5", "#181C25"], "chip": ["#F1ECE3", "#262C37"], "chip2": ["#EDE7DC", "#20252F"], "chip3": ["#E6E9EF", "#2A303C"], "ink": ["#1C2230", "#ECE8E0"], "ink2": ["#3F4553", "#C9CED6"], "muted": ["#5B6270", "#A3AAB6"], "navy": ["#1C2230", "#0B0E14"], "navyline": ["#1C2230", "#ECE8E0"], "line": ["#E4DED3", "#2E3542"], "line2": ["#EEE8DE", "#262C37"], "line3": ["#D9D2C5", "#3A4150"], "line4": ["#C9C1B3", "#4A5262"], "sfl": ["#F5E6D8", "#3A2A1F"], "sft": ["#6E3210", "#F3C9A6"], "sft2": ["#8A3F12", "#F3C9A6"], "sft3": ["#4F240A", "#F7D9C0"], "sfln": ["#E9CDB4", "#5A4030"], "gl": ["#E3F0E8", "#1C3328"], "gt": ["#1F5139", "#9FD3B5"], "gt2": ["#1F3B2D", "#CFE8DA"], "gln": ["#A9D3BC", "#2D6A4F"], "gl2": ["#F1F8F4", "#18291F"], "pkl": ["#F4E6EF", "#3A2030"], "pkt": ["#5E2246", "#F2B8D4"], "rl": ["#FBEDEB", "#3A1D1B"], "rt": ["#8C1D18", "#FFB4AB"], "rt2": ["#6B1712", "#FFD2CC"], "rln": ["#E8C4C0", "#5A2B27"], "ph": ["#DCD3C4", "#2A303C"], "pkbg": ["#FDF1F5", "#1A0F16"], "pkink": ["#3A0D26", "#F7E3EC"], "pk2": ["#F8D7E3", "#3A2030"], "pk3": ["#FCE4EC", "#3A2030"], "pkln": ["#F3C6D6", "#4A2A3C"], "pkln3": ["#E8A7BF", "#6A3A52"], "pkln2": ["#F6E1E9", "#3A2030"], "pkm": ["#7A3A5C", "#D9A6BF"], "pki2": ["#5E1238", "#EBC3D5"], "pks": ["#8E0F42", "#FF8FB8"], "pkh": ["#4A1033", "#FFD1E2"]};
+    return Object.keys(T).map((k) => "--" + k + ": " + T[k][t === "dark" ? 1 : 0]).join("; ") + ";";
+  }
+  renderVals() {
+    if (!this._themeHooked) {
+      this._themeHooked = true;
+      try { window.addEventListener("storage", (e) => { if (e.key === "sahyatri-theme") this.forceUpdate(); }); } catch (e) {}
+    }
+    const t = this._themeName();
+    const v = this._rv();
+    const on = "height: 42px; border-radius: 12px; border: 2px solid #B9581C; background: var(--sfl); color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit";
+    const off = "height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit";
+    return Object.assign(v, {
+      tv: this._themeVars(t),
+      isDark: t === "dark",
+      isLight: t !== "dark",
+      isDarkText: t === "dark" ? "true" : "false",
+      isLightText: t !== "dark" ? "true" : "false",
+      themeAria: t === "dark" ? "Switch to light theme" : "Switch to dark theme",
+      toggleTheme: () => this._setTheme(t === "dark" ? "light" : "dark"),
+      setLight: () => this._setTheme("light"),
+      setDark: () => this._setTheme("dark"),
+      lightBtn: t !== "dark" ? on : off,
+      darkBtn: t === "dark" ? on : off
+    });
+  }
   constructor(props) {
     super(props);
     this.state = { open: null, filter: "all", read: {}, draft: "", extra: {} };
@@ -150,12 +190,12 @@ class Component extends DCLogic {
     const masked = /(\+?91[\s-]?)?\d{5}[\s-]?\d{5}/.test(text);
     return { text: text.replace(/(\+?91[\s-]?)?\d{5}[\s-]?\d{5}/g, "•••• hidden ••••"), masked };
   }
-  renderVals() {
+  _rv() {
     const s = this.state;
     const av = (size, f, dark) => "width: " + size + "px; height: " + size + "px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: " + (size > 40 ? 14 : 12.5) + "px; font-weight: 700; flex-shrink: 0; " +
-      (dark ? "background: #1C2230; color: #F0A066" : f ? "background: #F4E6EF; color: #5E2246" : "background: #E6E9EF; color: #1C2230");
+      (dark ? "background: var(--navy); color: #F0A066" : f ? "background: var(--pkl); color: var(--pkt)" : "background: var(--chip3); color: var(--ink)");
     const data = [
-      { id: "arjun", role: "passenger", active: true, unread: true, init: "AM", f: false, name: "Arjun M.", first: "Arjun", ride: "Delhi → Jaipur · Mon, 26 Oct", when: "10:42", system: "You booked 1 seat · Ride PIN 4729", base: [
+      { id: "arjun", role: "passenger", active: true, unread: true, init: "AM", f: false, name: "Arjun M.", first: "Arjun", ride: "Delhi → Jaipur · Mon, 26 Oct", when: "10:42", system: "You booked 1 seat · face check at pickup", base: [
         { from: "them", text: "Hi Aditya, I'll be at the HP pump by 06:20. White Ciaz.", time: "10:40" },
         { from: "them", text: "If you're late call me on 98110 45567", time: "10:42" }
       ] },
@@ -179,7 +219,7 @@ class Component extends DCLogic {
       ] }
     ];
     const roleLabel = (r) => r === "owner" ? "You're driving" : "You're the passenger";
-    const roleStyle = (r) => "font-size: 11.5px; font-weight: 600; color: " + (r === "owner" ? "#1F5139" : "#8A3F12");
+    const roleStyle = (r) => "font-size: 11.5px; font-weight: 600; color: " + (r === "owner" ? "var(--gt)" : "var(--sft2)");
     const shown = data.filter((d) => s.filter === "all" || d.role === s.filter).map((d) => {
       const all = d.base.concat(s.extra[d.id] || []);
       const last = all[all.length - 1];
@@ -190,13 +230,13 @@ class Component extends DCLogic {
         roleStyle: roleStyle(d.role),
         avatar: av(44, d.f, false),
         preview: (last.from === "me" ? "You: " : "") + this.mask(last.text).text,
-        previewStyle: "font-size: 13px; color: " + (unread ? "#1C2230" : "#5B6270") + "; font-weight: " + (unread ? "600" : "400") + "; white-space: nowrap; overflow: hidden; text-overflow: ellipsis",
+        previewStyle: "font-size: 13px; color: " + (unread ? "var(--ink)" : "var(--muted)") + "; font-weight: " + (unread ? "600" : "400") + "; white-space: nowrap; overflow: hidden; text-overflow: ellipsis",
         unread,
         open: () => this.setState({ open: d.id, read: { ...s.read, [d.id]: true }, draft: "" })
       };
     });
-    const fOn = "height: 34px; padding: 0 13px; border-radius: 17px; border: 1px solid #1C2230; background: #1C2230; color: #FFFFFF; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit";
-    const fOff = "height: 34px; padding: 0 13px; border-radius: 17px; border: 1px solid #E4DED3; background: #FFFFFF; color: #1C2230; font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit";
+    const fOn = "height: 34px; padding: 0 13px; border-radius: 17px; border: 1px solid var(--navyline); background: var(--navy); color: #FFFFFF; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit";
+    const fOff = "height: 34px; padding: 0 13px; border-radius: 17px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit";
     const filters = [
       { id: "all", label: "All" },
       { id: "passenger", label: "As passenger" },
@@ -210,8 +250,8 @@ class Component extends DCLogic {
     };
     const meWrap = "display: flex; flex-direction: column; align-items: flex-end; gap: 3px";
     const themWrap = "display: flex; flex-direction: column; align-items: flex-start; gap: 3px";
-    const meBubble = "max-width: 270px; background: #1C2230; color: #F6F2EA; border-radius: 16px 16px 4px 16px; padding: 10px 12px; font-size: 14px; line-height: 1.45";
-    const themBubble = "max-width: 270px; background: #FFFFFF; color: #1C2230; border: 1px solid #E4DED3; border-radius: 16px 16px 16px 4px; padding: 10px 12px; font-size: 14px; line-height: 1.45";
+    const meBubble = "max-width: 270px; background: var(--navy); color: #F6F2EA; border-radius: 16px 16px 4px 16px; padding: 10px 12px; font-size: 14px; line-height: 1.45";
+    const themBubble = "max-width: 270px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 16px 16px 16px 4px; padding: 10px 12px; font-size: 14px; line-height: 1.45";
     const msgs = openD.base.concat(s.extra[openD.id] || []).map((m) => {
       const mk = this.mask(m.text);
       return { text: mk.text, masked: mk.masked, time: m.time, wrap: m.from === "me" ? meWrap : themWrap, bubble: m.from === "me" ? meBubble : themBubble };

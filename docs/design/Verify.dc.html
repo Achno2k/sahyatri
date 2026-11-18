@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Sahyatri — Parichay verification</title>
+<title>Sahyatri — Sign up</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -11,17 +11,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#B9581C}a:hover{color:#8A3F12}
+a{color:#B9581C}a:hover{color:var(--sft2)}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F2EA; color: #1C2230; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
-  <div style="background: #1C2230; color: #F6F2EA; padding: 48px 24px 22px 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="{{tv}} width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="background: var(--navy); color: #F6F2EA; padding: 48px 24px 22px 24px; display: flex; flex-direction: column; gap: 14px">
     <a href="Main.dc.html" aria-label="Back" style="color: #F6F2EA; width: 32px; height: 32px; display: flex; align-items: center">
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
     </a>
     <div style="display: flex; flex-direction: column; gap: 6px">
-      <span style="font-size: 11px; letter-spacing: 2px; color: #F0A066; font-weight: 600">PARICHAY · ONE-TIME CHECK</span>
-      <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 28px; line-height: 1.15">Verify once. Ride with people who did too.</h1>
+      <span style="font-size: 11px; letter-spacing: 2px; color: #F0A066; font-weight: 600">CREATE YOUR ACCOUNT</span>
+      <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 28px; line-height: 1.15">Sign up in a minute. Verify for safer rides.</h1>
     </div>
     <div style="display: flex; flex-direction: column; gap: 6px">
       <div style="height: 6px; border-radius: 3px; background: #343D50; overflow: hidden">
@@ -33,64 +33,119 @@ a{color:#B9581C}a:hover{color:#8A3F12}
 
   <div style="flex-grow: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
     <sc-for list="{{steps}}" as="s" hint-placeholder-count="3">
-      <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 14px; display: flex; gap: 12px; align-items: flex-start">
+      <div style="background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; gap: 12px; align-items: flex-start">
         <sc-if value="{{s.done}}" hint-placeholder-val="{{ false }}">
           <span style="width: 32px; height: 32px; border-radius: 50%; background: #2D6A4F; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#FFFFFF" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
           </span>
         </sc-if>
         <sc-if value="{{s.todo}}" hint-placeholder-val="{{ true }}">
-          <span style="width: 32px; height: 32px; border-radius: 50%; border: 2px solid #C9C1B3; color: #5B6270; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box; font-size: 13px; font-weight: 700">{{s.n}}</span>
+          <span style="width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--line4); color: var(--muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box; font-size: 13px; font-weight: 700">{{s.n}}</span>
         </sc-if>
         <div style="display: flex; flex-direction: column; gap: 4px; flex-grow: 1; min-width: 0">
           <span style="font-size: 15px; font-weight: 600">{{s.title}}</span>
-          <span style="font-size: 12.5px; color: #5B6270; line-height: 1.45">{{s.sub}}</span>
+          <span style="font-size: 12.5px; color: var(--muted); line-height: 1.45">{{s.sub}}</span>
           <sc-if value="{{s.done}}" hint-placeholder-val="{{ false }}">
             <span style="font-size: 12px; color: #2D6A4F; font-weight: 600; margin-top: 2px">{{s.result}}</span>
           </sc-if>
           <sc-if value="{{s.todo}}" hint-placeholder-val="{{ true }}">
-            <button onClick="{{s.go}}" style="margin-top: 8px; align-self: flex-start; height: 40px; padding: 0 16px; border-radius: 10px; border: none; background: #1C2230; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit">{{s.action}}</button>
+            <button onClick="{{s.go}}" style="margin-top: 8px; align-self: flex-start; height: 40px; padding: 0 16px; border-radius: 10px; border: none; background: var(--navy); color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit">{{s.action}}</button>
           </sc-if>
         </div>
       </div>
     </sc-for>
 
-    <label style="display: flex; align-items: center; gap: 12px; background: #F5E6D8; border-radius: 14px; padding: 14px; cursor: pointer">
+    <div style="background: var(--card); border: 2px dashed #B9581C; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px">
+        <span style="font-size: 15px; font-weight: 600">Govt ID via DigiLocker</span>
+        <span style="flex-shrink: 0; height: 22px; padding: 0 8px; border-radius: 11px; background: var(--sfl); color: var(--sft); font-size: 10.5px; font-weight: 700; letter-spacing: 0.5px; display: inline-flex; align-items: center">RECOMMENDED</span>
+      </div>
+      <span style="font-size: 12.5px; color: var(--muted); line-height: 1.45">Optional now, needed before your first booking. Aadhaar, PAN, driving licence or passport. Verified members get the verified badge and are accepted faster — for safer rides.</span>
+      <sc-if value="{{govtDone}}" hint-placeholder-val="{{ false }}">
+        <span style="font-size: 12px; color: var(--gt); font-weight: 600">Govt ID verified · verified badge unlocked</span>
+      </sc-if>
+      <sc-if value="{{govtTodo}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <button onClick="{{doGovt}}" style="height: 40px; padding: 0 16px; border-radius: 10px; border: none; background: #B9581C; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit">Verify now · 1 min</button>
+          <span style="font-size: 12px; color: var(--muted)">or later, when you book</span>
+        </div>
+      </sc-if>
+    </div>
+
+    <label style="display: flex; align-items: center; gap: 12px; background: var(--sfl); border-radius: 14px; padding: 14px; cursor: pointer">
       <input type="checkbox" checked="{{owner}}" onChange="{{toggleOwner}}" style="width: 20px; height: 20px; accent-color: #B9581C">
       <span style="display: flex; flex-direction: column; gap: 2px">
-        <span style="font-size: 14px; font-weight: 600; color: #6E3210">I will also offer seats in my car</span>
-        <span style="font-size: 12px; color: #6E3210">Adds driving licence, RC, insurance and PUC checks</span>
+        <span style="font-size: 14px; font-weight: 600; color: var(--sft)">I will also offer seats in my car</span>
+        <span style="font-size: 12px; color: var(--sft)">Adds driving licence, RC, insurance and PUC checks</span>
       </span>
     </label>
 
     <div style="display: flex; gap: 10px; align-items: flex-start; padding: 4px 4px 0 4px">
-      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><rect x="5" y="10" width="14" height="10" rx="2" stroke="#5B6270" stroke-width="1.8" fill="none"></rect><path d="M8 10V7a4 4 0 018 0v3" stroke="#5B6270" stroke-width="1.8" fill="none"></path></svg>
-      <span style="font-size: 12px; color: #5B6270; line-height: 1.5">We never store your Aadhaar number. We keep only a verified yes/no, your name, gender, photo and the last 4 digits. Delete everything anytime from Settings.</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><rect x="5" y="10" width="14" height="10" rx="2" stroke="#5B6270" stroke-width="1.8" fill="none" style="stroke: var(--muted)"></rect><path d="M8 10V7a4 4 0 018 0v3" stroke="#5B6270" stroke-width="1.8" fill="none" style="stroke: var(--muted)"></path></svg>
+      <span style="font-size: 12px; color: var(--muted); line-height: 1.5">We never store your ID number. We keep only a verified yes/no, your name, gender, photo and the last 4 digits. Delete everything anytime from Settings.</span>
     </div>
   </div>
 
-  <div style="padding: 14px 20px 30px 20px; background: #F6F2EA; border-top: 1px solid #E4DED3">
+  <div style="padding: 14px 20px 30px 20px; background: var(--bg); border-top: 1px solid var(--line)">
     <sc-if value="{{complete}}" hint-placeholder-val="{{ false }}">
-      <a href="Find.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 54px; border-radius: 14px; background: #B9581C; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">Parichay complete — find a ride</a>
+      <a href="Find.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 54px; border-radius: 14px; background: #B9581C; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">Account ready — find a ride</a>
     </sc-if>
     <sc-if value="{{incomplete}}" hint-placeholder-val="{{ true }}">
-      <div style="display: flex; align-items: center; justify-content: center; height: 54px; border-radius: 14px; background: #E4DED3; color: #5B6270; font-size: 15px; font-weight: 600">Finish all steps to book or offer rides</div>
+      <div style="display: flex; align-items: center; justify-content: center; height: 54px; border-radius: 14px; background: var(--line); color: var(--muted); font-size: 15px; font-weight: 600">Verify your mobile and email to continue</div>
     </sc-if>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 390, "height": 844}}'>
 class Component extends DCLogic {
-  constructor(props) {
-    super(props);
-    this.state = { aadhaar: false, face: false, owner: false, dl: false, rc: false };
+  _themeName() {
+    const st = this.state || {};
+    if (st._theme === "dark" || st._theme === "light") return st._theme;
+    let t = null;
+    try { t = window.localStorage.getItem("sahyatri-theme"); } catch (e) {}
+    if (t === "dark" || t === "light") return t;
+    return this.props.theme === "dark" ? "dark" : "light";
+  }
+  _setTheme(t) {
+    try { window.localStorage.setItem("sahyatri-theme", t); } catch (e) {}
+    this.setState({ _theme: t });
+  }
+  _themeVars(t) {
+    const T = {"bg": ["#F6F2EA", "#12151C"], "card": ["#FFFFFF", "#1C212B"], "card2": ["#FBF9F5", "#181C25"], "chip": ["#F1ECE3", "#262C37"], "chip2": ["#EDE7DC", "#20252F"], "chip3": ["#E6E9EF", "#2A303C"], "ink": ["#1C2230", "#ECE8E0"], "ink2": ["#3F4553", "#C9CED6"], "muted": ["#5B6270", "#A3AAB6"], "navy": ["#1C2230", "#0B0E14"], "navyline": ["#1C2230", "#ECE8E0"], "line": ["#E4DED3", "#2E3542"], "line2": ["#EEE8DE", "#262C37"], "line3": ["#D9D2C5", "#3A4150"], "line4": ["#C9C1B3", "#4A5262"], "sfl": ["#F5E6D8", "#3A2A1F"], "sft": ["#6E3210", "#F3C9A6"], "sft2": ["#8A3F12", "#F3C9A6"], "sft3": ["#4F240A", "#F7D9C0"], "sfln": ["#E9CDB4", "#5A4030"], "gl": ["#E3F0E8", "#1C3328"], "gt": ["#1F5139", "#9FD3B5"], "gt2": ["#1F3B2D", "#CFE8DA"], "gln": ["#A9D3BC", "#2D6A4F"], "gl2": ["#F1F8F4", "#18291F"], "pkl": ["#F4E6EF", "#3A2030"], "pkt": ["#5E2246", "#F2B8D4"], "rl": ["#FBEDEB", "#3A1D1B"], "rt": ["#8C1D18", "#FFB4AB"], "rt2": ["#6B1712", "#FFD2CC"], "rln": ["#E8C4C0", "#5A2B27"], "ph": ["#DCD3C4", "#2A303C"], "pkbg": ["#FDF1F5", "#1A0F16"], "pkink": ["#3A0D26", "#F7E3EC"], "pk2": ["#F8D7E3", "#3A2030"], "pk3": ["#FCE4EC", "#3A2030"], "pkln": ["#F3C6D6", "#4A2A3C"], "pkln3": ["#E8A7BF", "#6A3A52"], "pkln2": ["#F6E1E9", "#3A2030"], "pkm": ["#7A3A5C", "#D9A6BF"], "pki2": ["#5E1238", "#EBC3D5"], "pks": ["#8E0F42", "#FF8FB8"], "pkh": ["#4A1033", "#FFD1E2"]};
+    return Object.keys(T).map((k) => "--" + k + ": " + T[k][t === "dark" ? 1 : 0]).join("; ") + ";";
   }
   renderVals() {
+    if (!this._themeHooked) {
+      this._themeHooked = true;
+      try { window.addEventListener("storage", (e) => { if (e.key === "sahyatri-theme") this.forceUpdate(); }); } catch (e) {}
+    }
+    const t = this._themeName();
+    const v = this._rv();
+    const on = "height: 42px; border-radius: 12px; border: 2px solid #B9581C; background: var(--sfl); color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit";
+    const off = "height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit";
+    return Object.assign(v, {
+      tv: this._themeVars(t),
+      isDark: t === "dark",
+      isLight: t !== "dark",
+      isDarkText: t === "dark" ? "true" : "false",
+      isLightText: t !== "dark" ? "true" : "false",
+      themeAria: t === "dark" ? "Switch to light theme" : "Switch to dark theme",
+      toggleTheme: () => this._setTheme(t === "dark" ? "light" : "dark"),
+      setLight: () => this._setTheme("light"),
+      setDark: () => this._setTheme("dark"),
+      lightBtn: t !== "dark" ? on : off,
+      darkBtn: t === "dark" ? on : off
+    });
+  }
+  constructor(props) {
+    super(props);
+    this.state = { email: false, govt: false, owner: false, dl: false, rc: false };
+  }
+  _rv() {
     const s = this.state;
     const base = [
       { key: "phone", title: "Mobile number", sub: "OTP on +91 98•••• 4410", action: "", result: "Verified", done: true },
-      { key: "aadhaar", title: "Aadhaar via DigiLocker", sub: "One tap. Confirms your real name, gender and photo from the government record.", action: "Connect DigiLocker", result: "Aadhaar XXXX 4821 · Name & gender confirmed" },
-      { key: "face", title: "Live face match", sub: "A 5-second selfie with a blink, matched to your Aadhaar photo.", action: "Take live selfie", result: "Face matched (98%)" }
+      { key: "email", title: "Email address", sub: "We send a link to adi•••@gmail.com", action: "Send verification link", result: "Email verified" }
     ];
     const ownerSteps = [
       { key: "dl", title: "Driving licence", sub: "Checked against the Sarathi licence database. Must be valid.", action: "Verify licence", result: "DL valid till 2034 · LMV" },
@@ -114,7 +169,10 @@ class Component extends DCLogic {
       owner: s.owner,
       toggleOwner: () => this.setState({ owner: !s.owner }),
       pct: Math.round((doneCount / steps.length) * 100),
-      progressText: complete ? "All checks done · Parichay verified badge unlocked" : doneCount + " of " + steps.length + " checks done · about 2 minutes",
+      progressText: complete ? (s.govt ? "Account ready · verified badge unlocked" : "Account ready · verify your Govt ID anytime before your first booking") : doneCount + " of " + steps.length + " steps done · about 1 minute. No selfie now — only when you book.",
+      govtDone: !!s.govt,
+      govtTodo: !s.govt,
+      doGovt: () => this.setState({ govt: true }),
       complete,
       incomplete: !complete
     };

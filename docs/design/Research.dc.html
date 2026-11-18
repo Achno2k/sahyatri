@@ -141,22 +141,22 @@ class Component extends DCLogic {
       gaps: [
         { title: "ID checks are optional", body: "People can still book or publish rides with an incomplete ID check — a deliberate choice by BlaBlaCar. About 70% of trips have an ID-verified driver, so roughly 3 in 10 do not.", answer: "no verification, no ride — for everyone in the car." },
         { title: "No live location sharing", body: "Reported as missing in 2025, which also makes it hard to book a ride for a parent or partner and track them.", answer: "live tracking by WhatsApp link, route alerts, Raksha SOS." },
-        { title: "Last-minute cancellations", body: "The most repeated complaint: drivers or riders cancel at the last minute, sometimes at the meeting point, with no penalty.", answer: "seat guarantee, refund + ₹100 credit, public reliability %." },
+        { title: "Last-minute cancellations", body: "The most repeated complaint: drivers or riders cancel at the last minute, sometimes at the meeting point, with no penalty.", answer: "rescue seats, pay only when the trip starts, public reliability %." },
         { title: "Robotic support", body: "Users report automated replies. Complex issues go to a team in Paris.", answer: "24×7 human safety desk in India, women-staffed for Sakhi." },
-        { title: "Money moves off-platform", body: "BlaBlaCar India's help centre says the seat price is paid to the driver in cash at the end — so there is no escrow and no refund for cash rides.", answer: "UPI escrow released after drop; car owner still pays ₹0." },
-        { title: "Women's safety is not a product", body: "A 2016-era 'Ladies Only' option was reportedly rarely used. 2025 coverage mentions no women-specific features.", answer: "Sakhi rides with Aadhaar-verified gender and a women's desk." }
+        { title: "Money moves off-platform", body: "BlaBlaCar India's help centre says the seat price is paid to the driver in cash at the end — so there is no escrow and no refund for cash rides.", answer: "UPI inside the app at trip start — no cash, a record of every payment." },
+        { title: "Women's safety is not a product", body: "A 2016-era 'Ladies Only' option was reportedly rarely used. 2025 coverage mentions no women-specific features.", answer: "Sakhi rides with Govt ID-verified gender and a women's desk." }
       ],
       compare: [
-        { area: "Identity", them: "Phone/email, optional government ID check", us: "Mandatory Aadhaar (DigiLocker) + face match for every member" },
+        { area: "Identity", them: "Phone/email, optional government ID check", us: "Govt ID required before the first booking (optional at sign-up); live selfie at each booking" },
         { area: "Car owner checks", them: "ID check optional", us: "Licence (Sarathi), RC owner match, insurance and PUC (Vahan)" },
         { area: "Every booking", them: "No extra check", us: "5-second live selfie, shared with the car" },
-        { area: "At pickup", them: "Find each other by chat", us: "Selfie match + 4-digit Ride PIN + full plate shown" },
+        { area: "At pickup", them: "Find each other by chat", us: "Selfie and number-plate match before anyone gets in" },
         { area: "Co-travellers", them: "Names and photos of booked riders", us: "Gender, rating, verified badges and seat before you book" },
         { area: "During the trip", them: "No live location sharing", us: "Live link to family, route alerts, Raksha SOS to 112" },
         { area: "Women", them: "Not a current feature", us: "Sakhi rides, same-gender seating, women's safety desk" },
-        { area: "Cancellations", them: "No penalty, slow refunds", us: "Escrow, instant refund + ₹100 credit, reliability score" },
-        { area: "Pricing", them: "Service fee at booking (a % of the price) + seat paid in cash", us: "₹9–₹29 flat Suvidha fee per seat, car owner pays ₹0" },
-        { area: "Legal safety", them: "Driver sets any price", us: "Price capped at fuel + tolls + running cost per km, so it stays a cost-share" }
+        { area: "Cancellations", them: "No penalty, slow refunds", us: "Pay at trip start (nothing to refund), rescue seat, reliability score" },
+        { area: "Pricing", them: "Service fee at booking (a % of the price) + seat paid in cash", us: "No platform fee at launch; flat ₹9–₹29 Suvidha fee planned later" },
+        { area: "Legal safety", them: "Driver sets any price", us: "Car owner sets the price; one fixed seat price, no haggling" }
       ],
       legal: [
         { tag: "CENTRAL", where: "Motor Vehicle Aggregator Guidelines 2025", what: "Aimed at Uber, Ola, Rapido-type platforms. No dedicated regime for genuine cost-shared carpooling; states decide how to apply it.", pill: info },

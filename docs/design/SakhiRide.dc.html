@@ -11,10 +11,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#C2185B}a:hover{color:#8E0F42}
+a{color:#C2185B}a:hover{color:var(--pks)}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FDF1F5; color: #3A0D26; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div style="{{tv}} width: 390px; height: 844px; box-sizing: border-box; background: var(--pkbg); color: var(--pkink); font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
   <div style="background: #4A1033; color: #FFF5F9; padding: 44px 16px 18px 16px; display: flex; flex-direction: column; gap: 12px">
     <div style="display: flex; align-items: center; gap: 10px">
       <a href="Sakhi.dc.html" aria-label="Back to Sakhi rides" style="color: #FFF5F9; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
@@ -29,99 +29,137 @@ a{color:#C2185B}a:hover{color:#8E0F42}
       <svg width="30" height="20" viewBox="0 0 40 24" aria-hidden="true" style="flex-shrink: 0"><path d="M3 21 Q 11 6 20 12" stroke="#FFFFFF" stroke-width="3.4" fill="none" stroke-linecap="round"></path><path d="M20 12 Q 29 6 37 21" stroke="#FFD1E2" stroke-width="3.4" fill="none" stroke-linecap="round"></path><circle cx="13" cy="5.5" r="2.6" fill="#FFFFFF"></circle><circle cx="27" cy="5.5" r="2.6" fill="#FFD1E2"></circle></svg>
       <span style="display: flex; flex-direction: column; gap: 2px">
         <span style="font-size: 15px; font-weight: 700; color: #FFFFFF">All-women car</span>
-        <span style="font-size: 12px; color: #FFE4EE">Woman car owner · 3 women passengers · checked by Aadhaar</span>
+        <span style="font-size: 12px; color: #FFE4EE">Woman car owner · 3 women passengers · checked by Govt ID</span>
       </span>
     </div>
   </div>
 
   <div style="flex-grow: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px">
-    <section aria-label="Car owner" style="background: #FFFFFF; border: 1px solid #F3C6D6; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
-      <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #7A3A5C">SAKHI CAR OWNER</span>
+    <section aria-label="Car owner" style="background: var(--card); border: 1px solid var(--pkln); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+      <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--pkm)">SAKHI CAR OWNER</span>
       <div style="display: flex; gap: 12px; align-items: center">
-        <span style="position: relative; width: 54px; height: 54px; border-radius: 50%; background: #F8D7E3; color: #8E0F42; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; flex-shrink: 0">MJ
-          <span style="position: absolute; right: -3px; bottom: -3px; width: 20px; height: 20px; border-radius: 50%; background: #C2185B; border: 2px solid #FFFFFF; display: flex; align-items: center; justify-content: center">
+        <span style="position: relative; width: 54px; height: 54px; border-radius: 50%; background: var(--pk2); color: var(--pks); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; flex-shrink: 0">MJ
+          <span style="position: absolute; right: -3px; bottom: -3px; width: 20px; height: 20px; border-radius: 50%; background: #C2185B; border: 2px solid var(--card); display: flex; align-items: center; justify-content: center">
             <svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#FFFFFF" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
           </span>
         </span>
         <span style="display: flex; flex-direction: column; gap: 3px">
           <span style="font-size: 16px; font-weight: 700">Meera Joshi</span>
-          <span style="font-size: 12.5px; color: #5E1238">4.9 ★ · 58 Sakhi rides · shows up 100%</span>
-          <span style="font-size: 12px; color: #1F5139; font-weight: 600">Aadhaar female · face · licence · RC verified</span>
+          <span style="font-size: 12.5px; color: var(--pki2)">4.9 ★ · 58 Sakhi rides · reliability 100%</span>
+          <span style="font-size: 12px; color: var(--gt); font-weight: 600">Govt ID (female) · licence · RC verified</span>
         </span>
       </div>
-      <div style="display: flex; justify-content: space-between; align-items: center; background: #FDF1F5; border-radius: 12px; padding: 10px 12px">
+      <div style="display: flex; justify-content: space-between; align-items: center; background: var(--pkbg); border-radius: 12px; padding: 10px 12px">
         <span style="display: flex; flex-direction: column; gap: 2px">
           <span style="font-size: 13.5px; font-weight: 600">Hyundai Creta · Grey · AC</span>
-          <span style="font-size: 12px; color: #7A3A5C">HR 26 •• ••18 · full plate after booking</span>
+          <span style="font-size: 12px; color: var(--pkm)">HR 26 •• ••18 · full plate after booking</span>
         </span>
         <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #C2185B; color: #FFFFFF; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center">Sakhi badge</span>
       </div>
     </section>
 
-    <section aria-label="Who is in the car" style="background: #FFFFFF; border: 1px solid #F3C6D6; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+    <section aria-label="Who is in the car" style="background: var(--card); border: 1px solid var(--pkln); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
       <div style="display: flex; justify-content: space-between; align-items: baseline">
-        <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #7A3A5C">WHO'S IN THE CAR</span>
-        <span style="font-size: 12px; color: #7A3A5C">Women only</span>
+        <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--pkm)">WHO'S IN THE CAR</span>
+        <span style="font-size: 12px; color: var(--pkm)">Women only</span>
       </div>
       <sc-for list="{{people}}" as="p" hint-placeholder-count="3">
         <div style="display: flex; gap: 12px; align-items: center">
           <span style="{{p.avatar}}">{{p.init}}</span>
           <span style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
             <span style="font-size: 14px; font-weight: 600">{{p.name}}</span>
-            <span style="font-size: 12px; color: #5E1238">{{p.meta}}</span>
+            <span style="font-size: 12px; color: var(--pki2)">{{p.meta}}</span>
           </span>
           <span style="font-size: 11.5px; font-weight: 700; color: {{p.tagColor}}">{{p.tag}}</span>
         </div>
       </sc-for>
     </section>
 
-    <section aria-label="Route" style="background: #FFFFFF; border: 1px solid #F3C6D6; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
-      <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #7A3A5C">ROUTE</span>
+    <section aria-label="Route" style="background: var(--card); border: 1px solid var(--pkln); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--pkm)">ROUTE</span>
       <sc-for list="{{stops}}" as="st" hint-placeholder-count="3">
         <div style="display: flex; gap: 12px">
           <span style="font-size: 13px; font-weight: 700; width: 42px; flex-shrink: 0">{{st.time}}</span>
           <span style="display: flex; flex-direction: column; gap: 2px">
             <span style="font-size: 14px; font-weight: 600">{{st.name}}</span>
-            <span style="font-size: 12px; color: #5E1238">{{st.note}}</span>
+            <span style="font-size: 12px; color: var(--pki2)">{{st.note}}</span>
           </span>
         </div>
       </sc-for>
     </section>
 
-    <section aria-label="Sakhi protection" style="background: #F8D7E3; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
-      <span style="font-size: 14px; font-weight: 700; color: #4A1033">Sakhi protection on this ride</span>
+    <section aria-label="Sakhi protection" style="background: var(--pk2); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 14px; font-weight: 700; color: var(--pkh)">Sakhi protection on this ride</span>
       <sc-for list="{{protect}}" as="pr" hint-placeholder-count="4">
-        <span style="display: flex; gap: 8px; font-size: 12.5px; color: #5E1238; line-height: 1.45">
+        <span style="display: flex; gap: 8px; font-size: 12.5px; color: var(--pki2); line-height: 1.45">
           <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#C2185B" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>{{pr}}
         </span>
       </sc-for>
     </section>
 
-    <section aria-label="Price" style="background: #FFFFFF; border: 1px solid #F3C6D6; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+    <section aria-label="Price" style="background: var(--card); border: 1px solid var(--pkln); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
       <div style="display: flex; justify-content: space-between; font-size: 14px"><span>Seat · fuel, tolls, running cost</span><span style="font-weight: 600">₹680</span></div>
-      <div style="display: flex; justify-content: space-between; font-size: 14px"><span>Suvidha fee · 100–300 km</span><span style="font-weight: 600">₹19</span></div>
-      <div style="display: flex; justify-content: space-between; font-size: 16px; font-weight: 700; padding-top: 8px; border-top: 1px solid #F6E1E9"><span>Total</span><span>₹699</span></div>
+      <div style="display: flex; justify-content: space-between; font-size: 16px; font-weight: 700; padding-top: 8px; border-top: 1px solid var(--pkln2)"><span>You pay at trip start</span><span>₹680</span></div>
     </section>
   </div>
 
-  <div style="padding: 12px 16px 28px 16px; background: #FFFFFF; border-top: 1px solid #F3C6D6; display: flex; align-items: center; gap: 12px">
+  <div style="padding: 12px 16px 28px 16px; background: var(--card); border-top: 1px solid var(--pkln); display: flex; align-items: center; gap: 12px">
     <span style="display: flex; flex-direction: column">
-      <span style="font-size: 18px; font-weight: 700">₹699</span>
-      <span style="font-size: 11px; color: #7A3A5C">1 seat · back left</span>
+      <span style="font-size: 18px; font-weight: 700">₹680</span>
+      <span style="font-size: 11px; color: var(--pkm)">1 seat · back left</span>
     </span>
-    <a href="Selfie.dc.html" style="flex-grow: 1; display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 14px; background: #C2185B; color: #FFFFFF; font-size: 15.5px; font-weight: 600; text-decoration: none">Request Sakhi seat</a>
+    <a href="BookFor.dc.html" style="flex-grow: 1; display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 14px; background: #C2185B; color: #FFFFFF; font-size: 15.5px; font-weight: 600; text-decoration: none">Request Sakhi seat</a>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 390, "height": 844}}'>
 class Component extends DCLogic {
+  _themeName() {
+    const st = this.state || {};
+    if (st._theme === "dark" || st._theme === "light") return st._theme;
+    let t = null;
+    try { t = window.localStorage.getItem("sahyatri-theme"); } catch (e) {}
+    if (t === "dark" || t === "light") return t;
+    return this.props.theme === "dark" ? "dark" : "light";
+  }
+  _setTheme(t) {
+    try { window.localStorage.setItem("sahyatri-theme", t); } catch (e) {}
+    this.setState({ _theme: t });
+  }
+  _themeVars(t) {
+    const T = {"bg": ["#F6F2EA", "#12151C"], "card": ["#FFFFFF", "#1C212B"], "card2": ["#FBF9F5", "#181C25"], "chip": ["#F1ECE3", "#262C37"], "chip2": ["#EDE7DC", "#20252F"], "chip3": ["#E6E9EF", "#2A303C"], "ink": ["#1C2230", "#ECE8E0"], "ink2": ["#3F4553", "#C9CED6"], "muted": ["#5B6270", "#A3AAB6"], "navy": ["#1C2230", "#0B0E14"], "navyline": ["#1C2230", "#ECE8E0"], "line": ["#E4DED3", "#2E3542"], "line2": ["#EEE8DE", "#262C37"], "line3": ["#D9D2C5", "#3A4150"], "line4": ["#C9C1B3", "#4A5262"], "sfl": ["#F5E6D8", "#3A2A1F"], "sft": ["#6E3210", "#F3C9A6"], "sft2": ["#8A3F12", "#F3C9A6"], "sft3": ["#4F240A", "#F7D9C0"], "sfln": ["#E9CDB4", "#5A4030"], "gl": ["#E3F0E8", "#1C3328"], "gt": ["#1F5139", "#9FD3B5"], "gt2": ["#1F3B2D", "#CFE8DA"], "gln": ["#A9D3BC", "#2D6A4F"], "gl2": ["#F1F8F4", "#18291F"], "pkl": ["#F4E6EF", "#3A2030"], "pkt": ["#5E2246", "#F2B8D4"], "rl": ["#FBEDEB", "#3A1D1B"], "rt": ["#8C1D18", "#FFB4AB"], "rt2": ["#6B1712", "#FFD2CC"], "rln": ["#E8C4C0", "#5A2B27"], "ph": ["#DCD3C4", "#2A303C"], "pkbg": ["#FDF1F5", "#1A0F16"], "pkink": ["#3A0D26", "#F7E3EC"], "pk2": ["#F8D7E3", "#3A2030"], "pk3": ["#FCE4EC", "#3A2030"], "pkln": ["#F3C6D6", "#4A2A3C"], "pkln3": ["#E8A7BF", "#6A3A52"], "pkln2": ["#F6E1E9", "#3A2030"], "pkm": ["#7A3A5C", "#D9A6BF"], "pki2": ["#5E1238", "#EBC3D5"], "pks": ["#8E0F42", "#FF8FB8"], "pkh": ["#4A1033", "#FFD1E2"]};
+    return Object.keys(T).map((k) => "--" + k + ": " + T[k][t === "dark" ? 1 : 0]).join("; ") + ";";
+  }
   renderVals() {
-    const fem = "width: 40px; height: 40px; border-radius: 50%; background: #F8D7E3; color: #8E0F42; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0";
-    const you = "width: 40px; height: 40px; border-radius: 50%; border: 2px dashed #C2185B; box-sizing: border-box; color: #8E0F42; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0";
+    if (!this._themeHooked) {
+      this._themeHooked = true;
+      try { window.addEventListener("storage", (e) => { if (e.key === "sahyatri-theme") this.forceUpdate(); }); } catch (e) {}
+    }
+    const t = this._themeName();
+    const v = this._rv();
+    const on = "height: 42px; border-radius: 12px; border: 2px solid #B9581C; background: var(--sfl); color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit";
+    const off = "height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit";
+    return Object.assign(v, {
+      tv: this._themeVars(t),
+      isDark: t === "dark",
+      isLight: t !== "dark",
+      isDarkText: t === "dark" ? "true" : "false",
+      isLightText: t !== "dark" ? "true" : "false",
+      themeAria: t === "dark" ? "Switch to light theme" : "Switch to dark theme",
+      toggleTheme: () => this._setTheme(t === "dark" ? "light" : "dark"),
+      setLight: () => this._setTheme("light"),
+      setDark: () => this._setTheme("dark"),
+      lightBtn: t !== "dark" ? on : off,
+      darkBtn: t === "dark" ? on : off
+    });
+  }
+  _rv() {
+    const fem = "width: 40px; height: 40px; border-radius: 50%; background: var(--pk2); color: var(--pks); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0";
+    const you = "width: 40px; height: 40px; border-radius: 50%; border: 2px dashed #C2185B; box-sizing: border-box; color: var(--pks); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0";
     return {
       people: [
-        { init: "RK", name: "Ritu K.", meta: "Woman · 4.9 ★ · front seat · to Jaipur", tag: "Verified", tagColor: "#1F5139", avatar: fem },
-        { init: "FS", name: "Farah S.", meta: "Woman · 4.8 ★ · back right · to Jaipur", tag: "Verified", tagColor: "#1F5139", avatar: fem },
+        { init: "RK", name: "Ritu K.", meta: "Woman · 4.9 ★ · front seat · to Jaipur", tag: "Verified", tagColor: "var(--gt)", avatar: fem },
+        { init: "FS", name: "Farah S.", meta: "Woman · 4.8 ★ · back right · to Jaipur", tag: "Verified", tagColor: "var(--gt)", avatar: fem },
         { init: "You", name: "Your seat, Priya", meta: "Back left · next to Farah", tag: "1 left", tagColor: "#C2185B", avatar: you }
       ],
       stops: [
@@ -130,7 +168,7 @@ class Component extends DCLogic {
         { time: "12:20", name: "Sindhi Camp, Jaipur", note: "Prepaid auto booth next to the gate" }
       ],
       protect: [
-        "At pickup Meera's face must match her selfie. If a man is driving, don't get in — tap Report for a full refund.",
+        "At pickup Meera's face must match her selfie. If a man is driving, don't get in — tap Report and we'll find you another Sakhi seat.",
         "Live trip link to your family; check-ins if the car stops for 10+ minutes.",
         "Raksha SOS reaches the women-staffed safety desk and 112 together.",
         "Phone numbers stay hidden; all chat stays in the app."

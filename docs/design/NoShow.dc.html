@@ -11,11 +11,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#B9581C}a:hover{color:#8A3F12}
+a{color:#B9581C}a:hover{color:var(--sft2)}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F2EA; color: #1C2230; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
-  <div style="background: #1C2230; color: #F6F2EA; padding: 44px 16px 18px 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="{{tv}} width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="background: var(--navy); color: #F6F2EA; padding: 44px 16px 18px 16px; display: flex; flex-direction: column; gap: 8px">
     <div style="display: flex; align-items: center; gap: 8px">
       <a href="Pickup.dc.html" aria-label="Back" style="color: #F6F2EA; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center">
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
@@ -26,35 +26,35 @@ a{color:#B9581C}a:hover{color:#8A3F12}
   </div>
 
   <div style="flex-grow: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px">
-    <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
-      <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #5B6270">WHAT WE CHECKED</span>
+    <div style="background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--muted)">WHAT WE CHECKED</span>
       <sc-for list="{{checks}}" as="c" hint-placeholder-count="3">
         <div style="display: flex; gap: 10px; align-items: flex-start">
-          <span style="width: 22px; height: 22px; border-radius: 50%; background: #1C2230; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">{{c.n}}</span>
+          <span style="width: 22px; height: 22px; border-radius: 50%; background: var(--navy); color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">{{c.n}}</span>
           <span style="font-size: 13.5px; line-height: 1.45">{{c.t}}</span>
         </div>
       </sc-for>
     </div>
 
-    <div style="background: #F5E6D8; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
-      <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #6E3210">ARJUN REPLIED · 06:44</span>
-      <span style="font-size: 14px; color: #4F240A; line-height: 1.45">“Puncture near Mahipalpur, really sorry. I can be there by 07:10.”</span>
+    <div style="background: var(--sfl); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--sft)">ARJUN REPLIED · 06:44</span>
+      <span style="font-size: 14px; color: var(--sft3); line-height: 1.45">“Puncture near Mahipalpur, really sorry. I can be there by 07:10.”</span>
     </div>
 
     <sc-if value="{{undecided}}" hint-placeholder-val="{{ true }}">
       <div style="display: flex; flex-direction: column; gap: 10px">
         <span style="font-size: 15px; font-weight: 700">Your choice</span>
-        <button onClick="{{chooseWait}}" style="display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 14px; border-radius: 16px; border: 1px solid #E4DED3; background: #FFFFFF; cursor: pointer; font-family: inherit">
-          <span style="font-size: 15px; font-weight: 700; color: #1C2230">Wait for Arjun (about 07:10)</span>
-          <span style="font-size: 12.5px; color: #5B6270">He told you in time, so nothing goes on his record.</span>
+        <button onClick="{{chooseWait}}" style="display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); cursor: pointer; font-family: inherit">
+          <span style="font-size: 15px; font-weight: 700; color: var(--ink)">Wait for Arjun (about 07:10)</span>
+          <span style="font-size: 12.5px; color: var(--muted)">He told you in time, so nothing goes on his record.</span>
         </button>
-        <span style="font-size: 12px; font-weight: 700; color: #5B6270; letter-spacing: 0.8px; margin-top: 4px">OR TAKE A RESCUE SEAT · FEE WAIVED</span>
+        <span style="font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 0.8px; margin-top: 4px">OR TAKE A RESCUE SEAT</span>
         <sc-for list="{{rescue}}" as="r" hint-placeholder-count="2">
-          <div style="display: flex; align-items: center; gap: 12px; background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 12px">
-            <span style="width: 40px; height: 40px; border-radius: 50%; background: #E6E9EF; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0">{{r.init}}</span>
+          <div style="display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px">
+            <span style="width: 40px; height: 40px; border-radius: 50%; background: var(--chip3); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0">{{r.init}}</span>
             <span style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
               <span style="font-size: 14px; font-weight: 700">{{r.time}} · {{r.name}}</span>
-              <span style="font-size: 12px; color: #5B6270">{{r.where}}</span>
+              <span style="font-size: 12px; color: var(--muted)">{{r.where}}</span>
             </span>
             <button onClick="{{r.pick}}" style="height: 40px; padding: 0 12px; border-radius: 10px; border: none; background: #B9581C; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit">₹{{r.price}}</button>
           </div>
@@ -63,41 +63,80 @@ a{color:#B9581C}a:hover{color:#8A3F12}
     </sc-if>
 
     <sc-if value="{{waiting}}" hint-placeholder-val="{{ false }}">
-      <div role="status" style="background: #FFFFFF; border: 1px solid #A9D3BC; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
-        <span style="font-size: 15px; font-weight: 700; color: #1F5139">Okay, waiting for Arjun</span>
-        <span style="font-size: 13px; color: #3F4553; line-height: 1.45">We're tracking his car and will ping you when he's 5 minutes away. If he isn't here by 07:20, your refund and rescue seats come back automatically.</span>
-        <button onClick="{{reset}}" style="align-self: flex-start; border: none; background: none; padding: 4px 0; color: #8A3F12; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit">Change my mind</button>
+      <div role="status" style="background: var(--card); border: 1px solid var(--gln); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 15px; font-weight: 700; color: var(--gt)">Okay, waiting for Arjun</span>
+        <span style="font-size: 13px; color: var(--ink2); line-height: 1.45">We're tracking his car and will ping you when he's 5 minutes away. If he isn't here by 07:20, we show you rescue seats again automatically.</span>
+        <button onClick="{{reset}}" style="align-self: flex-start; border: none; background: none; padding: 4px 0; color: var(--sft2); font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit">Change my mind</button>
       </div>
     </sc-if>
 
     <sc-if value="{{rescued}}" hint-placeholder-val="{{ false }}">
       <div role="status" style="background: #1F2A26; color: #CFE8DA; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
         <span style="font-size: 15px; font-weight: 700; color: #9FD3B5">Rescue seat booked with {{picked.name}}</span>
-        <span style="font-size: 13px; line-height: 1.45">{{picked.time}} from {{picked.where}}. ₹709 from Arjun's booking is back in your UPI, ₹100 credit added, and the ₹19 fee on this seat is waived.</span>
+        <span style="font-size: 13px; line-height: 1.45">{{picked.time}} from {{picked.where}}. Nothing was charged for Arjun's seat, so there's nothing to refund. You pay ₹{{picked.price}} when this trip starts.</span>
         <span style="font-size: 12px; color: #AEB4BF; line-height: 1.45">Arjun's booking is cancelled without a mark, because he let you know.</span>
       </div>
     </sc-if>
 
-    <span style="font-size: 12px; color: #5B6270; line-height: 1.5; padding: 0 4px">If a car owner doesn't show and doesn't reply at all, we refund you automatically after 15 minutes and note it on their record. A breakdown or emergency, explained in time, never counts against them.</span>
+    <span style="font-size: 12px; color: var(--muted); line-height: 1.5; padding: 0 4px">If a car owner doesn't show and doesn't reply at all, we release your seat after 15 minutes, show rescue seats, and note it on their record. A breakdown or emergency, explained in time, never counts against them.</span>
   </div>
 
-  <div style="padding: 12px 16px 28px 16px; background: #FFFFFF; border-top: 1px solid #E4DED3">
+  <div style="padding: 12px 16px 28px 16px; background: var(--card); border-top: 1px solid var(--line)">
     <sc-if value="{{rescued}}" hint-placeholder-val="{{ false }}">
       <a href="Confirmed.dc.html" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 14px; background: #B9581C; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">See my new booking</a>
     </sc-if>
     <sc-if value="{{notRescued}}" hint-placeholder-val="{{ true }}">
-      <a href="Inbox.dc.html" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 14px; background: #1C2230; color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">Message Arjun</a>
+      <a href="Inbox.dc.html" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 14px; background: var(--navy); color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">Message Arjun</a>
     </sc-if>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 390, "height": 844}}'>
 class Component extends DCLogic {
+  _themeName() {
+    const st = this.state || {};
+    if (st._theme === "dark" || st._theme === "light") return st._theme;
+    let t = null;
+    try { t = window.localStorage.getItem("sahyatri-theme"); } catch (e) {}
+    if (t === "dark" || t === "light") return t;
+    return this.props.theme === "dark" ? "dark" : "light";
+  }
+  _setTheme(t) {
+    try { window.localStorage.setItem("sahyatri-theme", t); } catch (e) {}
+    this.setState({ _theme: t });
+  }
+  _themeVars(t) {
+    const T = {"bg": ["#F6F2EA", "#12151C"], "card": ["#FFFFFF", "#1C212B"], "card2": ["#FBF9F5", "#181C25"], "chip": ["#F1ECE3", "#262C37"], "chip2": ["#EDE7DC", "#20252F"], "chip3": ["#E6E9EF", "#2A303C"], "ink": ["#1C2230", "#ECE8E0"], "ink2": ["#3F4553", "#C9CED6"], "muted": ["#5B6270", "#A3AAB6"], "navy": ["#1C2230", "#0B0E14"], "navyline": ["#1C2230", "#ECE8E0"], "line": ["#E4DED3", "#2E3542"], "line2": ["#EEE8DE", "#262C37"], "line3": ["#D9D2C5", "#3A4150"], "line4": ["#C9C1B3", "#4A5262"], "sfl": ["#F5E6D8", "#3A2A1F"], "sft": ["#6E3210", "#F3C9A6"], "sft2": ["#8A3F12", "#F3C9A6"], "sft3": ["#4F240A", "#F7D9C0"], "sfln": ["#E9CDB4", "#5A4030"], "gl": ["#E3F0E8", "#1C3328"], "gt": ["#1F5139", "#9FD3B5"], "gt2": ["#1F3B2D", "#CFE8DA"], "gln": ["#A9D3BC", "#2D6A4F"], "gl2": ["#F1F8F4", "#18291F"], "pkl": ["#F4E6EF", "#3A2030"], "pkt": ["#5E2246", "#F2B8D4"], "rl": ["#FBEDEB", "#3A1D1B"], "rt": ["#8C1D18", "#FFB4AB"], "rt2": ["#6B1712", "#FFD2CC"], "rln": ["#E8C4C0", "#5A2B27"], "ph": ["#DCD3C4", "#2A303C"], "pkbg": ["#FDF1F5", "#1A0F16"], "pkink": ["#3A0D26", "#F7E3EC"], "pk2": ["#F8D7E3", "#3A2030"], "pk3": ["#FCE4EC", "#3A2030"], "pkln": ["#F3C6D6", "#4A2A3C"], "pkln3": ["#E8A7BF", "#6A3A52"], "pkln2": ["#F6E1E9", "#3A2030"], "pkm": ["#7A3A5C", "#D9A6BF"], "pki2": ["#5E1238", "#EBC3D5"], "pks": ["#8E0F42", "#FF8FB8"], "pkh": ["#4A1033", "#FFD1E2"]};
+    return Object.keys(T).map((k) => "--" + k + ": " + T[k][t === "dark" ? 1 : 0]).join("; ") + ";";
+  }
+  renderVals() {
+    if (!this._themeHooked) {
+      this._themeHooked = true;
+      try { window.addEventListener("storage", (e) => { if (e.key === "sahyatri-theme") this.forceUpdate(); }); } catch (e) {}
+    }
+    const t = this._themeName();
+    const v = this._rv();
+    const on = "height: 42px; border-radius: 12px; border: 2px solid #B9581C; background: var(--sfl); color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit";
+    const off = "height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit";
+    return Object.assign(v, {
+      tv: this._themeVars(t),
+      isDark: t === "dark",
+      isLight: t !== "dark",
+      isDarkText: t === "dark" ? "true" : "false",
+      isLightText: t !== "dark" ? "true" : "false",
+      themeAria: t === "dark" ? "Switch to light theme" : "Switch to dark theme",
+      toggleTheme: () => this._setTheme(t === "dark" ? "light" : "dark"),
+      setLight: () => this._setTheme("light"),
+      setDark: () => this._setTheme("dark"),
+      lightBtn: t !== "dark" ? on : off,
+      darkBtn: t === "dark" ? on : off
+    });
+  }
   constructor(props) {
     super(props);
     this.state = { choice: null };
   }
-  renderVals() {
+  _rv() {
     const s = this.state;
     const seats = [
       { id: "pooja", init: "PN", name: "Pooja N.", time: "07:15", where: "Huda City Centre metro · 2 seats · cab there ~12 min", price: 720 },
@@ -108,7 +147,7 @@ class Component extends DCLogic {
       checks: [
         { n: "1", t: "Arjun's car is 14 km away and not yet heading to the Milan point." },
         { n: "2", t: "We rang him on a masked call at 06:40." },
-        { n: "3", t: "Your ₹709 is safe with us — nothing has been paid to Arjun." }
+        { n: "3", t: "Nothing has been charged — you only pay when a trip actually starts." }
       ],
       rescue: seats.map((r) => ({ ...r, price: String(r.price), pick: () => this.setState({ choice: r.id }) })),
       picked,

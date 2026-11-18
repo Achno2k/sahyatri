@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sahyatri — Milestones and gifts</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B9581C}a:hover{color:var(--sft2)}
+</style>
+</helmet>
+<div style="{{tv}} width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="background: var(--navy); color: #F6F2EA; padding: 44px 16px 16px 16px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: center; gap: 8px">
+      <a href="Profile.dc.html" aria-label="Back to profile" style="color: #F6F2EA; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </a>
+      <span style="display: flex; flex-direction: column">
+        <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 25px; font-weight: 700">Milestones and gifts</span>
+        <span style="font-size: 12px; color: #C9CED6">A thank-you for every kilometre shared</span>
+      </span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #262E3E; border-radius: 12px; padding: 3px" role="tablist" aria-label="Milestone type">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+        <button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="flex-grow: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+    <div style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--muted)">{{headLabel}}</span>
+      <div style="display: flex; align-items: baseline; gap: 8px">
+        <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 40px; font-weight: 700; line-height: 1">{{progressBig}}</span>
+        <span style="font-size: 14px; color: var(--ink2)">{{progressUnit}}</span>
+      </div>
+      <div style="height: 8px; border-radius: 4px; background: var(--line2); overflow: hidden">
+        <div style="height: 8px; background: #B9581C; width: {{pct}}%"></div>
+      </div>
+      <span style="font-size: 13px; color: var(--ink2)">{{nextText}}</span>
+    </div>
+
+    <sc-for list="{{items}}" as="m" hint-placeholder-count="5">
+      <div style="{{m.card}}">
+        <span style="{{m.badge}}">{{m.mark}}</span>
+        <span style="display: flex; flex-direction: column; gap: 3px; flex-grow: 1; min-width: 0">
+          <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.6px; color: {{m.levelColor}}">{{m.level}}</span>
+          <span style="font-size: 14.5px; font-weight: 700">{{m.gift}}</span>
+          <span style="font-size: 12px; color: var(--muted)">{{m.note}}</span>
+        </span>
+        <sc-if value="{{m.claimable}}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{m.claim}}" style="height: 38px; padding: 0 12px; border-radius: 10px; border: none; background: #B9581C; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; flex-shrink: 0">Claim</button>
+        </sc-if>
+      </div>
+    </sc-for>
+
+    <sc-if value="{{showCode}}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="background: var(--gl); color: var(--gt); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 14px; font-weight: 700">Claimed — code sent to your WhatsApp</span>
+        <span style="font-size: 13px; font-family: ui-monospace, Menlo, monospace">{{code}}</span>
+      </div>
+    </sc-if>
+
+    <span style="font-size: 12px; color: var(--muted); line-height: 1.5; padding: 0 4px">{{footer}}</span>
+    <span style="font-size: 11.5px; color: var(--muted); line-height: 1.5; padding: 0 4px">Example rewards for the prototype — partners and values to be decided.</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "startTab": {"editor": "enum", "options": ["passenger", "owner"], "default": "passenger"}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  _themeName() {
+    const st = this.state || {};
+    if (st._theme === "dark" || st._theme === "light") return st._theme;
+    let t = null;
+    try { t = window.localStorage.getItem("sahyatri-theme"); } catch (e) {}
+    if (t === "dark" || t === "light") return t;
+    return this.props.theme === "dark" ? "dark" : "light";
+  }
+  _setTheme(t) {
+    try { window.localStorage.setItem("sahyatri-theme", t); } catch (e) {}
+    this.setState({ _theme: t });
+  }
+  _themeVars(t) {
+    const T = {"bg": ["#F6F2EA", "#12151C"], "card": ["#FFFFFF", "#1C212B"], "card2": ["#FBF9F5", "#181C25"], "chip": ["#F1ECE3", "#262C37"], "chip2": ["#EDE7DC", "#20252F"], "chip3": ["#E6E9EF", "#2A303C"], "ink": ["#1C2230", "#ECE8E0"], "ink2": ["#3F4553", "#C9CED6"], "muted": ["#5B6270", "#A3AAB6"], "navy": ["#1C2230", "#0B0E14"], "navyline": ["#1C2230", "#ECE8E0"], "line": ["#E4DED3", "#2E3542"], "line2": ["#EEE8DE", "#262C37"], "line3": ["#D9D2C5", "#3A4150"], "line4": ["#C9C1B3", "#4A5262"], "sfl": ["#F5E6D8", "#3A2A1F"], "sft": ["#6E3210", "#F3C9A6"], "sft2": ["#8A3F12", "#F3C9A6"], "sft3": ["#4F240A", "#F7D9C0"], "sfln": ["#E9CDB4", "#5A4030"], "gl": ["#E3F0E8", "#1C3328"], "gt": ["#1F5139", "#9FD3B5"], "gt2": ["#1F3B2D", "#CFE8DA"], "gln": ["#A9D3BC", "#2D6A4F"], "gl2": ["#F1F8F4", "#18291F"], "pkl": ["#F4E6EF", "#3A2030"], "pkt": ["#5E2246", "#F2B8D4"], "rl": ["#FBEDEB", "#3A1D1B"], "rt": ["#8C1D18", "#FFB4AB"], "rt2": ["#6B1712", "#FFD2CC"], "rln": ["#E8C4C0", "#5A2B27"], "ph": ["#DCD3C4", "#2A303C"], "pkbg": ["#FDF1F5", "#1A0F16"], "pkink": ["#3A0D26", "#F7E3EC"], "pk2": ["#F8D7E3", "#3A2030"], "pk3": ["#FCE4EC", "#3A2030"], "pkln": ["#F3C6D6", "#4A2A3C"], "pkln3": ["#E8A7BF", "#6A3A52"], "pkln2": ["#F6E1E9", "#3A2030"], "pkm": ["#7A3A5C", "#D9A6BF"], "pki2": ["#5E1238", "#EBC3D5"], "pks": ["#8E0F42", "#FF8FB8"], "pkh": ["#4A1033", "#FFD1E2"]};
+    return Object.keys(T).map((k) => "--" + k + ": " + T[k][t === "dark" ? 1 : 0]).join("; ") + ";";
+  }
+  renderVals() {
+    if (!this._themeHooked) {
+      this._themeHooked = true;
+      try { window.addEventListener("storage", (e) => { if (e.key === "sahyatri-theme") this.forceUpdate(); }); } catch (e) {}
+    }
+    const t = this._themeName();
+    const v = this._rv();
+    const on = "height: 42px; border-radius: 12px; border: 2px solid #B9581C; background: var(--sfl); color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit";
+    const off = "height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit";
+    return Object.assign(v, {
+      tv: this._themeVars(t),
+      isDark: t === "dark",
+      isLight: t !== "dark",
+      isDarkText: t === "dark" ? "true" : "false",
+      isLightText: t !== "dark" ? "true" : "false",
+      themeAria: t === "dark" ? "Switch to light theme" : "Switch to dark theme",
+      toggleTheme: () => this._setTheme(t === "dark" ? "light" : "dark"),
+      setLight: () => this._setTheme("light"),
+      setDark: () => this._setTheme("dark"),
+      lightBtn: t !== "dark" ? on : off,
+      darkBtn: t === "dark" ? on : off
+    });
+  }
+  constructor(props) {
+    super(props);
+    this.state = { tab: null, claimed: {} };
+  }
+  _rv() {
+    const s = this.state;
+    const tab = s.tab ?? (this.props.startTab === "owner" ? "owner" : "passenger");
+    const on = "height: 40px; border-radius: 10px; border: none; background: #E07B39; color: var(--ink); font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit";
+    const off = "height: 40px; border-radius: 10px; border: none; background: transparent; color: #C9CED6; font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit";
+    const tabs = [
+      { id: "passenger", label: "As a passenger" },
+      { id: "owner", label: "As a car owner" }
+    ].map((t) => ({ ...t, on: tab === t.id ? "true" : "false", style: tab === t.id ? on : off, pick: () => this.setState({ tab: t.id }) }));
+    const data = {
+      passenger: { have: 11, unit: "rides", list: [
+        { at: 5, gift: "₹100 café voucher", note: "Chai on us for your next trip" },
+        { at: 10, gift: "₹250 travel voucher", note: "Use on bus, train or hotel partners" },
+        { at: 25, gift: "Sahyatri travel kit", note: "Neck pillow, power bank, Sahyatri tag" },
+        { at: 50, gift: "₹1,000 voucher + Humsafar Gold badge", note: "Gold badge shows on your profile" },
+        { at: 100, gift: "A weekend trip on us", note: "Up to ₹5,000 towards travel and a stay" }
+      ] },
+      owner: { have: 515, unit: "km shared", list: [
+        { at: 500, gift: "₹250 fuel voucher", note: "Thanks for your first 500 km" },
+        { at: 1000, gift: "Free car wash + ₹500 fuel voucher", note: "At partner fuel stations" },
+        { at: 2500, gift: "₹1,000 FASTag recharge", note: "Tolls covered for a few trips" },
+        { at: 5000, gift: "₹2,500 car service voucher", note: "At partner service centres" },
+        { at: 10000, gift: "Saarthi Gold badge + ₹5,000 voucher", note: "Our highest thank-you" }
+      ] }
+    }[tab];
+    const fmt = (n) => n.toLocaleString("en-IN");
+    const next = data.list.find((m) => m.at > data.have);
+    const prevAt = [...data.list].reverse().find((m) => m.at <= data.have);
+    const base = prevAt ? prevAt.at : 0;
+    const pct = next ? Math.round((data.have - base) / (next.at - base) * 100) : 100;
+    const unitWord = tab === "owner" ? " km" : " rides";
+    let lastClaimed = null;
+    const items = data.list.map((m) => {
+      const key = tab + m.at;
+      const reached = data.have >= m.at;
+      const claimed = !!s.claimed[key] || (reached && tab === "passenger" && m.at === 5);
+      if (s.claimed[key]) lastClaimed = key;
+      const status = claimed ? "claimed" : reached ? "ready" : "locked";
+      return {
+        gift: m.gift,
+        note: status === "locked" ? fmt(m.at - data.have) + unitWord.replace(" rides", " more rides").replace(" km", " km to go") + " · " + m.note : m.note,
+        level: fmt(m.at) + unitWord.toUpperCase() + (status === "claimed" ? " · CLAIMED" : status === "ready" ? " · UNLOCKED" : ""),
+        levelColor: status === "locked" ? "var(--muted)" : status === "ready" ? "var(--sft2)" : "var(--gt)",
+        mark: status === "locked" ? fmt(m.at) : "✓",
+        badge: "width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: " + (status === "locked" ? "11px" : "18px") + "; font-weight: 700; flex-shrink: 0; " +
+          (status === "locked" ? "background: var(--chip); color: var(--muted)" : status === "ready" ? "background: #B9581C; color: #FFFFFF" : "background: #2D6A4F; color: #FFFFFF"),
+        card: "display: flex; align-items: center; gap: 12px; border-radius: 16px; padding: 12px; " + (status === "ready" ? "background: var(--card); border: 2px solid #B9581C" : status === "claimed" ? "background: var(--card); border: 1px solid var(--gln)" : "background: var(--card); border: 1px solid var(--line); opacity: 0.85"),
+        claimable: status === "ready",
+        claim: () => this.setState({ claimed: { ...s.claimed, [key]: true } })
+      };
+    });
+    const codes = { passenger10: "SAHY-TRAVEL-250-8K2Q", owner500: "SAHY-FUEL-250-7Q4K" };
+    return {
+      tabs,
+      headLabel: tab === "owner" ? "KILOMETRES SHARED AS A CAR OWNER" : "RIDES COMPLETED AS A PASSENGER",
+      progressBig: fmt(data.have),
+      progressUnit: data.unit,
+      pct: String(pct),
+      nextText: next ? fmt(next.at - data.have) + (tab === "owner" ? " km" : " rides") + " to your next gift: " + next.gift : "Every milestone reached — thank you!",
+      items,
+      showCode: !!lastClaimed,
+      code: lastClaimed ? (codes[lastClaimed] || "SAHY-GIFT-" + lastClaimed.toUpperCase()) : "",
+      footer: tab === "owner"
+        ? "Counted from completed, GPS-verified trips with at least one passenger. No targets, no penalties — just a thank-you for sharing your car."
+        : "Counted from completed trips, including ones booked for you by family."
+    };
+  }
+}
+</script>
+</body>
+</html>

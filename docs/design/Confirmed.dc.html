@@ -11,11 +11,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#B9581C}a:hover{color:#8A3F12}
+a{color:#B9581C}a:hover{color:var(--sft2)}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F2EA; color: #1C2230; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
-  <div style="background: #1C2230; color: #F6F2EA; padding: 48px 20px 20px 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="{{tv}} position: relative; width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="background: var(--navy); color: #F6F2EA; padding: 48px 20px 20px 20px; display: flex; flex-direction: column; gap: 14px">
+    <a href="Selfie.dc.html" aria-label="Back to selfie check" style="color: #F6F2EA; width: 36px; height: 32px; margin-left: -6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
     <div style="display: flex; align-items: center; gap: 10px">
       <span style="width: 30px; height: 30px; border-radius: 50%; background: #2D6A4F; display: flex; align-items: center; justify-content: center">
         <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#FFFFFF" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
@@ -25,82 +26,170 @@ a{color:#B9581C}a:hover{color:#8A3F12}
     <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 26px; line-height: 1.2">Delhi → Jaipur with Arjun</h1>
     <div style="display: flex; align-items: center; justify-content: space-between; background: #262E3E; border-radius: 16px; padding: 14px 16px">
       <span style="display: flex; flex-direction: column; gap: 4px">
-        <span style="font-size: 11px; letter-spacing: 1.6px; color: #F0A066; font-weight: 600">YOUR RIDE PIN</span>
-        <span style="font-size: 12px; color: #C9CED6; max-width: 170px; line-height: 1.4">Say it only once you are in the car and Arjun's face matches.</span>
+        <span style="font-size: 11px; letter-spacing: 1.6px; color: #F0A066; font-weight: 600">AT PICKUP</span>
+        <span style="font-size: 12px; color: #C9CED6; max-width: 210px; line-height: 1.4">Match Arjun's face and number plate, then tap Start trip. You pay ₹690 by UPI then — nothing now.</span>
       </span>
-      <span style="font-size: 34px; font-weight: 700; letter-spacing: 8px; font-variant-numeric: tabular-nums">4729</span>
+      <span style="font-size: 18px; font-weight: 700; text-align: right">DL 3C<br>AB 4242</span>
     </div>
   </div>
 
   <div style="flex-grow: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px">
-    <section aria-label="Check the car owner" style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
-      <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #5B6270">PEHCHAAN · MATCH BEFORE YOU SIT</span>
+    <section aria-label="Check the car owner" style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+      <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--muted)">PEHCHAAN · MATCH BEFORE YOU SIT</span>
       <div style="display: flex; gap: 12px; align-items: center">
-        <span style="position: relative; width: 64px; height: 64px; border-radius: 16px; background: #E6E9EF; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; flex-shrink: 0">AM
-          <span style="position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: #2D6A4F; border: 2px solid #FFFFFF; display: flex; align-items: center; justify-content: center">
+        <span style="position: relative; width: 64px; height: 64px; border-radius: 16px; background: var(--chip3); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; flex-shrink: 0">AM
+          <span style="position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: #2D6A4F; border: 2px solid var(--card); display: flex; align-items: center; justify-content: center">
             <svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#FFFFFF" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
           </span>
         </span>
         <span style="display: flex; flex-direction: column; gap: 3px">
           <span style="font-size: 15px; font-weight: 700">Arjun's selfie · today 05:58</span>
-          <span style="font-size: 12.5px; color: #3F4553">White Maruti Ciaz · <b>DL 3C AB 4242</b></span>
-          <span style="font-size: 12px; color: #5B6270">Different face or plate? Do not get in. Tap Report.</span>
+          <span style="font-size: 12.5px; color: var(--ink2)">White Maruti Ciaz · <b>DL 3C AB 4242</b></span>
+          <span style="font-size: 12px; color: var(--muted)">Different face or plate? Do not get in. Tap Report.</span>
         </span>
       </div>
       <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
-        <button style="height: 44px; border-radius: 12px; border: 1px solid #E4DED3; background: #FFFFFF; font-size: 13px; font-weight: 600; color: #1C2230; cursor: pointer; font-family: inherit">Call</button>
-        <button style="height: 44px; border-radius: 12px; border: 1px solid #E4DED3; background: #FFFFFF; font-size: 13px; font-weight: 600; color: #1C2230; cursor: pointer; font-family: inherit">Chat</button>
-        <button style="height: 44px; border-radius: 12px; border: 1px solid #E8C4C0; background: #FBEDEB; font-size: 13px; font-weight: 600; color: #8C1D18; cursor: pointer; font-family: inherit">Report</button>
+        <button style="height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; font-family: inherit">Call</button>
+        <button style="height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; font-family: inherit">Chat</button>
+        <button style="height: 44px; border-radius: 12px; border: 1px solid var(--rln); background: var(--rl); font-size: 13px; font-weight: 600; color: var(--rt); cursor: pointer; font-family: inherit">Report</button>
       </div>
-      <span style="font-size: 11.5px; color: #5B6270">Calls are masked. Neither of you sees the other's number.</span>
+      <span style="font-size: 11.5px; color: var(--muted)">Calls are masked. Neither of you sees the other's number.</span>
     </section>
 
-    <section aria-label="Milan point" style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 14px; display: flex; gap: 12px; align-items: center">
-      <span style="width: 44px; height: 44px; border-radius: 12px; background: #F5E6D8; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.4-6-11a6 6 0 0112 0c0 5.6-6 11-6 11z" stroke="#8A3F12" stroke-width="1.8" fill="none"></path><circle cx="12" cy="10" r="2.3" fill="#8A3F12"></circle></svg>
+    <section aria-label="Milan point" style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; gap: 12px; align-items: center">
+      <span style="width: 44px; height: 44px; border-radius: 12px; background: var(--sfl); display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.4-6-11a6 6 0 0112 0c0 5.6-6 11-6 11z" stroke="#8A3F12" stroke-width="1.8" fill="none" style="stroke: var(--sft2)"></path><circle cx="12" cy="10" r="2.3" fill="#8A3F12" style="fill: var(--sft2)"></circle></svg>
       </span>
       <span style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
         <span style="font-size: 14px; font-weight: 600">HP petrol pump, Dhaula Kuan</span>
-        <span style="font-size: 12px; color: #5B6270">Be there by 06:25 · well lit, CCTV</span>
+        <span style="font-size: 12px; color: var(--muted)">Be there by 06:25 · well lit, CCTV</span>
       </span>
       <a href="PickupPin.dc.html" style="font-size: 13px; font-weight: 600">Exact spot</a>
     </section>
 
-    <section aria-label="Share trip" style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
-      <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #5B6270">SHARE LIVE TRIP WITH</span>
+    <section aria-label="Share trip" style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--muted)">SHARE LIVE TRIP WITH</span>
       <sc-for list="{{contacts}}" as="c" hint-placeholder-count="2">
         <label style="display: flex; align-items: center; gap: 12px; cursor: pointer; padding: 4px 0">
-          <span style="width: 36px; height: 36px; border-radius: 50%; background: #F1ECE3; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0">{{c.init}}</span>
+          <span style="width: 36px; height: 36px; border-radius: 50%; background: var(--chip); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0">{{c.init}}</span>
           <span style="display: flex; flex-direction: column; gap: 1px; flex-grow: 1">
             <span style="font-size: 14px; font-weight: 600">{{c.name}}</span>
-            <span style="font-size: 12px; color: #5B6270">{{c.how}}</span>
+            <span style="font-size: 12px; color: var(--muted)">{{c.how}}</span>
           </span>
           <input type="checkbox" checked="{{c.on}}" onChange="{{c.toggle}}" style="width: 22px; height: 22px; accent-color: #2D6A4F">
         </label>
       </sc-for>
-      <span style="font-size: 12px; color: #5B6270; line-height: 1.45">They get a WhatsApp link with your live location, car number and Arjun's verified photo. No app needed.</span>
+      <span style="font-size: 12px; color: var(--muted); line-height: 1.45">They get a WhatsApp link with your live location, car number and Arjun's verified photo. No app needed.</span>
     </section>
   </div>
 
-  <div style="padding: 12px 16px 28px 16px; background: #FFFFFF; border-top: 1px solid #E4DED3; display: flex; flex-direction: column; gap: 6px">
+  <div style="padding: 12px 16px 28px 16px; background: var(--card); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px">
     <a href="Pickup.dc.html" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 14px; background: #B9581C; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">Track Arjun's arrival</a>
-    <span style="text-align: center; font-size: 11.5px; color: #5B6270">Free cancellation until 18:30 tomorrow</span>
+    <button onClick="{{openCx}}" style="border: none; background: none; padding: 6px; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: underline; cursor: pointer; font-family: inherit">Cancel booking · nothing charged yet</button>
   </div>
+
+  <sc-if value="{{cxOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 70; display: flex; flex-direction: column; justify-content: flex-end">
+      <button onClick="{{closeCx}}" aria-label="Close" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: none; padding: 0; background: rgba(10,12,18,0.55); cursor: pointer"></button>
+      <div role="dialog" aria-label="Cancel this booking?" style="position: relative; max-height: 88%; overflow-y: auto; background: var(--card); color: var(--ink); border-radius: 22px 22px 0 0; padding: 10px 18px 30px 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 -10px 30px rgba(0,0,0,0.25)">
+        <span style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line3)"></span>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; font-weight: 700">Cancel this booking?</span>
+          <button onClick="{{closeCx}}" aria-label="Close" style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; border: none; background: var(--chip); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path></svg></button>
+        </div>
+        <sc-if value="{{cxAsk}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <span style="font-size: 13.5px; color: var(--ink2); line-height: 1.5">Your seat with Arjun on Mon, 26 Oct · 06:30 will be released. Nothing was charged, so there's nothing to refund.</span>
+            <div style="display: flex; gap: 10px; align-items: flex-start; background: var(--gl); color: var(--gt); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; line-height: 1.45">More than 24 hours to go, so your reliability stays at 100%.</div>
+            <span style="font-size: 13px; font-weight: 700">Why are you cancelling? (optional)</span>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px">
+              <sc-for list="{{cxReasons}}" as="cr" hint-placeholder-count="4">
+                <button onClick="{{cr.pick}}" aria-pressed="{{cr.on}}" style="{{cr.style}}">{{cr.label}}</button>
+              </sc-for>
+            </div>
+            <button onClick="{{confirmCx}}" style="height: 50px; border-radius: 14px; border: none; background: #B3261E; color: #FFFFFF; font-size: 15.5px; font-weight: 600; cursor: pointer; font-family: inherit">Cancel my seat</button>
+            <button onClick="{{closeCx}}" style="height: 46px; border-radius: 14px; border: 1px solid var(--line3); background: transparent; color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit">Keep my seat</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{cxDone}}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="display: flex; flex-direction: column; gap: 12px">
+            <span style="font-size: 14px; color: var(--ink2); line-height: 1.5">Your seat is cancelled and Arjun has been told. Nothing was charged. Your family's live-trip link has been switched off.</span>
+            <a href="Results.dc.html" style="display: flex; align-items: center; justify-content: center; height: 50px; border-radius: 14px; border: none; background: #B9581C; color: #FFFFFF; font-size: 15.5px; font-weight: 600; cursor: pointer; font-family: inherit; text-decoration: none">Find another ride</a>
+            <a href="Find.dc.html" style="display: flex; align-items: center; justify-content: center; height: 46px; border-radius: 14px; border: 1px solid var(--line3); background: transparent; color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; text-decoration: none">Back to Search</a>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 390, "height": 844}}'>
 class Component extends DCLogic {
-  constructor(props) {
-    super(props);
-    this.state = { maa: true, rohan: true, desk: true };
+  _themeName() {
+    const st = this.state || {};
+    if (st._theme === "dark" || st._theme === "light") return st._theme;
+    let t = null;
+    try { t = window.localStorage.getItem("sahyatri-theme"); } catch (e) {}
+    if (t === "dark" || t === "light") return t;
+    return this.props.theme === "dark" ? "dark" : "light";
+  }
+  _setTheme(t) {
+    try { window.localStorage.setItem("sahyatri-theme", t); } catch (e) {}
+    this.setState({ _theme: t });
+  }
+  _themeVars(t) {
+    const T = {"bg": ["#F6F2EA", "#12151C"], "card": ["#FFFFFF", "#1C212B"], "card2": ["#FBF9F5", "#181C25"], "chip": ["#F1ECE3", "#262C37"], "chip2": ["#EDE7DC", "#20252F"], "chip3": ["#E6E9EF", "#2A303C"], "ink": ["#1C2230", "#ECE8E0"], "ink2": ["#3F4553", "#C9CED6"], "muted": ["#5B6270", "#A3AAB6"], "navy": ["#1C2230", "#0B0E14"], "navyline": ["#1C2230", "#ECE8E0"], "line": ["#E4DED3", "#2E3542"], "line2": ["#EEE8DE", "#262C37"], "line3": ["#D9D2C5", "#3A4150"], "line4": ["#C9C1B3", "#4A5262"], "sfl": ["#F5E6D8", "#3A2A1F"], "sft": ["#6E3210", "#F3C9A6"], "sft2": ["#8A3F12", "#F3C9A6"], "sft3": ["#4F240A", "#F7D9C0"], "sfln": ["#E9CDB4", "#5A4030"], "gl": ["#E3F0E8", "#1C3328"], "gt": ["#1F5139", "#9FD3B5"], "gt2": ["#1F3B2D", "#CFE8DA"], "gln": ["#A9D3BC", "#2D6A4F"], "gl2": ["#F1F8F4", "#18291F"], "pkl": ["#F4E6EF", "#3A2030"], "pkt": ["#5E2246", "#F2B8D4"], "rl": ["#FBEDEB", "#3A1D1B"], "rt": ["#8C1D18", "#FFB4AB"], "rt2": ["#6B1712", "#FFD2CC"], "rln": ["#E8C4C0", "#5A2B27"], "ph": ["#DCD3C4", "#2A303C"], "pkbg": ["#FDF1F5", "#1A0F16"], "pkink": ["#3A0D26", "#F7E3EC"], "pk2": ["#F8D7E3", "#3A2030"], "pk3": ["#FCE4EC", "#3A2030"], "pkln": ["#F3C6D6", "#4A2A3C"], "pkln3": ["#E8A7BF", "#6A3A52"], "pkln2": ["#F6E1E9", "#3A2030"], "pkm": ["#7A3A5C", "#D9A6BF"], "pki2": ["#5E1238", "#EBC3D5"], "pks": ["#8E0F42", "#FF8FB8"], "pkh": ["#4A1033", "#FFD1E2"]};
+    return Object.keys(T).map((k) => "--" + k + ": " + T[k][t === "dark" ? 1 : 0]).join("; ") + ";";
   }
   renderVals() {
+    if (!this._themeHooked) {
+      this._themeHooked = true;
+      try { window.addEventListener("storage", (e) => { if (e.key === "sahyatri-theme") this.forceUpdate(); }); } catch (e) {}
+    }
+    const t = this._themeName();
+    const v = this._rv();
+    const on = "height: 42px; border-radius: 12px; border: 2px solid #B9581C; background: var(--sfl); color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit";
+    const off = "height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit";
+    return Object.assign(v, {
+      tv: this._themeVars(t),
+      isDark: t === "dark",
+      isLight: t !== "dark",
+      isDarkText: t === "dark" ? "true" : "false",
+      isLightText: t !== "dark" ? "true" : "false",
+      themeAria: t === "dark" ? "Switch to light theme" : "Switch to dark theme",
+      toggleTheme: () => this._setTheme(t === "dark" ? "light" : "dark"),
+      setLight: () => this._setTheme("light"),
+      setDark: () => this._setTheme("dark"),
+      lightBtn: t !== "dark" ? on : off,
+      darkBtn: t === "dark" ? on : off
+    });
+  }
+  constructor(props) {
+    super(props);
+    this.state = { maa: true, rohan: true, desk: true, cxOpen: false, cxDone: false, cxReason: null };
+  }
+  _cxVals() {
+    const s = this.state;
+    const chipOn = "height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--navyline); background: var(--navy); color: #FFFFFF; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit; text-align: left";
+    const chipOff = "height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit; text-align: left";
+    const reasons = ["Plans changed", "Found another ride", "Booked by mistake", "Safety concern"];
+    return {
+      openCx: () => this.setState({ cxOpen: true, cxDone: false, menu: false }),
+      closeCx: () => this.setState({ cxOpen: false }),
+      cxOpen: !!s.cxOpen,
+      cxAsk: !s.cxDone,
+      cxDone: !!s.cxDone,
+      cxReasons: reasons.map((r) => ({ label: r, on: s.cxReason === r ? "true" : "false", style: s.cxReason === r ? chipOn : chipOff, pick: () => this.setState({ cxReason: r }) })),
+      confirmCx: () => this.setState({ cxDone: true })
+    };
+  }
+  _rv() {
     const s = this.state;
     const contacts = [
       { key: "maa", init: "M", name: "Maa", how: "WhatsApp · +91 98•••• 1120" },
       { key: "rohan", init: "R", name: "Rohan (brother)", how: "WhatsApp · +91 99•••• 7731" }
     ].map((c) => ({ ...c, on: !!s[c.key], toggle: () => this.setState({ [c.key]: !s[c.key] }) }));
-    return { contacts };
+    return { contacts, ...this._cxVals() };
   }
 }
 </script>

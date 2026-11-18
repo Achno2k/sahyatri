@@ -17,6 +17,7 @@ a{color:#F0A066}a:hover{color:#F6C59C}
 <div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: #1C2230; color: #F6F2EA; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
   <div style="padding: 48px 20px 12px 20px; display: flex; justify-content: space-between; align-items: flex-start">
     <div style="display: flex; flex-direction: column; gap: 4px">
+      <a href="Pickup.dc.html" aria-label="Back to pickup" style="color: #F6F2EA; width: 36px; height: 32px; margin-left: -6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
       <span style="display: flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: 1.6px; color: #9FD3B5; font-weight: 600">
         <span style="width: 8px; height: 8px; border-radius: 50%; background: #3E9B6C"></span>LIVE · ON ROUTE
       </span>
@@ -31,7 +32,7 @@ a{color:#F0A066}a:hover{color:#F6C59C}
   <div style="flex-grow: 1; overflow-y: auto; padding: 0 16px 12px 16px; display: flex; flex-direction: column; gap: 12px">
     <div style="display: flex; align-items: center; gap: 10px; background: #1F2A26; border: 1px solid #2D6A4F; border-radius: 14px; padding: 10px 12px">
       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><path d="M12 3l7 3v6c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6l7-3z" stroke="#9FD3B5" stroke-width="1.8" fill="none" stroke-linejoin="round"></path><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#9FD3B5" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-      <span style="font-size: 12.5px; color: #CFE8DA; line-height: 1.4">Faces matched and PIN shared at 06:31 · Arjun Mehta · DL 3C AB 4242</span>
+      <span style="font-size: 12.5px; color: #CFE8DA; line-height: 1.4">Face and plate matched at 06:31 · ₹690 paid to Arjun by UPI</span>
     </div>
 
     <sc-if value="{{alert}}" hint-placeholder-val="{{ false }}">
@@ -101,7 +102,7 @@ a{color:#F0A066}a:hover{color:#F6C59C}
           </div>
         </sc-for>
       </div>
-      <button onClick="{{cancelSos}}" style="height: 52px; border-radius: 14px; border: 1px solid #FFB4AB; background: transparent; color: #FFFFFF; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit">I'm safe — cancel with my PIN</button>
+      <button onClick="{{cancelSos}}" style="height: 52px; border-radius: 14px; border: 1px solid #FFB4AB; background: transparent; color: #FFFFFF; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit">I'm safe — cancel SOS</button>
     </div>
   </sc-if>
 </div>

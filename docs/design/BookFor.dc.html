@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sahyatri — Who's travelling</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B9581C}a:hover{color:var(--sft2)}
+</style>
+</helmet>
+<div style="{{tv}} width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 48px 16px 8px 16px; display: flex; align-items: center; gap: 8px">
+    <a href="Detail.dc.html" aria-label="Back to the ride" style="color: var(--ink); width: 36px; height: 36px; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    </a>
+    <span style="display: flex; flex-direction: column">
+      <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 26px">Who's travelling?</h1>
+      <span style="font-size: 12px; color: var(--muted)">Delhi → Jaipur · Mon, 26 Oct · 06:30 · with Arjun M.</span>
+    </span>
+  </div>
+
+  <div style="flex-grow: 1; min-height: 0; overflow-y: auto; padding: 8px 14px 16px 14px; display: flex; flex-direction: column; gap: 10px">
+    <sc-for list="{{people}}" as="p" hint-placeholder-count="4">
+      <button onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="{{p.style}}">
+        <span style="{{p.radio}}"></span>
+        <span style="{{p.avatar}}">{{p.init}}</span>
+        <span style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1; text-align: left">
+          <span style="font-size: 15px; font-weight: 700; color: var(--ink)">{{p.name}}</span>
+          <span style="{{p.subStyle}}">{{p.sub}}</span>
+        </span>
+      </button>
+    </sc-for>
+
+    <sc-if value="{{isNew}}" hint-placeholder-val="{{ false }}">
+      <div style="background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted)">Their name
+          <input placeholder="Ramesh Kumar" style="height: 42px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); padding: 0 12px; font-size: 14px; font-family: inherit; color: var(--ink)">
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted)">Their WhatsApp number
+          <input placeholder="+91 98•••• 3301" style="height: 42px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); padding: 0 12px; font-size: 14px; font-family: inherit; color: var(--ink)">
+        </label>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap">
+          <sc-for list="{{relations}}" as="r" hint-placeholder-count="5">
+            <button onClick="{{r.pick}}" aria-pressed="{{r.on}}" style="{{r.style}}">{{r.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{forOther}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="background: var(--sfl); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--sft)">HOW BOOKING FOR {{who.short}} WORKS</span>
+          <sc-for list="{{steps}}" as="st" hint-placeholder-count="3">
+            <span style="display: flex; gap: 8px; font-size: 13px; color: var(--sft3); line-height: 1.45">
+              <span style="font-weight: 700; flex-shrink: 0">{{st.n}}.</span>{{st.t}}
+            </span>
+          </sc-for>
+        </div>
+        <div style="background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--muted)">WHAT ARJUN AND CO-TRAVELLERS SEE</span>
+          <div style="display: flex; align-items: center; gap: 12px">
+            <span style="{{who.avatar}}">{{who.init}}</span>
+            <span style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 14.5px; font-weight: 700">{{who.publicName}}</span>
+              <span style="font-size: 12px; color: var(--muted)">{{who.publicMeta}}</span>
+              <span style="font-size: 12px; color: var(--gt); font-weight: 600">Booked by Aditya P. · Govt ID verified</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isMe}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <sc-if value="{{idNeeded}}" hint-placeholder-val="{{ false }}">
+          <div style="background: var(--card); border: 2px solid #B9581C; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+            <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--sft)">NEEDED TO BOOK</span>
+            <span style="font-size: 15px; font-weight: 700">Verify your Govt ID</span>
+            <span style="font-size: 12.5px; color: var(--muted); line-height: 1.45">You skipped this at sign-up. Every passenger needs a verified Govt ID so co-travellers know who's in the car. About a minute with DigiLocker — Aadhaar, PAN, licence or passport.</span>
+            <button onClick="{{doId}}" style="align-self: flex-start; height: 40px; padding: 0 16px; border-radius: 10px; border: none; background: #B9581C; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit">Verify via DigiLocker</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{idJustDone}}" hint-placeholder-val="{{ false }}">
+          <span role="status" style="background: var(--gl); color: var(--gt); border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 600">Govt ID verified · you won't be asked again</span>
+        </sc-if>
+        <span style="font-size: 12.5px; color: var(--muted); line-height: 1.5; padding: 2px 4px">Next you take a 5-second live selfie. Booking for family? Pick them above — they take their own selfie on their phone, and you follow their trip live.</span>
+        <button onClick="{{toggleSkipped}}" style="height: 36px; border-radius: 10px; border: 1px dashed var(--line4); background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; font-family: inherit">{{skipLabel}}</button>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="padding: 12px 16px 28px 16px; background: var(--card); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px">
+    <sc-if value="{{meBlocked}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 14px; background: var(--line); color: var(--muted); font-size: 15px; font-weight: 600">Verify your Govt ID to continue</div>
+    </sc-if>
+    <sc-if value="{{meReady}}" hint-placeholder-val="{{ true }}">
+      <a href="Selfie.dc.html" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 14px; background: #B9581C; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">Continue · take my selfie</a>
+    </sc-if>
+    <sc-if value="{{canSend}}" hint-placeholder-val="{{ false }}">
+      <button onClick="{{send}}" style="height: 52px; border-radius: 14px; border: none; background: #B9581C; color: #FFFFFF; font-size: 15.5px; font-weight: 600; cursor: pointer; font-family: inherit">Hold seat · send link to {{who.short}}</button>
+    </sc-if>
+    <sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="background: var(--gl); color: var(--gt); border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 600; line-height: 1.45">Link sent on WhatsApp. Seat held for 2 hours while {{who.short}} takes the selfie. You'll pay ₹690 by UPI when the trip starts.</div>
+      <a href="Find.dc.html" style="display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 14px; background: var(--navy); color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">Done</a>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  _themeName() {
+    const st = this.state || {};
+    if (st._theme === "dark" || st._theme === "light") return st._theme;
+    let t = null;
+    try { t = window.localStorage.getItem("sahyatri-theme"); } catch (e) {}
+    if (t === "dark" || t === "light") return t;
+    return this.props.theme === "dark" ? "dark" : "light";
+  }
+  _setTheme(t) {
+    try { window.localStorage.setItem("sahyatri-theme", t); } catch (e) {}
+    this.setState({ _theme: t });
+  }
+  _themeVars(t) {
+    const T = {"bg": ["#F6F2EA", "#12151C"], "card": ["#FFFFFF", "#1C212B"], "card2": ["#FBF9F5", "#181C25"], "chip": ["#F1ECE3", "#262C37"], "chip2": ["#EDE7DC", "#20252F"], "chip3": ["#E6E9EF", "#2A303C"], "ink": ["#1C2230", "#ECE8E0"], "ink2": ["#3F4553", "#C9CED6"], "muted": ["#5B6270", "#A3AAB6"], "navy": ["#1C2230", "#0B0E14"], "navyline": ["#1C2230", "#ECE8E0"], "line": ["#E4DED3", "#2E3542"], "line2": ["#EEE8DE", "#262C37"], "line3": ["#D9D2C5", "#3A4150"], "line4": ["#C9C1B3", "#4A5262"], "sfl": ["#F5E6D8", "#3A2A1F"], "sft": ["#6E3210", "#F3C9A6"], "sft2": ["#8A3F12", "#F3C9A6"], "sft3": ["#4F240A", "#F7D9C0"], "sfln": ["#E9CDB4", "#5A4030"], "gl": ["#E3F0E8", "#1C3328"], "gt": ["#1F5139", "#9FD3B5"], "gt2": ["#1F3B2D", "#CFE8DA"], "gln": ["#A9D3BC", "#2D6A4F"], "gl2": ["#F1F8F4", "#18291F"], "pkl": ["#F4E6EF", "#3A2030"], "pkt": ["#5E2246", "#F2B8D4"], "rl": ["#FBEDEB", "#3A1D1B"], "rt": ["#8C1D18", "#FFB4AB"], "rt2": ["#6B1712", "#FFD2CC"], "rln": ["#E8C4C0", "#5A2B27"], "ph": ["#DCD3C4", "#2A303C"], "pkbg": ["#FDF1F5", "#1A0F16"], "pkink": ["#3A0D26", "#F7E3EC"], "pk2": ["#F8D7E3", "#3A2030"], "pk3": ["#FCE4EC", "#3A2030"], "pkln": ["#F3C6D6", "#4A2A3C"], "pkln3": ["#E8A7BF", "#6A3A52"], "pkln2": ["#F6E1E9", "#3A2030"], "pkm": ["#7A3A5C", "#D9A6BF"], "pki2": ["#5E1238", "#EBC3D5"], "pks": ["#8E0F42", "#FF8FB8"], "pkh": ["#4A1033", "#FFD1E2"]};
+    return Object.keys(T).map((k) => "--" + k + ": " + T[k][t === "dark" ? 1 : 0]).join("; ") + ";";
+  }
+  renderVals() {
+    if (!this._themeHooked) {
+      this._themeHooked = true;
+      try { window.addEventListener("storage", (e) => { if (e.key === "sahyatri-theme") this.forceUpdate(); }); } catch (e) {}
+    }
+    const t = this._themeName();
+    const v = this._rv();
+    const on = "height: 42px; border-radius: 12px; border: 2px solid #B9581C; background: var(--sfl); color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit";
+    const off = "height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit";
+    return Object.assign(v, {
+      tv: this._themeVars(t),
+      isDark: t === "dark",
+      isLight: t !== "dark",
+      isDarkText: t === "dark" ? "true" : "false",
+      isLightText: t !== "dark" ? "true" : "false",
+      themeAria: t === "dark" ? "Switch to light theme" : "Switch to dark theme",
+      toggleTheme: () => this._setTheme(t === "dark" ? "light" : "dark"),
+      setLight: () => this._setTheme("light"),
+      setDark: () => this._setTheme("dark"),
+      lightBtn: t !== "dark" ? on : off,
+      darkBtn: t === "dark" ? on : off
+    });
+  }
+  constructor(props) {
+    super(props);
+    this.state = { who: "me", rel: "Father", sent: false, skipped: false, idDone: false };
+  }
+  _rv() {
+    const s = this.state;
+    const av = (f) => "width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; " + (f ? "background: var(--pkl); color: var(--pkt)" : "background: var(--chip3); color: var(--ink)");
+    const radioOn = "width: 22px; height: 22px; border-radius: 50%; box-sizing: border-box; border: 7px solid #B9581C; flex-shrink: 0";
+    const radioOff = "width: 22px; height: 22px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--line4); flex-shrink: 0";
+    const opt = (on) => "display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border-radius: 16px; background: var(--card); cursor: pointer; font-family: inherit; border: " + (on ? "2px solid #B9581C" : "1px solid var(--line)");
+    const okSub = "font-size: 12px; color: var(--gt); font-weight: 600";
+    const warnSub = "font-size: 12px; color: var(--sft2); font-weight: 600";
+    const plainSub = "font-size: 12px; color: var(--muted)";
+    const raw = [
+      { id: "me", init: "AP", name: "Me · Aditya P.", sub: s.skipped && !s.idDone ? "Govt ID needed before booking" : "Govt ID verified", subStyle: s.skipped && !s.idDone ? warnSub : okSub, f: false, short: "YOU", publicName: "Aditya P.", publicMeta: "Man · 4.9 ★" },
+      { id: "maa", init: "SP", name: "Maa · Sunita P.", sub: "Govt ID verified · on Sahyatri", subStyle: okSub, f: true, short: "MAA", publicName: "Sunita P.", publicMeta: "Woman · first trip on Sahyatri" },
+      { id: "riya", init: "RP", name: "Riya · sister", sub: "Not on Sahyatri yet · verifies via link", subStyle: warnSub, f: true, short: "RIYA", publicName: "Riya P.", publicMeta: "Woman · verifies Govt ID before the trip" },
+      { id: "new", init: "+", name: "Someone else", sub: "Add name and WhatsApp number", subStyle: plainSub, f: false, short: "THEM", publicName: "Ramesh K.", publicMeta: "Man · verifies Govt ID before the trip" }
+    ];
+    const people = raw.map((p) => ({ ...p, on: s.who === p.id ? "true" : "false", style: opt(s.who === p.id), radio: s.who === p.id ? radioOn : radioOff, avatar: av(p.f), pick: () => this.setState({ who: p.id, sent: false }) }));
+    const who = raw.find((p) => p.id === s.who);
+    const needsId = who.id === "riya" || who.id === "new";
+    const name = who.id === "maa" ? "Maa" : who.id === "riya" ? "Riya" : "they";
+    const steps = [
+      { n: "1", t: needsId ? "We WhatsApp " + (who.id === "riya" ? "Riya" : "them") + " a link to verify their Govt ID — about a minute, no app needed." : "Maa is already verified, so no ID step." },
+      { n: "2", t: "Before the trip " + name + " take" + (name === "they" ? "" : "s") + " a 5-second live selfie on " + (name === "they" ? "their" : "her") + " own phone. Your selfie can't be used for someone else." },
+      { n: "3", t: "You pay ₹690 by UPI when the trip starts, follow it live, and get the 'Pahunch gaye' message when " + (name === "they" ? "they reach" : "she reaches") + "." }
+    ];
+    const relOn = "height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid var(--navyline); background: var(--navy); color: #FFFFFF; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit";
+    const relOff = "height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit";
+    const relations = ["Father", "Mother", "Spouse", "Friend", "Colleague"].map((r) => ({ label: r, on: s.rel === r ? "true" : "false", style: s.rel === r ? relOn : relOff, pick: () => this.setState({ rel: r }) }));
+    return {
+      people,
+      who: { ...who, avatar: av(who.f) },
+      steps,
+      relations,
+      isMe: s.who === "me",
+      idNeeded: s.who === "me" && s.skipped && !s.idDone,
+      idJustDone: s.who === "me" && s.skipped && s.idDone,
+      doId: () => this.setState({ idDone: true }),
+      meBlocked: s.who === "me" && s.skipped && !s.idDone,
+      meReady: s.who === "me" && (!s.skipped || s.idDone),
+      toggleSkipped: () => this.setState({ skipped: !s.skipped, idDone: false }),
+      skipLabel: s.skipped ? "Demo: back to an already-verified account" : "Demo: I skipped Govt ID at sign-up",
+      forOther: s.who !== "me",
+      isNew: s.who === "new",
+      canSend: s.who !== "me" && !s.sent,
+      sent: s.who !== "me" && s.sent,
+      send: () => this.setState({ sent: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

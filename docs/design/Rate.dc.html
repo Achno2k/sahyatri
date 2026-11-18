@@ -11,26 +11,27 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#B9581C}a:hover{color:#8A3F12}
+a{color:#B9581C}a:hover{color:var(--sft2)}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F2EA; color: #1C2230; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
-  <div style="background: #1C2230; color: #F6F2EA; padding: 48px 20px 18px 20px; display: flex; flex-direction: column; gap: 10px">
+<div style="{{tv}} width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="background: var(--navy); color: #F6F2EA; padding: 48px 20px 18px 20px; display: flex; flex-direction: column; gap: 10px">
+    <a href="Arrived.dc.html" aria-label="Back to arrival" style="color: #F6F2EA; width: 36px; height: 32px; margin-left: -6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
     <span style="display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: 1.4px; color: #9FD3B5; font-weight: 600">
       <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
       REACHED JAIPUR · 11:38
     </span>
     <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 26px; line-height: 1.2">How was the ride with Arjun?</h1>
     <div style="display: flex; justify-content: space-between; background: #262E3E; border-radius: 12px; padding: 10px 12px; font-size: 12.5px; color: #C9CED6">
-      <span>₹690 released to Arjun</span>
-      <span>Suvidha fee ₹19 · 100–300 km</span>
+      <span>₹690 paid to Arjun</span>
+      <span>Paid by UPI · no platform fee</span>
     </div>
   </div>
 
   <div style="flex-grow: 1; min-height: 0; overflow-y: auto; padding: 14px">
   <sc-if value="{{editing}}" hint-placeholder-val="{{ true }}">
     <div style="display: flex; flex-direction: column; gap: 12px">
-      <section aria-label="Rate the car owner" style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 14px; align-items: center">
+      <section aria-label="Rate the car owner" style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 14px; align-items: center">
         <div style="display: flex; gap: 6px" role="group" aria-label="Star rating">
           <sc-for list="{{stars}}" as="st" hint-placeholder-count="5">
             <button onClick="{{st.pick}}" aria-label="{{st.label}}" aria-pressed="{{st.on}}" style="width: 48px; height: 48px; border: none; background: transparent; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center">
@@ -38,7 +39,7 @@ a{color:#B9581C}a:hover{color:#8A3F12}
             </button>
           </sc-for>
         </div>
-        <span style="font-size: 14px; font-weight: 600; color: #3F4553">{{starText}}</span>
+        <span style="font-size: 14px; font-weight: 600; color: var(--ink2)">{{starText}}</span>
         <sc-if value="{{hasStars}}" hint-placeholder-val="{{ false }}">
           <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: center">
             <sc-for list="{{tags}}" as="t" hint-placeholder-count="5">
@@ -48,21 +49,21 @@ a{color:#B9581C}a:hover{color:#8A3F12}
         </sc-if>
       </section>
 
-      <section aria-label="Safety check" style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <section aria-label="Safety check" style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
         <span style="font-size: 15px; font-weight: 700">Did you feel safe the whole way?</span>
         <div style="display: flex; gap: 8px">
           <button onClick="{{safeYes}}" aria-pressed="{{safeYesOn}}" style="{{safeYesStyle}}">Yes</button>
           <button onClick="{{safeNo}}" aria-pressed="{{safeNoOn}}" style="{{safeNoStyle}}">No, something was wrong</button>
         </div>
         <sc-if value="{{unsafe}}" hint-placeholder-val="{{ false }}">
-          <div style="background: #FBEDEB; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px">
-            <span style="font-size: 13.5px; font-weight: 700; color: #8C1D18">Our safety desk will call you within 15 minutes.</span>
-            <span style="font-size: 12.5px; color: #6B1712; line-height: 1.45">This report is private. Arjun will not see it or know who sent it. Trip audio and route are kept as evidence.</span>
+          <div style="background: var(--rl); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 13.5px; font-weight: 700; color: var(--rt)">Our safety desk will call you within 15 minutes.</span>
+            <span style="font-size: 12.5px; color: var(--rt2); line-height: 1.45">This report is private. Arjun will not see it or know who sent it. Trip audio and route are kept as evidence.</span>
           </div>
         </sc-if>
       </section>
 
-      <section aria-label="Rate co-travellers" style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <section aria-label="Rate co-travellers" style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
         <span style="font-size: 15px; font-weight: 700">Your co-travellers</span>
         <sc-for list="{{co}}" as="c" hint-placeholder-count="2">
           <div style="display: flex; align-items: center; gap: 12px">
@@ -78,7 +79,7 @@ a{color:#B9581C}a:hover{color:#8A3F12}
         </sc-for>
       </section>
 
-      <span style="font-size: 12px; color: #5B6270; line-height: 1.5; padding: 0 4px">Ratings are double-blind: Arjun sees yours only after he rates you, or after 7 days.</span>
+      <span style="font-size: 12px; color: var(--muted); line-height: 1.5; padding: 0 4px">Ratings are double-blind: Arjun sees yours only after he rates you, or after 7 days.</span>
     </div>
   </sc-if>
 
@@ -88,21 +89,21 @@ a{color:#B9581C}a:hover{color:#8A3F12}
         <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#FFFFFF" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
       </span>
       <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 26px; font-weight: 700">Dhanyavaad, Aditya</span>
-      <span style="font-size: 14px; color: #3F4553; line-height: 1.55">Your rating helps keep Sahyatri safe for everyone. Your trip selfie will be deleted tomorrow at 11:38.</span>
-      <div style="width: 100%; background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px; text-align: left">
+      <span style="font-size: 14px; color: var(--ink2); line-height: 1.55">Your rating helps keep Sahyatri safe for everyone. Your trip selfie will be deleted tomorrow at 11:38.</span>
+      <div style="width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px; text-align: left">
         <span style="font-size: 14px; font-weight: 700">Heading back?</span>
-        <span style="font-size: 12.5px; color: #5B6270">Arjun drives Jaipur → Delhi on Tue at 17:30 · 2 seats left</span>
+        <span style="font-size: 12.5px; color: var(--muted)">Arjun drives Jaipur → Delhi on Tue at 17:30 · 2 seats left</span>
       </div>
     </div>
   </sc-if>
   </div>
 
-  <div style="padding: 12px 16px 28px 16px; background: #FFFFFF; border-top: 1px solid #E4DED3">
+  <div style="padding: 12px 16px 28px 16px; background: var(--card); border-top: 1px solid var(--line)">
     <sc-if value="{{ready}}" hint-placeholder-val="{{ false }}">
       <button onClick="{{submit}}" style="width: 100%; height: 52px; border-radius: 14px; border: none; background: #B9581C; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer; font-family: inherit">Submit rating</button>
     </sc-if>
     <sc-if value="{{notReady}}" hint-placeholder-val="{{ true }}">
-      <div style="height: 52px; border-radius: 14px; background: #E4DED3; color: #5B6270; font-size: 14.5px; font-weight: 600; display: flex; align-items: center; justify-content: center">Pick stars and answer the safety question</div>
+      <div style="height: 52px; border-radius: 14px; background: var(--line); color: var(--muted); font-size: 14.5px; font-weight: 600; display: flex; align-items: center; justify-content: center">Pick stars and answer the safety question</div>
     </sc-if>
     <sc-if value="{{submitted}}" hint-placeholder-val="{{ false }}">
       <div style="display: flex; flex-direction: column; gap: 6px">
@@ -113,27 +114,66 @@ a{color:#B9581C}a:hover{color:#8A3F12}
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 390, "height": 844}}'>
 class Component extends DCLogic {
+  _themeName() {
+    const st = this.state || {};
+    if (st._theme === "dark" || st._theme === "light") return st._theme;
+    let t = null;
+    try { t = window.localStorage.getItem("sahyatri-theme"); } catch (e) {}
+    if (t === "dark" || t === "light") return t;
+    return this.props.theme === "dark" ? "dark" : "light";
+  }
+  _setTheme(t) {
+    try { window.localStorage.setItem("sahyatri-theme", t); } catch (e) {}
+    this.setState({ _theme: t });
+  }
+  _themeVars(t) {
+    const T = {"bg": ["#F6F2EA", "#12151C"], "card": ["#FFFFFF", "#1C212B"], "card2": ["#FBF9F5", "#181C25"], "chip": ["#F1ECE3", "#262C37"], "chip2": ["#EDE7DC", "#20252F"], "chip3": ["#E6E9EF", "#2A303C"], "ink": ["#1C2230", "#ECE8E0"], "ink2": ["#3F4553", "#C9CED6"], "muted": ["#5B6270", "#A3AAB6"], "navy": ["#1C2230", "#0B0E14"], "navyline": ["#1C2230", "#ECE8E0"], "line": ["#E4DED3", "#2E3542"], "line2": ["#EEE8DE", "#262C37"], "line3": ["#D9D2C5", "#3A4150"], "line4": ["#C9C1B3", "#4A5262"], "sfl": ["#F5E6D8", "#3A2A1F"], "sft": ["#6E3210", "#F3C9A6"], "sft2": ["#8A3F12", "#F3C9A6"], "sft3": ["#4F240A", "#F7D9C0"], "sfln": ["#E9CDB4", "#5A4030"], "gl": ["#E3F0E8", "#1C3328"], "gt": ["#1F5139", "#9FD3B5"], "gt2": ["#1F3B2D", "#CFE8DA"], "gln": ["#A9D3BC", "#2D6A4F"], "gl2": ["#F1F8F4", "#18291F"], "pkl": ["#F4E6EF", "#3A2030"], "pkt": ["#5E2246", "#F2B8D4"], "rl": ["#FBEDEB", "#3A1D1B"], "rt": ["#8C1D18", "#FFB4AB"], "rt2": ["#6B1712", "#FFD2CC"], "rln": ["#E8C4C0", "#5A2B27"], "ph": ["#DCD3C4", "#2A303C"], "pkbg": ["#FDF1F5", "#1A0F16"], "pkink": ["#3A0D26", "#F7E3EC"], "pk2": ["#F8D7E3", "#3A2030"], "pk3": ["#FCE4EC", "#3A2030"], "pkln": ["#F3C6D6", "#4A2A3C"], "pkln3": ["#E8A7BF", "#6A3A52"], "pkln2": ["#F6E1E9", "#3A2030"], "pkm": ["#7A3A5C", "#D9A6BF"], "pki2": ["#5E1238", "#EBC3D5"], "pks": ["#8E0F42", "#FF8FB8"], "pkh": ["#4A1033", "#FFD1E2"]};
+    return Object.keys(T).map((k) => "--" + k + ": " + T[k][t === "dark" ? 1 : 0]).join("; ") + ";";
+  }
+  renderVals() {
+    if (!this._themeHooked) {
+      this._themeHooked = true;
+      try { window.addEventListener("storage", (e) => { if (e.key === "sahyatri-theme") this.forceUpdate(); }); } catch (e) {}
+    }
+    const t = this._themeName();
+    const v = this._rv();
+    const on = "height: 42px; border-radius: 12px; border: 2px solid #B9581C; background: var(--sfl); color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit";
+    const off = "height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit";
+    return Object.assign(v, {
+      tv: this._themeVars(t),
+      isDark: t === "dark",
+      isLight: t !== "dark",
+      isDarkText: t === "dark" ? "true" : "false",
+      isLightText: t !== "dark" ? "true" : "false",
+      themeAria: t === "dark" ? "Switch to light theme" : "Switch to dark theme",
+      toggleTheme: () => this._setTheme(t === "dark" ? "light" : "dark"),
+      setLight: () => this._setTheme("light"),
+      setDark: () => this._setTheme("dark"),
+      lightBtn: t !== "dark" ? on : off,
+      darkBtn: t === "dark" ? on : off
+    });
+  }
   constructor(props) {
     super(props);
     this.state = { stars: 0, tags: {}, safe: null, priya: null, vikram: null, submitted: false };
   }
-  renderVals() {
+  _rv() {
     const s = this.state;
     const words = ["Tap a star", "Bad", "Not great", "Okay", "Good", "Excellent"];
     const stars = [1, 2, 3, 4, 5].map((n) => ({
       label: n + (n === 1 ? " star" : " stars"),
       on: s.stars === n ? "true" : "false",
       fill: n <= s.stars ? "#E07B39" : "none",
-      stroke: n <= s.stars ? "#B9581C" : "#C9C1B3",
+      stroke: n <= s.stars ? "#B9581C" : "var(--line4)",
       pick: () => this.setState({ stars: n, tags: {} })
     }));
     const good = ["On time", "Safe driving", "Followed the route", "Clean car", "Friendly", "Took breaks"];
     const bad = ["Late", "Over-speeding", "Changed the route", "Rude", "Asked for extra money", "Phone while driving"];
     const list = s.stars >= 4 ? good : bad;
-    const tagOn = "height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid #1C2230; background: #1C2230; color: #FFFFFF; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit";
-    const tagOff = "height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid #E4DED3; background: #FFFFFF; color: #1C2230; font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit";
+    const tagOn = "height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid var(--navyline); background: var(--navy); color: #FFFFFF; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit";
+    const tagOff = "height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit";
     const tags = list.map((t) => ({
       label: t,
       on: s.tags[t] ? "true" : "false",
@@ -141,11 +181,11 @@ class Component extends DCLogic {
       toggle: () => this.setState({ tags: { ...s.tags, [t]: !s.tags[t] } })
     }));
     const choice = (on, danger) => "flex: 1; height: 44px; border-radius: 12px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; " +
-      (on ? (danger ? "border: 1px solid #8C1D18; background: #8C1D18; color: #FFFFFF" : "border: 1px solid #2D6A4F; background: #2D6A4F; color: #FFFFFF") : "border: 1px solid #E4DED3; background: #FFFFFF; color: #1C2230");
+      (on ? (danger ? "border: 1px solid #8C1D18; background: #8C1D18; color: #FFFFFF" : "border: 1px solid #2D6A4F; background: #2D6A4F; color: #FFFFFF") : "border: 1px solid var(--line); background: var(--card); color: var(--ink)");
     const thumb = (on, danger) => "width: 44px; height: 44px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; " +
-      (on ? (danger ? "border: 1px solid #8C1D18; background: #FBEDEB; color: #8C1D18" : "border: 1px solid #2D6A4F; background: #E3F0E8; color: #1F5139") : "border: 1px solid #E4DED3; background: #FFFFFF; color: #5B6270");
-    const fem = "width: 38px; height: 38px; border-radius: 50%; background: #F4E6EF; color: #5E2246; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0";
-    const male = "width: 38px; height: 38px; border-radius: 50%; background: #E6E9EF; color: #1C2230; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0";
+      (on ? (danger ? "border: 1px solid #8C1D18; background: var(--rl); color: var(--rt)" : "border: 1px solid #2D6A4F; background: var(--gl); color: var(--gt)") : "border: 1px solid var(--line); background: var(--card); color: var(--muted)");
+    const fem = "width: 38px; height: 38px; border-radius: 50%; background: var(--pkl); color: var(--pkt); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0";
+    const male = "width: 38px; height: 38px; border-radius: 50%; background: var(--chip3); color: var(--ink); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0";
     const co = [
       { key: "priya", init: "PS", name: "Priya S.", avatar: fem },
       { key: "vikram", init: "VK", name: "Vikram K.", avatar: male }

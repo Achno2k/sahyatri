@@ -11,28 +11,64 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#B9581C}a:hover{color:#8A3F12}
+a{color:#B9581C}a:hover{color:var(--sft2)}
+@keyframes sy-pop{0%{transform:scale(0.4);opacity:0}70%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
+@keyframes sy-fill{from{width:0%}to{width:100%}}
+@keyframes sy-pulse{0%,100%{opacity:1}50%{opacity:0.35}}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F2EA; color: #1C2230; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div style="{{tv}} position: relative; width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
 
   <div style="padding: 48px 16px 8px 16px; display: flex; flex-direction: column; gap: 12px">
-    <div style="display: flex; align-items: center; justify-content: space-between">
+    <div style="position: relative; z-index: 60; display: flex; align-items: center; justify-content: space-between; min-height: 40px">
       <sc-if value="{{isFirst}}" hint-placeholder-val="{{ true }}">
-        <a href="Find.dc.html" aria-label="Close" style="color: #1C2230; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center">
+        <a href="Find.dc.html" aria-label="Close" style="color: var(--ink); width: 40px; height: 40px; display: flex; align-items: center; justify-content: center">
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path></svg>
         </a>
       </sc-if>
       <sc-if value="{{canGoBack}}" hint-placeholder-val="{{ false }}">
-        <button onClick="{{back}}" aria-label="Back" style="color: #1C2230; width: 40px; height: 40px; border: none; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0">
+        <button onClick="{{back}}" aria-label="Back" style="color: var(--ink); width: 40px; height: 40px; border: none; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0">
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
         </button>
       </sc-if>
-      <span style="font-size: 12px; font-weight: 600; color: #5B6270">{{stepLabel}}</span>
+      <sc-if value="{{s11Ride}}" hint-placeholder-val="{{ false }}">
+        <a href="MyRides.dc.html" aria-label="Back to your rides" style="color: var(--ink); width: 40px; height: 40px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+      </sc-if>
+      <sc-if value="{{notDone}}" hint-placeholder-val="{{ true }}">
+        <span style="font-size: 12px; font-weight: 600; color: var(--muted)">{{stepLabel}}</span>
+      </sc-if>
+      <sc-if value="{{s11Ride}}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{toggleMenu}}" aria-label="Ride options" aria-expanded="{{menuOpenText}}" style="width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.9" fill="currentColor"></circle><circle cx="12" cy="12" r="1.9" fill="currentColor"></circle><circle cx="19" cy="12" r="1.9" fill="currentColor"></circle></svg>
+        </button>
+      </sc-if>
+      <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+        <div role="menu" aria-label="Ride options" style="position: absolute; right: 0; top: 46px; width: 240px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.18); padding: 6px; display: flex; flex-direction: column">
+          <a href="Offer.dc.html" role="menuitem" style="display: flex; align-items: center; gap: 12px; padding: 11px 10px; border-radius: 10px; color: var(--ink); text-decoration: none">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><path d="M4 20h4L19 9l-4-4L4 16v4z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"></path></svg>
+            <span style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 14px; font-weight: 600">Edit ride</span><span style="font-size: 11.5px; color: var(--muted)">Date, time, seats or price</span></span>
+          </a>
+          <a href="Requests.dc.html" role="menuitem" style="display: flex; align-items: center; gap: 12px; padding: 11px 10px; border-radius: 10px; color: var(--ink); text-decoration: none">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6M16 5.5a3 3 0 010 5.6M18 14.6c1.5.6 2.4 2 2.7 4.4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"></path></svg>
+            <span style="font-size: 14px; font-weight: 600">See ride requests</span>
+          </a>
+          <button onClick="{{openShare}}" role="menuitem" style="display: flex; align-items: center; gap: 12px; padding: 11px 10px; border-radius: 10px; border: none; background: transparent; color: var(--ink); font-family: inherit; cursor: pointer; text-align: left">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            <span style="font-size: 14px; font-weight: 600">Share ride link</span>
+          </button>
+          <span style="height: 1px; background: var(--line); margin: 4px 6px"></span>
+          <button onClick="{{openCx}}" role="menuitem" style="display: flex; align-items: center; gap: 12px; padding: 11px 10px; border-radius: 10px; border: none; background: transparent; color: #B3261E; font-family: inherit; cursor: pointer; text-align: left">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M6 6l12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
+            <span style="font-size: 14px; font-weight: 600">Cancel ride</span>
+          </button>
+        </div>
+      </sc-if>
     </div>
-    <div style="height: 4px; border-radius: 2px; background: #E4DED3; overflow: hidden">
-      <div style="height: 4px; border-radius: 2px; background: #B9581C; width: {{pct}}%"></div>
-    </div>
+    <sc-if value="{{notDone}}" hint-placeholder-val="{{ true }}">
+      <div style="height: 4px; border-radius: 2px; background: var(--line); overflow: hidden">
+        <div style="height: 4px; border-radius: 2px; background: #B9581C; width: {{pct}}%"></div>
+      </div>
+    </sc-if>
   </div>
 
   <div style="flex-grow: 1; min-height: 0; overflow-y: auto; padding: 12px 20px 20px 20px">
@@ -40,30 +76,30 @@ a{color:#B9581C}a:hover{color:#8A3F12}
     <sc-if value="{{s0}}" hint-placeholder-val="{{ true }}">
       <div style="display: flex; flex-direction: column; gap: 14px">
         <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 28px; line-height: 1.2">Where will you pick up passengers?</h1>
-        <span style="font-size: 13.5px; color: #5B6270; line-height: 1.5">Leaving from <b style="color: #1C2230">Delhi</b>. Pick a Milan point: a safe, well-lit spot passengers can find easily.</span>
+        <span style="font-size: 13.5px; color: var(--muted); line-height: 1.5">Leaving from <b style="color: var(--ink)">Delhi</b>. Pick a Milan point: a safe, well-lit spot passengers can find easily.</span>
         <sc-for list="{{pickups}}" as="p" hint-placeholder-count="4">
           <button onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="{{p.style}}">
             <span style="{{p.radio}}"></span>
             <span style="display: flex; flex-direction: column; gap: 3px; flex-grow: 1; text-align: left">
-              <span style="font-size: 15px; font-weight: 600; color: #1C2230">{{p.name}}</span>
-              <span style="font-size: 12.5px; color: #5B6270">{{p.note}}</span>
+              <span style="font-size: 15px; font-weight: 600; color: var(--ink)">{{p.name}}</span>
+              <span style="font-size: 12.5px; color: var(--muted)">{{p.note}}</span>
             </span>
           </button>
         </sc-for>
-        <button style="align-self: flex-start; border: none; background: none; padding: 6px 0; color: #8A3F12; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit">Use a different address</button>
+        <button style="align-self: flex-start; border: none; background: none; padding: 6px 0; color: var(--sft2); font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit">Use a different address</button>
       </div>
     </sc-if>
 
     <sc-if value="{{s1}}" hint-placeholder-val="{{ false }}">
       <div style="display: flex; flex-direction: column; gap: 14px">
         <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 28px; line-height: 1.2">Where will you drop them?</h1>
-        <span style="font-size: 13.5px; color: #5B6270; line-height: 1.5">Going to <b style="color: #1C2230">Jaipur</b>. Spots near autos and buses make the last mile easy.</span>
+        <span style="font-size: 13.5px; color: var(--muted); line-height: 1.5">Going to <b style="color: var(--ink)">Jaipur</b>. Spots near autos and buses make the last mile easy.</span>
         <sc-for list="{{drops}}" as="p" hint-placeholder-count="4">
           <button onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="{{p.style}}">
             <span style="{{p.radio}}"></span>
             <span style="display: flex; flex-direction: column; gap: 3px; flex-grow: 1; text-align: left">
-              <span style="font-size: 15px; font-weight: 600; color: #1C2230">{{p.name}}</span>
-              <span style="font-size: 12.5px; color: #5B6270">{{p.note}}</span>
+              <span style="font-size: 15px; font-weight: 600; color: var(--ink)">{{p.name}}</span>
+              <span style="font-size: 12.5px; color: var(--muted)">{{p.note}}</span>
             </span>
           </button>
         </sc-for>
@@ -72,12 +108,12 @@ a{color:#B9581C}a:hover{color:#8A3F12}
 
     <sc-if value="{{s2}}" hint-placeholder-val="{{ false }}">
       <div style="display: flex; flex-direction: column; gap: 14px">
-        <div style="background: #EDE7DC; border-radius: 18px; height: 190px; position: relative; overflow: hidden">
+        <div style="background: var(--chip2); border-radius: 18px; height: 190px; position: relative; overflow: hidden">
           <svg width="350" height="190" viewBox="0 0 350 190" role="img" aria-label="Map of the three route options from Delhi to Jaipur">
             <path d="M70 30 C 110 70, 120 110, 180 150 S 270 170, 290 165" stroke="{{mapA}}" stroke-width="{{mapAw}}" fill="none" stroke-linecap="round"></path>
             <path d="M70 30 C 150 40, 210 70, 230 110 S 280 160, 290 165" stroke="{{mapB}}" stroke-width="{{mapBw}}" fill="none" stroke-linecap="round"></path>
             <path d="M70 30 C 40 90, 90 150, 160 172 S 260 182, 290 165" stroke="{{mapC}}" stroke-width="{{mapCw}}" fill="none" stroke-linecap="round"></path>
-            <circle cx="70" cy="30" r="8" fill="#FFFFFF" stroke="#1C2230" stroke-width="3"></circle>
+            <circle cx="70" cy="30" r="8" fill="#FFFFFF" stroke="#1C2230" stroke-width="3" style="stroke: var(--ink)"></circle>
             <rect x="282" y="157" width="16" height="16" rx="3" fill="#B9581C"></rect>
             <text x="86" y="26" font-size="13" font-weight="700" fill="#1C2230" font-family="Inter, sans-serif">Delhi</text>
             <text x="248" y="150" font-size="13" font-weight="700" fill="#1C2230" font-family="Inter, sans-serif">Jaipur</text>
@@ -90,71 +126,74 @@ a{color:#B9581C}a:hover{color:#8A3F12}
           <button onClick="{{r.pick}}" aria-pressed="{{r.on}}" style="{{r.style}}">
             <span style="{{r.radio}}"></span>
             <span style="display: flex; flex-direction: column; gap: 3px; flex-grow: 1; text-align: left">
-              <span style="font-size: 15px; font-weight: 600; color: #1C2230">{{r.time}} · {{r.tollText}}</span>
-              <span style="font-size: 12.5px; color: #5B6270">{{r.km}} km · {{r.via}}</span>
+              <span style="font-size: 15px; font-weight: 600; color: var(--ink)">{{r.time}} · {{r.tollText}}</span>
+              <span style="font-size: 12.5px; color: var(--muted)">{{r.km}} km · {{r.via}}</span>
             </span>
           </button>
         </sc-for>
-        <span style="font-size: 12px; color: #5B6270; line-height: 1.5">Passengers see this route on the live map. If you leave it, we check in with them.</span>
+        <span style="font-size: 12px; color: var(--muted); line-height: 1.5">Passengers see this route on the live map. If you leave it, we check in with them.</span>
       </div>
     </sc-if>
 
     <sc-if value="{{s3}}" hint-placeholder-val="{{ false }}">
       <div style="display: flex; flex-direction: column; gap: 6px">
         <h1 style="margin: 0 0 4px 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 28px; line-height: 1.2">Add stopovers to get more passengers</h1>
-        <span style="font-size: 13.5px; color: #5B6270; line-height: 1.5; margin-bottom: 8px">Each stop gets a safe Milan point on the highway, never a random roadside.</span>
+        <span style="font-size: 13.5px; color: var(--muted); line-height: 1.5; margin-bottom: 8px">Each stop gets a safe Milan point on the highway, never a random roadside.</span>
         <sc-for list="{{stops}}" as="st" hint-placeholder-count="6">
-          <label style="display: flex; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid #E4DED3; cursor: pointer">
+          <label style="display: flex; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--line); cursor: pointer">
             <input type="checkbox" checked="{{st.on}}" onChange="{{st.toggle}}" style="width: 22px; height: 22px; accent-color: #B9581C; flex-shrink: 0">
             <span style="display: flex; flex-direction: column; gap: 2px">
               <span style="font-size: 15px; font-weight: 600">{{st.name}}</span>
-              <span style="font-size: 12px; color: #5B6270">{{st.point}}</span>
+              <span style="font-size: 12px; color: var(--muted)">{{st.point}}</span>
             </span>
           </label>
         </sc-for>
-        <button style="align-self: flex-start; border: none; background: none; padding: 12px 0; color: #8A3F12; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit">Add a city</button>
+        <button style="align-self: flex-start; border: none; background: none; padding: 12px 0; color: var(--sft2); font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit">Add a city</button>
       </div>
     </sc-if>
 
     <sc-if value="{{s4}}" hint-placeholder-val="{{ false }}">
       <div style="display: flex; flex-direction: column; gap: 14px">
         <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 28px; line-height: 1.2">When are you going?</h1>
-        <div style="display: flex; gap: 10px; align-items: center; background: #F5E6D8; border-radius: 14px; padding: 12px 14px">
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><rect x="4" y="5" width="16" height="15" rx="2.5" stroke="#6E3210" stroke-width="1.8" fill="none"></rect><path d="M4 10h16M9 3v4M15 3v4" stroke="#6E3210" stroke-width="1.8" stroke-linecap="round"></path></svg>
-          <span style="font-size: 13px; color: #6E3210; line-height: 1.45">Drive this route often? Pick up to 20 dates in one go.</span>
+        <span style="font-size: 13.5px; color: var(--muted); line-height: 1.5">Pick the day you're driving. Tap another day to change it.</span>
+        <div style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center; justify-content: space-between">
+          <button onClick="{{calPrev}}" disabled="{{calPrevOff}}" aria-label="Previous month" style="{{calPrevStyle}}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+          <span style="font-size: 16px; font-weight: 700">{{calTitle}}</span>
+          <button onClick="{{calNext}}" aria-label="Next month" style="{{calNavStyle}}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
         </div>
-        <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; font-size: 12px; font-weight: 600; color: #5B6270; text-align: center">
+        <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); text-align: center">
           <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
         </div>
-        <sc-for list="{{months}}" as="m" hint-placeholder-count="2">
-          <div style="display: flex; flex-direction: column; gap: 8px">
-            <span style="font-size: 16px; font-weight: 700">{{m.name}}</span>
-            <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px">
-              <sc-for list="{{m.cells}}" as="c" hint-placeholder-count="35">
-                <button onClick="{{c.pick}}" disabled="{{c.disabled}}" aria-pressed="{{c.on}}" aria-label="{{c.aria}}" style="{{c.style}}">{{c.label}}</button>
-              </sc-for>
-            </div>
-          </div>
-        </sc-for>
+        <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px">
+          <sc-for list="{{calCells}}" as="c" hint-placeholder-count="35">
+            <button onClick="{{c.pick}}" disabled="{{c.disabled}}" aria-pressed="{{c.on}}" aria-label="{{c.aria}}" style="{{c.style}}">{{c.label}}</button>
+          </sc-for>
+        </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; background: var(--sfl); color: var(--sft); border-radius: 14px; padding: 12px 14px">
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><rect x="4" y="5" width="16" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8" fill="none"></rect><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
+          <span style="font-size: 13.5px; font-weight: 600">{{dateLabel}}</span>
+        </div>
       </div>
     </sc-if>
 
     <sc-if value="{{s5}}" hint-placeholder-val="{{ false }}">
       <div style="display: flex; flex-direction: column; gap: 18px">
         <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 28px; line-height: 1.2">What time will you pick up passengers?</h1>
-        <div style="display: flex; align-items: center; justify-content: space-between; background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 40px; padding: 10px">
-          <button onClick="{{timeLess}}" aria-label="15 minutes earlier" style="width: 48px; height: 48px; border-radius: 50%; border: 1px solid #D9D2C5; background: #FFFFFF; font-size: 20px; cursor: pointer; color: #1C2230">−</button>
+        <div style="display: flex; align-items: center; justify-content: space-between; background: var(--card); border: 1px solid var(--line); border-radius: 40px; padding: 10px">
+          <button onClick="{{timeLess}}" aria-label="15 minutes earlier" style="width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line3); background: var(--card); font-size: 20px; cursor: pointer; color: var(--ink)">−</button>
           <span style="font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums">{{time}}</span>
-          <button onClick="{{timeMore}}" aria-label="15 minutes later" style="width: 48px; height: 48px; border-radius: 50%; border: 1px solid #D9D2C5; background: #FFFFFF; font-size: 20px; cursor: pointer; color: #1C2230">+</button>
+          <button onClick="{{timeMore}}" aria-label="15 minutes later" style="width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line3); background: var(--card); font-size: 20px; cursor: pointer; color: var(--ink)">+</button>
         </div>
         <div style="display: flex; flex-wrap: wrap; gap: 8px">
           <sc-for list="{{quickTimes}}" as="q" hint-placeholder-count="5">
             <button onClick="{{q.pick}}" style="{{q.style}}">{{q.label}}</button>
           </sc-for>
         </div>
-        <span style="font-size: 13px; color: #5B6270">Arrives around {{arrive}} by your route.</span>
+        <span style="font-size: 13px; color: var(--muted)">Arrives around {{arrive}} by your route.</span>
         <sc-if value="{{isNight}}" hint-placeholder-val="{{ false }}">
-          <div style="background: #1C2230; color: #F6F2EA; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px">
+          <div style="background: var(--navy); color: #F6F2EA; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px">
             <span style="font-size: 13.5px; font-weight: 700; color: #F0A066">Night ride protection applies</span>
             <span style="font-size: 12.5px; color: #C9CED6; line-height: 1.45">Between 10 PM and 6 AM we check in every 30 minutes and only riders with 4.7 ★+ can book.</span>
           </div>
@@ -166,25 +205,41 @@ a{color:#B9581C}a:hover{color:#8A3F12}
       <div style="display: flex; flex-direction: column; gap: 18px">
         <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 28px; line-height: 1.2">How many passengers can you take?</h1>
         <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 12px">
-          <button onClick="{{seatLess}}" aria-label="One seat fewer" style="width: 52px; height: 52px; border-radius: 50%; border: 2px solid #B9581C; background: #FFFFFF; font-size: 24px; cursor: pointer; color: #8A3F12">−</button>
+          <button onClick="{{seatLess}}" aria-label="One seat fewer" style="width: 52px; height: 52px; border-radius: 50%; border: 2px solid #B9581C; background: var(--card); font-size: 24px; cursor: pointer; color: var(--sft2)">−</button>
           <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 56px; font-weight: 700">{{seats}}</span>
-          <button onClick="{{seatMore}}" aria-label="One seat more" style="width: 52px; height: 52px; border-radius: 50%; border: 2px solid #B9581C; background: #FFFFFF; font-size: 24px; cursor: pointer; color: #8A3F12">+</button>
+          <button onClick="{{seatMore}}" aria-label="One seat more" style="width: 52px; height: 52px; border-radius: 50%; border: 2px solid #B9581C; background: var(--card); font-size: 24px; cursor: pointer; color: var(--sft2)">+</button>
         </div>
-        <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 4px 14px">
-          <label style="display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid #EEE8DE; cursor: pointer">
+        <div style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 4px 14px">
+          <label style="display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line2); cursor: pointer">
             <input type="checkbox" checked="{{max2}}" onChange="{{toggleMax2}}" style="width: 22px; height: 22px; accent-color: #B9581C; flex-shrink: 0">
             <span style="display: flex; flex-direction: column; gap: 2px">
               <span style="font-size: 15px; font-weight: 600">Max 2 in the back</span>
-              <span style="font-size: 12.5px; color: #5B6270">Keep the middle seat empty for comfort</span>
+              <span style="font-size: 12.5px; color: var(--muted)">Keep the middle seat empty for comfort</span>
             </span>
           </label>
           <label style="display: flex; align-items: center; gap: 14px; padding: 14px 0; cursor: not-allowed">
             <input type="checkbox" disabled="{{ true }}" style="width: 22px; height: 22px; flex-shrink: 0">
             <span style="display: flex; flex-direction: column; gap: 2px">
-              <span style="font-size: 15px; font-weight: 600; color: #5B6270">Sakhi ride · women only</span>
-              <span style="font-size: 12.5px; color: #5B6270">Open to verified women car owners</span>
+              <span style="font-size: 15px; font-weight: 600; color: var(--muted)">Sakhi ride · women only</span>
+              <span style="font-size: 12.5px; color: var(--muted)">Open to verified women car owners</span>
             </span>
           </label>
+        </div>
+        <div style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 14px">
+          <span style="display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 15px; font-weight: 700">Ride rules · your car, your call</span>
+            <span style="font-size: 12.5px; color: var(--muted)">Passengers see these before they book</span>
+          </span>
+          <sc-for list="{{ruleRows}}" as="rr" hint-placeholder-count="4">
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <span style="font-size: 13px; font-weight: 600; color: var(--ink2)">{{rr.label}}</span>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap">
+                <sc-for list="{{rr.opts}}" as="op" hint-placeholder-count="3">
+                  <button onClick="{{op.pick}}" aria-pressed="{{op.on}}" style="{{op.style}}">{{op.label}}</button>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
         </div>
       </div>
     </sc-if>
@@ -193,23 +248,12 @@ a{color:#B9581C}a:hover{color:#8A3F12}
       <div style="display: flex; flex-direction: column; gap: 16px">
         <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 28px; line-height: 1.2">Set your price per seat</h1>
         <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 4px">
-          <button onClick="{{priceLess}}" aria-label="Lower by ₹10" style="width: 52px; height: 52px; border-radius: 50%; border: 2px solid #B9581C; background: #FFFFFF; font-size: 24px; cursor: pointer; color: #8A3F12">−</button>
-          <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 52px; font-weight: 700; color: #1F5139">₹{{price}}</span>
-          <button onClick="{{priceMore}}" aria-label="Raise by ₹10" style="width: 52px; height: 52px; border-radius: 50%; border: 2px solid #B9581C; background: #FFFFFF; font-size: 24px; cursor: pointer; color: #8A3F12">+</button>
+          <button onClick="{{priceLess}}" aria-label="Lower by ₹10" style="width: 52px; height: 52px; border-radius: 50%; border: 2px solid #B9581C; background: var(--card); font-size: 24px; cursor: pointer; color: var(--sft2)">−</button>
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 52px; font-weight: 700; color: var(--gt)">₹{{price}}</span>
+          <button onClick="{{priceMore}}" aria-label="Raise by ₹10" style="width: 52px; height: 52px; border-radius: 50%; border: 2px solid #B9581C; background: var(--card); font-size: 24px; cursor: pointer; color: var(--sft2)">+</button>
         </div>
         <span style="align-self: flex-start; height: 28px; padding: 0 12px; border-radius: 14px; background: #2D6A4F; color: #FFFFFF; font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center">Most rides on this route: ₹650–₹750</span>
-        <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
-          <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #5B6270">FAIR-SHARE LIMIT</span>
-          <div style="display: flex; justify-content: space-between; font-size: 13px"><span>Petrol, {{routeKm}} km</span><span>₹{{fuel}}</span></div>
-          <div style="display: flex; justify-content: space-between; font-size: 13px"><span>Tolls</span><span>₹{{tolls}}</span></div>
-          <div style="display: flex; justify-content: space-between; font-size: 13px"><span>Running cost · ₹4/km</span><span>₹{{running}}</span></div>
-          <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700"><span>Split {{split}} ways</span><span>max ₹{{cap}} / seat</span></div>
-          <span style="font-size: 12.5px; color: {{capColor}}; font-weight: 600; margin-top: 2px">{{capNote}}</span>
-        </div>
-        <div style="display: flex; flex-direction: column; gap: 4px; background: #F1ECE3; border-radius: 14px; padding: 12px 14px">
-          <span style="font-size: 13px; font-weight: 600">You get ₹{{price}} per seat · Sahyatri fee for you: ₹0</span>
-          <span style="font-size: 12px; color: #5B6270">Passengers pay ₹{{price}} + ₹19 Suvidha fee (100–300 km).</span>
-        </div>
+        <span style="font-size: 13px; color: var(--muted); line-height: 1.5">{{priceNote}}</span>
       </div>
     </sc-if>
 
@@ -220,28 +264,28 @@ a{color:#B9581C}a:hover{color:#8A3F12}
           <button onClick="{{mo.pick}}" aria-pressed="{{mo.on}}" style="{{mo.style}}">
             <span style="{{mo.radio}}"></span>
             <span style="display: flex; flex-direction: column; gap: 6px; flex-grow: 1; text-align: left">
-              <span style="font-size: 15.5px; font-weight: 700; color: #1C2230">{{mo.title}}</span>
+              <span style="font-size: 15.5px; font-weight: 700; color: var(--ink)">{{mo.title}}</span>
               <sc-for list="{{mo.points}}" as="pt" hint-placeholder-count="3">
-                <span style="font-size: 13px; color: #3F4553; line-height: 1.4">• {{pt}}</span>
+                <span style="font-size: 13px; color: var(--ink2); line-height: 1.4">• {{pt}}</span>
               </sc-for>
             </span>
           </button>
         </sc-for>
-        <span style="font-size: 12px; color: #5B6270; line-height: 1.5">Either way, only Parichay-verified members who take a live selfie can book.</span>
+        <span style="font-size: 12px; color: var(--muted); line-height: 1.5">Either way, only Govt ID-verified members who take a live selfie can book.</span>
       </div>
     </sc-if>
 
     <sc-if value="{{s9}}" hint-placeholder-val="{{ false }}">
       <div style="display: flex; flex-direction: column; gap: 18px; padding-top: 10px">
-        <div style="height: 170px; border-radius: 24px; background: #EDE7DC; display: flex; align-items: center; justify-content: center">
-          <svg width="150" height="90" viewBox="0 0 40 24" aria-hidden="true"><path d="M3 21 Q 11 6 20 12" stroke="#1C2230" stroke-width="3" fill="none" stroke-linecap="round"></path><path d="M20 12 Q 29 6 37 21" stroke="#E07B39" stroke-width="3" fill="none" stroke-linecap="round"></path><circle cx="13" cy="5.5" r="2.4" fill="#1C2230"></circle><circle cx="27" cy="5.5" r="2.4" fill="#E07B39"></circle></svg>
+        <div style="height: 170px; border-radius: 24px; background: var(--chip2); display: flex; align-items: center; justify-content: center">
+          <svg width="150" height="90" viewBox="0 0 40 24" aria-hidden="true"><path d="M3 21 Q 11 6 20 12" stroke="#1C2230" stroke-width="3" fill="none" stroke-linecap="round" style="stroke: var(--ink)"></path><path d="M20 12 Q 29 6 37 21" stroke="#E07B39" stroke-width="3" fill="none" stroke-linecap="round"></path><circle cx="13" cy="5.5" r="2.4" fill="#1C2230" style="fill: var(--ink)"></circle><circle cx="27" cy="5.5" r="2.4" fill="#E07B39"></circle></svg>
         </div>
         <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 28px; line-height: 1.2">Coming back too? Publish your return ride now.</h1>
         <div style="display: flex; flex-direction: column">
-          <button onClick="{{returnYes}}" style="display: flex; align-items: center; justify-content: space-between; padding: 18px 0; border: none; border-bottom: 1px solid #E4DED3; background: transparent; color: #8A3F12; font-size: 17px; font-weight: 700; cursor: pointer; font-family: inherit">Yes, Jaipur → Delhi too
+          <button onClick="{{returnYes}}" style="display: flex; align-items: center; justify-content: space-between; padding: 18px 0; border: none; border-bottom: 1px solid var(--line); background: transparent; color: var(--sft2); font-size: 17px; font-weight: 700; cursor: pointer; font-family: inherit">Yes, Jaipur → Delhi too
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
           </button>
-          <button onClick="{{returnNo}}" style="display: flex; align-items: center; justify-content: space-between; padding: 18px 0; border: none; background: transparent; color: #3F4553; font-size: 15px; font-weight: 500; cursor: pointer; font-family: inherit">No, thanks
+          <button onClick="{{returnNo}}" style="display: flex; align-items: center; justify-content: space-between; padding: 18px 0; border: none; background: transparent; color: var(--ink2); font-size: 15px; font-weight: 500; cursor: pointer; font-family: inherit">No, thanks
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
           </button>
         </div>
@@ -251,35 +295,102 @@ a{color:#B9581C}a:hover{color:#8A3F12}
     <sc-if value="{{s10}}" hint-placeholder-val="{{ false }}">
       <div style="display: flex; flex-direction: column; gap: 14px">
         <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 28px; line-height: 1.2">Ready to publish your ride?</h1>
-        <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+        <div style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
           <span style="font-size: 16px; font-weight: 700">Delhi → Jaipur</span>
           <sc-for list="{{summary}}" as="sm" hint-placeholder-count="6">
             <div style="display: flex; justify-content: space-between; gap: 12px; font-size: 13px">
-              <span style="color: #5B6270">{{sm.k}}</span>
+              <span style="color: var(--muted)">{{sm.k}}</span>
               <span style="font-weight: 600; text-align: right">{{sm.v}}</span>
             </div>
           </sc-for>
         </div>
         <label for="pub-comment" style="font-size: 15px; font-weight: 700">Add a note for passengers</label>
-        <textarea id="pub-comment" value="{{comment}}" onChange="{{setComment}}" placeholder="Flexible on pickup? Limited boot space? Taking a break on the way? Let passengers know." style="height: 110px; border-radius: 14px; border: 1px solid #E4DED3; background: #FFFFFF; padding: 12px; font-size: 14px; font-family: inherit; color: #1C2230; resize: none; box-sizing: border-box"></textarea>
-        <div style="display: flex; flex-wrap: wrap; gap: 8px">
-          <sc-for list="{{chips}}" as="ch" hint-placeholder-count="4">
-            <button onClick="{{ch.add}}" style="height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid #E4DED3; background: #FFFFFF; color: #1C2230; font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit">+ {{ch.label}}</button>
-          </sc-for>
-        </div>
-        <span style="font-size: 12px; color: #5B6270; line-height: 1.5">Prices are agreed upfront, so nobody has to talk money during the ride.</span>
+        <textarea id="pub-comment" value="{{comment}}" onChange="{{setComment}}" placeholder="Anything passengers should know? Pickup tips, boot space, breaks on the way." style="height: 110px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); padding: 12px; font-size: 14px; font-family: inherit; color: var(--ink); resize: none; box-sizing: border-box"></textarea>
+        <span style="font-size: 12px; color: var(--muted); line-height: 1.5">Prices are agreed upfront, so nobody has to talk money during the ride.</span>
       </div>
     </sc-if>
 
-    <sc-if value="{{s11}}" hint-placeholder-val="{{ false }}">
-      <div style="display: flex; flex-direction: column; gap: 16px; align-items: center; text-align: center; padding-top: 40px">
-        <span style="width: 76px; height: 76px; border-radius: 50%; background: #2D6A4F; display: flex; align-items: center; justify-content: center">
-          <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#FFFFFF" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-        </span>
-        <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 28px; font-weight: 700">Your ride is live</span>
-        <span style="font-size: 14px; color: #3F4553; line-height: 1.55">{{doneText}}</span>
+    <sc-if value="{{s11Live}}" hint-placeholder-val="{{ false }}">
+      <div role="status" aria-live="polite" style="display: flex; flex-direction: column; gap: 16px; align-items: center; text-align: center; padding-top: 70px">
+        <span style="width: 84px; height: 84px; border-radius: 50%; background: #2D6A4F; display: flex; align-items: center; justify-content: center; animation: sy-pop 0.6s ease-out both"><svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#FFFFFF" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+        <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 30px; font-weight: 700">Your ride is live</span>
+        <span style="font-size: 14px; color: var(--ink2); line-height: 1.55">{{doneText}}</span>
         <sc-if value="{{returnOn}}" hint-placeholder-val="{{ false }}">
-          <span style="font-size: 13px; color: #8A3F12; font-weight: 600; background: #F5E6D8; border-radius: 12px; padding: 10px 14px">Next: we will pre-fill your Jaipur → Delhi return ride.</span>
+          <span style="font-size: 13px; color: var(--sft2); font-weight: 600; background: var(--sfl); border-radius: 12px; padding: 10px 14px">Next: we will pre-fill your Jaipur → Delhi return ride.</span>
+        </sc-if>
+        <div style="width: 160px; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; margin-top: 18px">
+          <div style="height: 4px; border-radius: 2px; background: #2D6A4F; animation: sy-fill 3s linear both"></div>
+        </div>
+        <span style="font-size: 12.5px; color: var(--muted)">Opening your ride…</span>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{s11Ride}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+          <sc-if value="{{rideActive}}" hint-placeholder-val="{{ true }}">
+            <span role="status" style="display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 15px; background: #2D6A4F; color: #FFFFFF; font-size: 12.5px; font-weight: 700"><span style="width: 8px; height: 8px; border-radius: 50%; background: #9FE3BC; animation: sy-pulse 1.6s ease-in-out infinite"></span>Your ride is live</span>
+            <span style="font-size: 12.5px; color: var(--muted)">Verified passengers can find it now</span>
+          </sc-if>
+          <sc-if value="{{rideCancelled}}" hint-placeholder-val="{{ false }}">
+            <span role="status" style="display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 15px; background: var(--rl); color: var(--rt); font-size: 12.5px; font-weight: 700">Ride cancelled</span>
+            <span style="font-size: 12.5px; color: var(--muted)">Removed from search</span>
+          </sc-if>
+        </div>
+        <h1 style="margin: 4px 0 0 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 28px; line-height: 1.2">{{dateLabel}}</h1>
+
+        <section aria-label="Route" style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 14px; display: flex; flex-direction: column">
+          <div style="display: flex; flex-direction: column">
+            <div style="display: grid; grid-template-columns: 50px 18px minmax(0, 1fr); column-gap: 10px">
+            <span style="font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums">{{time}}</span>
+            <span style="display: flex; flex-direction: column; align-items: center; padding-top: 4px"><span style="width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--navyline); box-sizing: border-box"></span><span style="width: 2px; flex-grow: 1; min-height: 22px; background: var(--line3)"></span></span>
+            <span style="display: flex; flex-direction: column; gap: 2px; padding-bottom: 14px"><span style="font-size: 15px; font-weight: 700">Delhi</span><span style="font-size: 12.5px; color: var(--muted)">{{pickupName}}</span></span>
+            </div>
+            <sc-for list="{{rideStops}}" as="st" hint-placeholder-count="2">
+              <div style="display: grid; grid-template-columns: 50px 18px minmax(0, 1fr); column-gap: 10px">
+              <span></span>
+              <span style="display: flex; flex-direction: column; align-items: center"><span style="width: 2px; height: 6px; background: var(--line3)"></span><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--line4)"></span><span style="width: 2px; flex-grow: 1; min-height: 14px; background: var(--line3)"></span></span>
+              <span style="display: flex; flex-direction: column; gap: 1px; padding-bottom: 10px"><span style="font-size: 13.5px; font-weight: 600">{{st.name}}</span><span style="font-size: 12px; color: var(--muted)">{{st.point}}</span></span>
+              </div>
+            </sc-for>
+            <div style="display: grid; grid-template-columns: 50px 18px minmax(0, 1fr); column-gap: 10px">            <span style="font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums">{{arrive}}</span>
+            <span style="display: flex; justify-content: center; padding-top: 4px"><span style="width: 12px; height: 12px; border-radius: 2px; background: #B9581C"></span></span>
+            <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700">Jaipur</span><span style="font-size: 12.5px; color: var(--muted)">{{dropName}}</span></span>
+            </div>
+          </div>
+          <span style="margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line2); font-size: 12.5px; color: var(--muted)">{{routeLine}}</span>
+        </section>
+
+        <section aria-label="Seats and price" style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 4px 14px; display: flex; flex-direction: column">
+          <sc-for list="{{rideFacts}}" as="rf" hint-placeholder-count="4">
+            <div style="display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line2); font-size: 14px">
+              <span style="color: var(--muted)">{{rf.k}}</span>
+              <span style="font-weight: 600; text-align: right">{{rf.v}}</span>
+            </div>
+          </sc-for>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 0">
+            <sc-for list="{{ruleChips}}" as="rc" hint-placeholder-count="2">
+              <span style="height: 28px; padding: 0 10px; border-radius: 14px; background: var(--chip); color: var(--ink2); font-size: 12px; font-weight: 500; display: inline-flex; align-items: center">{{rc}}</span>
+            </sc-for>
+          </div>
+        </section>
+
+        <sc-if value="{{hasComment}}" hint-placeholder-val="{{ false }}">
+          <section aria-label="Your note" style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--muted)">YOUR NOTE FOR PASSENGERS</span>
+            <span style="font-size: 13.5px; line-height: 1.5">{{comment}}</span>
+          </section>
+        </sc-if>
+
+        <section aria-label="Passengers" style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--muted)">PASSENGERS</span>
+          <span style="font-size: 13.5px; color: var(--ink2); line-height: 1.5">{{paxText}}</span>
+          <a href="Requests.dc.html" style="font-size: 13.5px; font-weight: 600">See ride requests</a>
+        </section>
+
+        <span style="font-size: 12.5px; color: var(--muted); line-height: 1.5">{{editNote}}</span>
+        <sc-if value="{{returnOn}}" hint-placeholder-val="{{ false }}">
+          <span style="font-size: 13px; color: var(--sft2); font-weight: 600; background: var(--sfl); border-radius: 12px; padding: 10px 14px">Next: we will pre-fill your Jaipur → Delhi return ride.</span>
         </sc-if>
       </div>
     </sc-if>
@@ -296,35 +407,203 @@ a{color:#B9581C}a:hover{color:#8A3F12}
     <sc-if value="{{showWide}}" hint-placeholder-val="{{ false }}">
       <button onClick="{{next}}" disabled="{{wideDisabled}}" style="{{wideStyle}}">{{wideLabel}}</button>
     </sc-if>
-    <sc-if value="{{s11}}" hint-placeholder-val="{{ false }}">
-      <div style="display: flex; flex-direction: column; gap: 8px">
-        <a href="Requests.dc.html" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 14px; background: #B9581C; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">See ride requests</a>
-        <a href="MyRides.dc.html" style="text-align: center; font-size: 14px; font-weight: 600; padding: 8px">Go to my rides</a>
-      </div>
+    <sc-if value="{{s11Live}}" hint-placeholder-val="{{ false }}">
+      <button onClick="{{skipLive}}" style="width: 100%; height: 48px; border-radius: 14px; border: 1px solid var(--line3); background: transparent; color: var(--ink); font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer">View your ride now</button>
+    </sc-if>
+    <sc-if value="{{s11Ride}}" hint-placeholder-val="{{ false }}">
+      <a href="MyRides.dc.html" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 14px; background: var(--navy); color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">See all your rides</a>
     </sc-if>
   </div>
+  <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+    <button onClick="{{toggleMenu}}" aria-label="Close menu" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 50; border: none; padding: 0; background: rgba(10,12,18,0.12); cursor: default"></button>
+  </sc-if>
+
+  <sc-if value="{{shareOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 70; display: flex; flex-direction: column; justify-content: flex-end">
+      <button onClick="{{closeShare}}" aria-label="Close" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: none; padding: 0; background: rgba(10,12,18,0.55); cursor: pointer"></button>
+      <div role="dialog" aria-label="Share your ride" style="position: relative; max-height: 88%; overflow-y: auto; background: var(--card); color: var(--ink); border-radius: 22px 22px 0 0; padding: 10px 18px 30px 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 -10px 30px rgba(0,0,0,0.25)">
+        <span style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line3)"></span>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; font-weight: 700">Share your ride</span>
+          <button onClick="{{closeShare}}" aria-label="Close" style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; border: none; background: var(--chip); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path></svg></button>
+        </div>
+        <span style="font-size: 13px; color: var(--muted); line-height: 1.5">Send it to friends, family or your office group. Only verified members can book.</span>
+        <div style="display: flex; flex-direction: column; gap: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 12px">
+          <span style="font-size: 14px; font-weight: 700">Delhi → Jaipur · {{dateLabel}} · {{time}}</span>
+          <span style="font-size: 12.5px; color: var(--muted)">₹{{price}} a seat · {{seats}} seats · car owner Govt ID, DL and RC verified</span>
+          <span style="font-size: 13px; font-weight: 600; color: var(--sft2)">sahyatri.in/r/DLJP-7Q2N</span>
+        </div>
+        <button onClick="{{shareWa}}" style="height: 50px; border-radius: 14px; border: none; background: #B9581C; color: #FFFFFF; font-size: 15.5px; font-weight: 600; cursor: pointer; font-family: inherit">Share on WhatsApp</button>
+        <button onClick="{{copyLink}}" style="height: 46px; border-radius: 14px; border: 1px solid var(--line3); background: transparent; color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit">{{copyLabel}}</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{cxOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 70; display: flex; flex-direction: column; justify-content: flex-end">
+      <button onClick="{{closeCx}}" aria-label="Close" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: none; padding: 0; background: rgba(10,12,18,0.55); cursor: pointer"></button>
+      <div role="dialog" aria-label="Cancel this ride?" style="position: relative; max-height: 88%; overflow-y: auto; background: var(--card); color: var(--ink); border-radius: 22px 22px 0 0; padding: 10px 18px 30px 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 -10px 30px rgba(0,0,0,0.25)">
+        <span style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line3)"></span>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; font-weight: 700">Cancel this ride?</span>
+          <button onClick="{{closeCx}}" aria-label="Close" style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; border: none; background: var(--chip); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path></svg></button>
+        </div>
+        <sc-if value="{{cxAsk}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <span style="font-size: 13.5px; color: var(--ink2); line-height: 1.5">No one has booked yet, so this won't affect your reliability. The ride disappears from search right away.</span>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px">
+              <sc-for list="{{cxReasons}}" as="cr" hint-placeholder-count="4">
+                <button onClick="{{cr.pick}}" aria-pressed="{{cr.on}}" style="{{cr.style}}">{{cr.label}}</button>
+              </sc-for>
+            </div>
+            <button onClick="{{confirmCx}}" style="height: 50px; border-radius: 14px; border: none; background: #B3261E; color: #FFFFFF; font-size: 15.5px; font-weight: 600; cursor: pointer; font-family: inherit">Cancel ride</button>
+            <button onClick="{{closeCx}}" style="height: 46px; border-radius: 14px; border: 1px solid var(--line3); background: transparent; color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit">Keep my ride</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{cxDone}}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="display: flex; flex-direction: column; gap: 12px">
+            <span style="font-size: 14px; color: var(--ink2); line-height: 1.5">Your ride on {{dateLabel}} is cancelled and removed from search.</span>
+            <a href="MyRides.dc.html" style="display: flex; align-items: center; justify-content: center; height: 50px; border-radius: 14px; border: none; background: #B9581C; color: #FFFFFF; font-size: 15.5px; font-weight: 600; cursor: pointer; font-family: inherit; text-decoration: none">See your rides</a>
+            <button onClick="{{closeCx}}" style="height: 46px; border-radius: 14px; border: 1px solid var(--line3); background: transparent; color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit">Close</button>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"startStep":{"editor":"enum","options":["0","1","2","3","4","5","6","7","8","9","10","11"],"default":"0"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "startStep": {"editor": "enum", "options": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"], "default": "0"}, "$preview": {"width": 390, "height": 844}}'>
 class Component extends DCLogic {
+  _themeName() {
+    const st = this.state || {};
+    if (st._theme === "dark" || st._theme === "light") return st._theme;
+    let t = null;
+    try { t = window.localStorage.getItem("sahyatri-theme"); } catch (e) {}
+    if (t === "dark" || t === "light") return t;
+    return this.props.theme === "dark" ? "dark" : "light";
+  }
+  _setTheme(t) {
+    try { window.localStorage.setItem("sahyatri-theme", t); } catch (e) {}
+    this.setState({ _theme: t });
+  }
+  _themeVars(t) {
+    const T = {"bg": ["#F6F2EA", "#12151C"], "card": ["#FFFFFF", "#1C212B"], "card2": ["#FBF9F5", "#181C25"], "chip": ["#F1ECE3", "#262C37"], "chip2": ["#EDE7DC", "#20252F"], "chip3": ["#E6E9EF", "#2A303C"], "ink": ["#1C2230", "#ECE8E0"], "ink2": ["#3F4553", "#C9CED6"], "muted": ["#5B6270", "#A3AAB6"], "navy": ["#1C2230", "#0B0E14"], "navyline": ["#1C2230", "#ECE8E0"], "line": ["#E4DED3", "#2E3542"], "line2": ["#EEE8DE", "#262C37"], "line3": ["#D9D2C5", "#3A4150"], "line4": ["#C9C1B3", "#4A5262"], "sfl": ["#F5E6D8", "#3A2A1F"], "sft": ["#6E3210", "#F3C9A6"], "sft2": ["#8A3F12", "#F3C9A6"], "sft3": ["#4F240A", "#F7D9C0"], "sfln": ["#E9CDB4", "#5A4030"], "gl": ["#E3F0E8", "#1C3328"], "gt": ["#1F5139", "#9FD3B5"], "gt2": ["#1F3B2D", "#CFE8DA"], "gln": ["#A9D3BC", "#2D6A4F"], "gl2": ["#F1F8F4", "#18291F"], "pkl": ["#F4E6EF", "#3A2030"], "pkt": ["#5E2246", "#F2B8D4"], "rl": ["#FBEDEB", "#3A1D1B"], "rt": ["#8C1D18", "#FFB4AB"], "rt2": ["#6B1712", "#FFD2CC"], "rln": ["#E8C4C0", "#5A2B27"], "ph": ["#DCD3C4", "#2A303C"], "pkbg": ["#FDF1F5", "#1A0F16"], "pkink": ["#3A0D26", "#F7E3EC"], "pk2": ["#F8D7E3", "#3A2030"], "pk3": ["#FCE4EC", "#3A2030"], "pkln": ["#F3C6D6", "#4A2A3C"], "pkln3": ["#E8A7BF", "#6A3A52"], "pkln2": ["#F6E1E9", "#3A2030"], "pkm": ["#7A3A5C", "#D9A6BF"], "pki2": ["#5E1238", "#EBC3D5"], "pks": ["#8E0F42", "#FF8FB8"], "pkh": ["#4A1033", "#FFD1E2"]};
+    return Object.keys(T).map((k) => "--" + k + ": " + T[k][t === "dark" ? 1 : 0]).join("; ") + ";";
+  }
+  renderVals() {
+    if (!this._themeHooked) {
+      this._themeHooked = true;
+      try { window.addEventListener("storage", (e) => { if (e.key === "sahyatri-theme") this.forceUpdate(); }); } catch (e) {}
+    }
+    const t = this._themeName();
+    const v = this._rv();
+    const on = "height: 42px; border-radius: 12px; border: 2px solid #B9581C; background: var(--sfl); color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit";
+    const off = "height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit";
+    return Object.assign(v, {
+      tv: this._themeVars(t),
+      isDark: t === "dark",
+      isLight: t !== "dark",
+      isDarkText: t === "dark" ? "true" : "false",
+      isLightText: t !== "dark" ? "true" : "false",
+      themeAria: t === "dark" ? "Switch to light theme" : "Switch to dark theme",
+      toggleTheme: () => this._setTheme(t === "dark" ? "light" : "dark"),
+      setLight: () => this._setTheme("light"),
+      setDark: () => this._setTheme("dark"),
+      lightBtn: t !== "dark" ? on : off,
+      darkBtn: t === "dark" ? on : off
+    });
+  }
   constructor(props) {
     super(props);
     this.state = {
       step: null,
       pickup: "dk", drop: "nsc", route: "a",
       stops: { gurugram: true, behror: true },
-      dates: { "2026-11-2": true },
-      mins: 7 * 60, seats: 3, max2: true, price: 700,
-      mode: "review", ret: false, comment: ""
+      date: { y: 2026, m: 10, d: 2 },
+      mins: 7 * 60, seats: 3, max2: true, price: 700, rules: { pets: "no", smoke: "no", music: "soft", bags: "one" },
+      mode: "review", ret: false, comment: "", live: false, menu: false, shareOpen: false, copied: false, cxOpen: false, cxDone: false, cxReason: null, rideCancelled: false
     };
   }
-  renderVals() {
+  _fmtDate(x) {
+    const D = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return D[new Date(x.y, x.m, x.d).getDay()] + ", " + x.d + " " + M[x.m] + (x.y !== 2026 ? " " + x.y : "");
+  }
+  _calVals(sel, onPick, accent) {
     const s = this.state;
+    const MN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const T = { y: 2026, m: 9, d: 24 };
+    const tk = T.y * 10000 + T.m * 100 + T.d;
+    const view = s.calView || { y: sel.y, m: sel.m };
+    const first = new Date(view.y, view.m, 1).getDay();
+    const count = new Date(view.y, view.m + 1, 0).getDate();
+    const base = "height: 40px; border-radius: 12px; font-size: 14.5px; font-family: inherit; padding: 0; border: none; font-variant-numeric: tabular-nums; ";
+    const cells = [];
+    for (let i = 0; i < first; i++) cells.push({ label: "", disabled: true, on: "false", aria: "", style: base + "background: transparent", pick: () => {} });
+    for (let d = 1; d <= count; d++) {
+      const k = view.y * 10000 + view.m * 100 + d;
+      const past = k < tk;
+      const on = sel.y === view.y && sel.m === view.m && sel.d === d;
+      const today = k === tk;
+      let st = base;
+      if (on) st += "background: " + accent + "; color: #FFFFFF; font-weight: 700; cursor: pointer";
+      else if (past) st += "background: transparent; color: var(--line4); cursor: default";
+      else if (today) st += "background: transparent; color: " + accent + "; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer";
+      else st += "background: transparent; color: var(--ink); font-weight: 500; cursor: pointer";
+      const date = { y: view.y, m: view.m, d: d };
+      cells.push({ label: String(d), disabled: past, on: on ? "true" : "false", aria: this._fmtDate(date) + (today ? ", today" : ""), style: st, pick: () => { if (!past) onPick(date); } });
+    }
+    const vi = view.y * 12 + view.m;
+    const canPrev = vi > T.y * 12 + T.m;
+    const shift = (n) => { const i = vi + n; this.setState({ calView: { y: Math.floor(i / 12), m: i % 12 } }); };
+    const nav = "width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 0; ";
+    return {
+      calTitle: MN[view.m] + " " + view.y,
+      calCells: cells,
+      calPrev: () => { if (canPrev) shift(-1); },
+      calNext: () => shift(1),
+      calPrevOff: !canPrev,
+      calPrevStyle: nav + (canPrev ? "cursor: pointer" : "opacity: 0.35; cursor: default"),
+      calNavStyle: nav + "cursor: pointer",
+      calOpen: !!s.calOpen,
+      openCal: () => this.setState({ calOpen: true, calView: { y: sel.y, m: sel.m } }),
+      closeCal: () => this.setState({ calOpen: false })
+    };
+  }
+  _cxVals() {
+    const s = this.state;
+    const chipOn = "height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--navyline); background: var(--navy); color: #FFFFFF; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit; text-align: left";
+    const chipOff = "height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit; text-align: left";
+    const reasons = ["Plans changed", "Car not available", "Published by mistake", "Safety concern"];
+    return {
+      openCx: () => this.setState({ cxOpen: true, cxDone: false, menu: false }),
+      closeCx: () => this.setState({ cxOpen: false }),
+      cxOpen: !!s.cxOpen,
+      cxAsk: !s.cxDone,
+      cxDone: !!s.cxDone,
+      cxReasons: reasons.map((r) => ({ label: r, on: s.cxReason === r ? "true" : "false", style: s.cxReason === r ? chipOn : chipOff, pick: () => this.setState({ cxReason: r }) })),
+      confirmCx: () => this.setState({ cxDone: true, rideCancelled: true })
+    };
+  }
+  _rv() {
+    const s = this.state;
+    const ruleDefs = [
+      { key: "pets", label: "Pets", opts: [["yes", "Allowed"], ["ask", "Ask me first"], ["no", "Not allowed"]] },
+      { key: "smoke", label: "Smoking", opts: [["no", "Not allowed"], ["breaks", "Breaks outside OK"], ["yes", "Allowed in car"]] }
+    ];
+    const rOn = "height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--navyline); background: var(--navy); color: #FFFFFF; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit";
+    const rOff = "height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit";
+    const curRules = this.state.rules;
+    const ruleRows = ruleDefs.map((d) => ({
+      label: d.label,
+      opts: d.opts.map(([v, l]) => ({ label: l, on: curRules[d.key] === v ? "true" : "false", style: curRules[d.key] === v ? rOn : rOff, pick: () => this.setState({ rules: { ...this.state.rules, [d.key]: v } }) }))
+    }));
+    const ruleText = ruleDefs.map((d) => d.label + ": " + d.opts.find((o) => o[0] === curRules[d.key])[1].toLowerCase()).slice(0, 2).join(" · ");
     const step = s.step === null ? Number(this.props.startStep ?? 0) : s.step;
     const go = (n) => this.setState({ step: n });
     const radioOn = "width: 22px; height: 22px; border-radius: 50%; box-sizing: border-box; border: 7px solid #B9581C; flex-shrink: 0";
-    const radioOff = "width: 22px; height: 22px; border-radius: 50%; box-sizing: border-box; border: 2px solid #C9C1B3; flex-shrink: 0";
-    const optStyle = (on) => "display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px; border-radius: 16px; background: #FFFFFF; cursor: pointer; font-family: inherit; border: " + (on ? "2px solid #B9581C" : "1px solid #E4DED3");
+    const radioOff = "width: 22px; height: 22px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--line4); flex-shrink: 0";
+    const optStyle = (on) => "display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px; border-radius: 16px; background: var(--card); cursor: pointer; font-family: inherit; border: " + (on ? "2px solid #B9581C" : "1px solid var(--line)");
     const choiceList = (list, key) => list.map((p) => ({
       ...p,
       on: s[key] === p.id ? "true" : "false",
@@ -353,7 +632,7 @@ class Component extends DCLogic {
     };
     const routes = choiceList([routeData.a, routeData.b, routeData.c], "route");
     const rd = routeData[s.route];
-    const sel = "#B9581C", dim = "#C9C1B3";
+    const sel = "#B9581C", dim = "var(--line4)";
 
     const stopList = [
       { id: "gurugram", name: "Gurugram", point: "IFFCO Chowk metro" },
@@ -366,41 +645,13 @@ class Component extends DCLogic {
     const stops = stopList.map((st) => ({ ...st, on: !!s.stops[st.id], toggle: () => this.setState({ stops: { ...s.stops, [st.id]: !s.stops[st.id] } }) }));
     const stopCount = stopList.filter((st) => s.stops[st.id]).length;
 
-    const dateCount = Object.keys(s.dates).filter((k) => s.dates[k]).length;
-    const monthDef = [
-      { name: "October 2026", m: 10, startDow: 4, days: 31 },
-      { name: "November 2026", m: 11, startDow: 0, days: 30 }
-    ];
-    const cellBase = "height: 42px; border-radius: 10px; font-size: 14px; font-family: inherit; padding: 0; ";
-    const months = monthDef.map((md) => {
-      const cells = [];
-      for (let i = 0; i < md.startDow; i++) cells.push({ label: "", disabled: true, on: "false", aria: "", style: cellBase + "border: none; background: transparent", pick: () => {} });
-      for (let d = 1; d <= md.days; d++) {
-        const key = "2026-" + md.m + "-" + d;
-        const past = md.m === 10 && d < 24;
-        const on = !!s.dates[key];
-        const today = md.m === 10 && d === 24;
-        let style = cellBase;
-        if (past) style += "border: none; background: transparent; color: #B5AEA2";
-        else if (on) style += "border: 1px solid #B9581C; background: #B9581C; color: #FFFFFF; font-weight: 700; cursor: pointer";
-        else if (today) style += "border: 2px solid #1C2230; background: #FFFFFF; color: #1C2230; font-weight: 600; cursor: pointer";
-        else style += "border: 1px solid #E4DED3; background: #FFFFFF; color: #1C2230; cursor: pointer";
-        cells.push({
-          label: String(d), disabled: past, on: on ? "true" : "false", aria: d + " " + md.name, style,
-          pick: () => {
-            if (past) return;
-            if (!on && dateCount >= 20) return;
-            this.setState({ dates: { ...s.dates, [key]: !on } });
-          }
-        });
-      }
-      return { name: md.name, cells };
-    });
+    const dateLabel = this._fmtDate(s.date);
+    const cal = this._calVals(s.date, (d) => this.setState({ date: d }), "#B9581C");
 
     const fmt = (t) => { const m = ((t % 1440) + 1440) % 1440; const h = Math.floor(m / 60); const mi = m % 60; return (h < 10 ? "0" : "") + h + ":" + (mi < 10 ? "0" : "") + mi; };
     const quickTimes = [360, 390, 420, 480, 1020].map((t) => ({
       label: fmt(t),
-      style: "height: 38px; padding: 0 14px; border-radius: 19px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; " + (s.mins === t ? "border: 1px solid #1C2230; background: #1C2230; color: #FFFFFF" : "border: 1px solid #E4DED3; background: #FFFFFF; color: #1C2230"),
+      style: "height: 38px; padding: 0 14px; border-radius: 19px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; " + (s.mins === t ? "border: 1px solid var(--navyline); background: var(--navy); color: #FFFFFF" : "border: 1px solid var(--line); background: var(--card); color: var(--ink)"),
       pick: () => this.setState({ mins: t })
     }));
     const mm = ((s.mins % 1440) + 1440) % 1440;
@@ -410,11 +661,11 @@ class Component extends DCLogic {
     const running = rd.km * 4;
     const capFor = (n) => Math.floor((fuel + rd.tolls + running) / (n + 1) / 10) * 10;
     const cap = capFor(s.seats);
-    const price = Math.min(s.price, cap);
+    const price = s.price;
     const atCap = price >= cap;
 
     const modes = [
-      { id: "review", title: "Review every request", points: ["See each person's selfie, rating and shows-up %", "Accept or decline within 12 hours", "Best for your first few rides"] },
+      { id: "review", title: "Review every request", points: ["See each person's selfie, rating and reliability %", "Accept or decline within 12 hours", "Best for your first few rides"] },
       { id: "instant", title: "Instant booking", points: ["Verified riders with 4.5 ★+ book straight away", "Seats fill faster", "You can still remove a rider for a safety reason"] }
     ].map((mo) => ({ ...mo, on: s.mode === mo.id ? "true" : "false", style: optStyle(s.mode === mo.id) + "; align-items: flex-start", radio: (s.mode === mo.id ? radioOn : radioOff) + "; margin-top: 2px", pick: () => this.setState({ mode: mo.id }) }));
 
@@ -425,9 +676,10 @@ class Component extends DCLogic {
       { k: "Drop", v: dropName },
       { k: "Route", v: rd.via.split(" via ")[0] + " · " + rd.time },
       { k: "Stopovers", v: stopCount === 0 ? "None" : stopCount + (stopCount === 1 ? " stop" : " stops") },
-      { k: "Dates", v: dateCount + (dateCount === 1 ? " date" : " dates") + " · " + fmt(s.mins) },
+      { k: "Date", v: dateLabel + " · " + fmt(s.mins) },
       { k: "Seats", v: s.seats + (s.max2 ? " · max 2 in back" : "") },
-      { k: "Price", v: "₹" + price + " a seat · you pay ₹0" },
+      { k: "Rules", v: ruleText },
+      { k: "Price", v: "₹" + price + " a seat · no platform fee" },
       { k: "Booking", v: s.mode === "instant" ? "Instant" : "You review requests" }
     ];
     const chips = ["1 bag each", "AC on", "Quiet ride", "Tea break at Behror"].map((c) => ({
@@ -435,29 +687,71 @@ class Component extends DCLogic {
       add: () => this.setState({ comment: (s.comment ? s.comment.replace(/\s+$/, "") + ". " : "") + c })
     }));
 
-    const labels = ["Pickup", "Drop", "Route", "Stopovers", "Dates", "Time", "Seats", "Price", "Booking", "Return ride", "Publish", "Done"];
+    const labels = ["Pickup", "Drop", "Route", "Stopovers", "Date", "Time", "Seats & rules", "Price", "Booking", "Return ride", "Publish", "Done"];
     const flags = {};
     for (let i = 0; i <= 11; i++) flags["s" + i] = step === i;
     const wide = step === 4 || step === 7 || step === 10;
     let wideLabel = "";
-    if (step === 4) wideLabel = dateCount === 0 ? "Pick at least one date" : "Continue with " + dateCount + (dateCount === 1 ? " date" : " dates");
+    if (step === 4) wideLabel = "Continue · " + dateLabel;
     if (step === 7) wideLabel = "Confirm ₹" + price + " a seat";
     if (step === 10) wideLabel = "Publish ride";
-    const wideDisabled = step === 4 && dateCount === 0;
+    const wideDisabled = false;
 
     return {
       ...flags,
       isFirst: step === 0,
       canGoBack: step > 0 && step < 11,
       back: () => go(Math.max(0, step - 1)),
-      next: () => { if (step === 7 && s.price !== price) this.setState({ price }); go(Math.min(11, step + 1)); },
-      stepLabel: step < 11 ? "Step " + (step + 1) + " of 11 · " + labels[step] : "Published",
+      next: () => {
+        if (step === 7 && s.price !== price) this.setState({ price });
+        if (step === 10) {
+          try { window.localStorage.setItem("sahyatri-ride", JSON.stringify({ date: s.date, mins: s.mins, price: price, seats: s.seats })); } catch (e) {}
+          this.setState({ step: 11, live: true, menu: false, rideCancelled: false });
+          clearTimeout(this._liveTimer);
+          this._liveTimer = setTimeout(() => this.setState({ live: false }), 3000);
+          return;
+        }
+        go(Math.min(11, step + 1));
+      },
+      s11Live: step === 11 && !!s.live,
+      s11Ride: step === 11 && !s.live,
+      skipLive: () => { clearTimeout(this._liveTimer); this.setState({ live: false }); },
+      menuOpen: step === 11 && !s.live && !!s.menu,
+      menuOpenText: s.menu ? "true" : "false",
+      toggleMenu: () => this.setState({ menu: !s.menu }),
+      ...this._cxVals(),
+      rideActive: !s.rideCancelled,
+      rideCancelled: !!s.rideCancelled,
+      shareOpen: !!s.shareOpen,
+      openShare: () => this.setState({ shareOpen: true, menu: false, copied: false }),
+      closeShare: () => this.setState({ shareOpen: false }),
+      shareWa: () => this.setState({ shareOpen: false }),
+      copyLink: () => { try { window.navigator.clipboard.writeText("https://sahyatri.in/r/DLJP-7Q2N"); } catch (e) {} this.setState({ copied: true }); },
+      copyLabel: s.copied ? "Link copied ✓" : "Copy link",
+      priceNote: price > 750 ? "Above the usual range — you can still publish, but rides like this usually take longer to fill." : price < 650 ? "Below the usual range — expect requests quickly." : "Within the usual range, so it should fill well. You choose the price — there's no limit.",
+      stepLabel: step < 11 ? "Step " + (step + 1) + " of 11 · " + labels[step] : "Your ride",
+      notDone: step < 11,
+      pickupName, dropName,
+      rideStops: stopList.filter((st) => s.stops[st.id]),
+      routeLine: rd.km + " km · " + rd.time + " · " + rd.via,
+      rideFacts: [
+        { k: "Price", v: "₹" + price + " a seat" },
+        { k: "Seats", v: s.seats + " free · 0 booked" + (s.max2 ? " · max 2 in back" : "") },
+        { k: "Booking", v: s.mode === "instant" ? "Instant booking" : "You review every request" }
+      ],
+      ruleChips: ruleDefs.map((d) => d.label + ": " + d.opts.find((o) => o[0] === curRules[d.key])[1].toLowerCase()),
+      hasComment: !!(s.comment && s.comment.trim()),
+      paxText: s.mode === "instant" ? "No one has booked yet. Verified passengers with 4.5 ★+ can book straight away — you'll get a notification." : "No requests yet. You'll get a notification for each request and can accept or decline within 12 hours.",
+      editNote: (() => { const t = new Date(s.date.y, s.date.m, s.date.d, 0, s.mins - 540); return "You can change the date or time until " + this._fmtDate({ y: t.getFullYear(), m: t.getMonth(), d: t.getDate() }) + " · " + fmt(t.getHours() * 60 + t.getMinutes()) + ". Booked passengers are told by SMS and email. Each passenger pays you ₹" + price + " by UPI when the trip starts."; })(),
       pct: String(Math.round(Math.min(step, 11) / 11 * 100)),
       pickups, drops, routes,
+      ruleRows,
       mapA: s.route === "a" ? sel : dim, mapAw: s.route === "a" ? "6" : "3",
       mapB: s.route === "b" ? sel : dim, mapBw: s.route === "b" ? "6" : "3",
       mapC: s.route === "c" ? sel : dim, mapCw: s.route === "c" ? "6" : "3",
-      stops, months,
+      stops,
+      ...cal,
+      dateLabel,
       time: fmt(s.mins),
       timeLess: () => this.setState({ mins: s.mins - 15 }),
       timeMore: () => this.setState({ mins: s.mins + 15 }),
@@ -471,10 +765,10 @@ class Component extends DCLogic {
       toggleMax2: () => this.setState({ max2: !s.max2, seats: !s.max2 ? Math.min(3, s.seats) : s.seats }),
       price: String(price),
       priceLess: () => this.setState({ price: Math.max(150, price - 10) }),
-      priceMore: () => this.setState({ price: Math.min(cap, price + 10) }),
+      priceMore: () => this.setState({ price: price + 10 }),
       routeKm: String(rd.km), fuel: String(fuel), tolls: String(rd.tolls), running: String(running), split: String(s.seats + 1), cap: String(cap),
       capNote: atCap ? "At the limit. This keeps your ride a legal cost-share, not a taxi." : "Within the limit. Your ride stays a legal cost-share.",
-      capColor: atCap ? "#8A3F12" : "#1F5139",
+      capColor: atCap ? "var(--sft2)" : "var(--gt)",
       modes,
       returnYes: () => this.setState({ ret: true, step: 10 }),
       returnNo: () => this.setState({ ret: false, step: 10 }),
@@ -482,13 +776,13 @@ class Component extends DCLogic {
       comment: s.comment,
       setComment: (e) => this.setState({ comment: e.target.value }),
       chips,
-      doneText: "Delhi → Jaipur on " + dateCount + (dateCount === 1 ? " date" : " dates") + " at " + fmt(s.mins) + ". Verified passengers can now find it. You get ₹" + price + " per seat to UPI after each drop.",
+      doneText: "Delhi → Jaipur on " + dateLabel + " at " + fmt(s.mins) + ". Verified passengers can now find it. Each passenger pays you ₹" + price + " by UPI when the trip starts. You can change the date or time until 9 hours before.",
       returnOn: s.ret,
       showRound: !wide && step !== 9 && step !== 11,
       showWide: wide,
       wideLabel,
       wideDisabled,
-      wideStyle: "width: 100%; height: 54px; border-radius: 14px; border: none; font-size: 16px; font-weight: 600; font-family: inherit; " + (wideDisabled ? "background: #E4DED3; color: #5B6270; cursor: not-allowed" : "background: #B9581C; color: #FFFFFF; cursor: pointer")
+      wideStyle: "width: 100%; height: 54px; border-radius: 14px; border: none; font-size: 16px; font-weight: 600; font-family: inherit; " + (wideDisabled ? "background: var(--line); color: var(--muted); cursor: not-allowed" : "background: #B9581C; color: #FFFFFF; cursor: pointer")
     };
   }
 }

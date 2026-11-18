@@ -11,18 +11,19 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#B9581C}a:hover{color:#8A3F12}
+a{color:#B9581C}a:hover{color:var(--sft2)}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F2EA; color: #1C2230; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
-  <div style="background: #1C2230; color: #F6F2EA; padding: 48px 20px 80px 20px; display: flex; flex-direction: column; gap: 18px">
+<div style="{{tv}} position: relative; width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="background: var(--navy); color: #F6F2EA; padding: 48px 20px 80px 20px; display: flex; flex-direction: column; gap: 18px">
     <div style="display: flex; align-items: center; justify-content: space-between">
       <div style="display: flex; align-items: center; gap: 8px">
+        <a href="Verify.dc.html" aria-label="Back to sign-up" style="color: #F6F2EA; width: 36px; height: 32px; margin-left: -6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-right: -4px"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
         <svg width="34" height="21" viewBox="0 0 40 24" aria-hidden="true"><path d="M3 21 Q 11 6 20 12" stroke="#F6F2EA" stroke-width="3.2" fill="none" stroke-linecap="round"></path><path d="M20 12 Q 29 6 37 21" stroke="#E07B39" stroke-width="3.2" fill="none" stroke-linecap="round"></path><circle cx="13" cy="5.5" r="2.6" fill="#F6F2EA"></circle><circle cx="27" cy="5.5" r="2.6" fill="#E07B39"></circle></svg>
         <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; font-weight: 700">Sahyatri</span>
       </div>
-      <span style="display: flex; align-items: center; gap: 10px"><a href="Safety.dc.html" aria-label="Safety centre" style="width: 38px; height: 38px; border-radius: 50%; border: 1px solid #4A5366; color: #F6F2EA; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6l7-3z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"></path></svg></a><a href="Profile.dc.html" aria-label="Your profile" style="position: relative; width: 38px; height: 38px; border-radius: 50%; background: #E07B39; color: #1C2230; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; text-decoration: none">AP
-        <span style="position: absolute; right: -2px; bottom: -2px; width: 16px; height: 16px; border-radius: 50%; background: #2D6A4F; border: 2px solid #1C2230; display: flex; align-items: center; justify-content: center">
+      <span style="display: flex; align-items: center; gap: 10px"><button onClick="{{toggleTheme}}" aria-label="{{themeAria}}" style="width: 38px; height: 38px; border-radius: 50%; border: 1px solid #4A5366; background: transparent; color: #F6F2EA; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0"><sc-if value="{{isLight}}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"></path></svg></sc-if><sc-if value="{{isDark}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></sc-if></button><a href="Safety.dc.html" aria-label="Safety centre" style="width: 38px; height: 38px; border-radius: 50%; border: 1px solid #4A5366; color: #F6F2EA; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6l7-3z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"></path></svg></a><a href="Profile.dc.html" aria-label="Your profile" style="position: relative; width: 38px; height: 38px; border-radius: 50%; background: #E07B39; color: var(--ink); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; text-decoration: none">AP
+        <span style="position: absolute; right: -2px; bottom: -2px; width: 16px; height: 16px; border-radius: 50%; background: #2D6A4F; border: 2px solid var(--navyline); display: flex; align-items: center; justify-content: center">
           <svg width="9" height="9" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#FFFFFF" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
         </span>
       </a></span>
@@ -31,45 +32,46 @@ a{color:#B9581C}a:hover{color:#8A3F12}
   </div>
 
   <div style="flex-grow: 1; overflow-y: auto; margin-top: -64px; padding: 0 16px 16px 16px; display: flex; flex-direction: column; gap: 14px">
-    <div style="background: #FFFFFF; border-radius: 18px; padding: 6px 16px 16px 16px; box-shadow: 0 6px 24px rgba(28,34,48,0.10); display: flex; flex-direction: column">
+    <div style="background: var(--card); border-radius: 18px; padding: 6px 16px 16px 16px; box-shadow: 0 6px 24px rgba(28,34,48,0.10); display: flex; flex-direction: column">
       <div style="display: flex; align-items: center; gap: 12px">
         <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 4px">
-          <span style="width: 10px; height: 10px; border-radius: 50%; border: 2.5px solid #1C2230; box-sizing: border-box"></span>
-          <span style="width: 2px; height: 30px; background: #D9D2C5"></span>
+          <span style="width: 10px; height: 10px; border-radius: 50%; border: 2.5px solid var(--navyline); box-sizing: border-box"></span>
+          <span style="width: 2px; height: 30px; background: var(--line3)"></span>
           <span style="width: 10px; height: 10px; border-radius: 2px; background: #B9581C"></span>
         </div>
         <div style="flex-grow: 1; display: flex; flex-direction: column">
-          <div style="padding: 12px 0; border-bottom: 1px solid #EEE8DE; display: flex; flex-direction: column; gap: 2px">
-            <span style="font-size: 11px; color: #5B6270; font-weight: 600; letter-spacing: 0.6px">FROM</span>
+          <button onClick="{{openFrom}}" aria-label="Change where you leave from" style="padding: 12px 0; display: flex; flex-direction: column; gap: 2px; border: none; border-bottom: 1px solid var(--line2); background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; width: 100%">
+            <span style="font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: 0.6px">FROM</span>
             <span style="font-size: 16px; font-weight: 600">{{from}}</span>
-          </div>
-          <div style="padding: 12px 0; display: flex; flex-direction: column; gap: 2px">
-            <span style="font-size: 11px; color: #5B6270; font-weight: 600; letter-spacing: 0.6px">TO</span>
+          </button>
+          <button onClick="{{openTo}}" aria-label="Change where you are going" style="padding: 12px 0; display: flex; flex-direction: column; gap: 2px; border: none; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; width: 100%">
+            <span style="font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: 0.6px">TO</span>
             <span style="font-size: 16px; font-weight: 600">{{to}}</span>
-          </div>
+          </button>
         </div>
-        <button onClick="{{swap}}" aria-label="Swap from and to" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #E4DED3; background: #F6F2EA; display: flex; align-items: center; justify-content: center; cursor: pointer">
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" stroke="#1C2230" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        <button onClick="{{swap}}" aria-label="Swap from and to" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); display: flex; align-items: center; justify-content: center; cursor: pointer">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" stroke="#1C2230" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--ink)"></path></svg>
         </button>
       </div>
 
       <div style="display: flex; gap: 8px; margin-top: 6px" role="group" aria-label="Travel date">
-        <sc-for list="{{days}}" as="d" hint-placeholder-count="3">
+        <sc-for list="{{days}}" as="d" hint-placeholder-count="2">
           <button onClick="{{d.pick}}" aria-pressed="{{d.on}}" style="{{d.style}}">{{d.label}}</button>
         </sc-for>
+        <button onClick="{{openCal}}" aria-pressed="{{pickOn}}" aria-label="Pick any date" style="{{pickStyle}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><rect x="4" y="5" width="16" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8" fill="none"></rect><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg><span>{{pickLabel}}</span></button>
       </div>
 
       <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 14px">
         <span style="font-size: 14px; font-weight: 600">Seats</span>
         <div style="display: flex; align-items: center; gap: 14px">
-          <button onClick="{{less}}" aria-label="One seat fewer" style="width: 36px; height: 36px; border-radius: 50%; border: 1px solid #D9D2C5; background: #FFFFFF; font-size: 18px; cursor: pointer; color: #1C2230">−</button>
+          <button onClick="{{less}}" aria-label="One seat fewer" style="width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line3); background: var(--card); font-size: 18px; cursor: pointer; color: var(--ink)">−</button>
           <span style="font-size: 16px; font-weight: 700; min-width: 12px; text-align: center">{{seats}}</span>
-          <button onClick="{{more}}" aria-label="One seat more" style="width: 36px; height: 36px; border-radius: 50%; border: 1px solid #D9D2C5; background: #FFFFFF; font-size: 18px; cursor: pointer; color: #1C2230">+</button>
+          <button onClick="{{more}}" aria-label="One seat more" style="width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line3); background: var(--card); font-size: 18px; cursor: pointer; color: var(--ink)">+</button>
         </div>
       </div>
 
       <div style="display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap">
-        <span style="display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 16px; background: #E3F0E8; color: #1F5139; font-size: 12.5px; font-weight: 600">
+        <span style="display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 16px; background: var(--gl); color: var(--gt); font-size: 12.5px; font-weight: 600">
           <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
           Verified members only
         </span>
@@ -79,73 +81,251 @@ a{color:#B9581C}a:hover{color:#8A3F12}
       <a href="Results.dc.html" style="margin-top: 16px; display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 14px; background: #B9581C; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">Find verified journeys</a>
     </div>
 
-    <div style="display: flex; gap: 12px; align-items: center; background: #E3F0E8; border-radius: 14px; padding: 12px 14px">
-      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><path d="M12 3l7 3v6c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6l7-3z" stroke="#1F5139" stroke-width="1.8" fill="none" stroke-linejoin="round"></path><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#1F5139" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-      <span style="font-size: 13px; color: #1F5139; line-height: 1.45"><b>Your Parichay is verified.</b> Car owners see your badge, so requests get accepted faster.</span>
+    <div style="display: flex; gap: 12px; align-items: center; background: var(--gl); border-radius: 14px; padding: 12px 14px">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><path d="M12 3l7 3v6c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6l7-3z" stroke="#1F5139" stroke-width="1.8" fill="none" stroke-linejoin="round" style="stroke: var(--gt)"></path><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#1F5139" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--gt)"></path></svg>
+      <span style="font-size: 13px; color: var(--gt); line-height: 1.45"><b>Your Govt ID is verified.</b> Car owners see your badge, so requests get accepted faster.</span>
     </div>
 
     <div style="display: flex; flex-direction: column; gap: 8px">
-      <span style="font-size: 12px; font-weight: 600; color: #5B6270; letter-spacing: 0.8px">YOUR TRIPS AS A PASSENGER</span>
-      <a href="Confirmed.dc.html" style="display: flex; align-items: center; gap: 12px; background: #1C2230; color: #F6F2EA; border-radius: 16px; padding: 12px 14px; text-decoration: none">
+      <span style="font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0.8px">YOUR TRIPS AS A PASSENGER</span>
+      <a href="Confirmed.dc.html" style="display: flex; align-items: center; gap: 12px; background: var(--navy); color: #F6F2EA; border-radius: 16px; padding: 12px 14px; text-decoration: none">
         <span style="display: flex; flex-direction: column; gap: 3px; flex-grow: 1">
-          <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #9FD3B5">BOOKED · PIN 4729</span>
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #9FD3B5">BOOKED · FACE CHECK AT PICKUP</span>
           <span style="font-size: 15px; font-weight: 700">Delhi → Jaipur · Mon, 26 Oct</span>
           <span style="font-size: 12px; color: #C9CED6">06:30 with Arjun M. · HP pump, Dhaula Kuan</span>
         </span>
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
       </a>
-      <div style="display: flex; flex-direction: column; gap: 3px; background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 12px 14px">
-        <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #8A3F12">REQUESTED · WAITING FOR IMRAN</span>
+      <div style="display: flex; flex-direction: column; gap: 3px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px">
+        <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--sft2)">REQUESTED · WAITING FOR IMRAN</span>
         <span style="font-size: 14.5px; font-weight: 700">Jaipur → Delhi · Tue, 27 Oct</span>
-        <span style="font-size: 12px; color: #5B6270">17:00 · auto-refund if not accepted in 12 h</span>
+        <span style="font-size: 12px; color: var(--muted)">17:00 · nothing is charged until the trip starts</span>
       </div>
+      <a href="BookFor.dc.html" style="display: flex; flex-direction: column; gap: 3px; background: var(--sfl); border-radius: 16px; padding: 12px 14px; text-decoration: none; color: var(--ink)">
+        <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--sft)">BOOKED FOR MAA · YOU'RE TRACKING</span>
+        <span style="font-size: 14.5px; font-weight: 700">Delhi → Agra · Sat, 21 Nov</span>
+        <span style="font-size: 12px; color: var(--sft)">Sunita P. travels with Meera J. · she took her own selfie</span>
+      </a>
     </div>
 
     <div style="display: flex; flex-direction: column; gap: 8px">
-      <span style="font-size: 12px; font-weight: 600; color: #5B6270; letter-spacing: 0.8px">RECENT SEARCHES</span>
+      <span style="font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0.8px">RECENT SEARCHES</span>
       <sc-for list="{{recent}}" as="r" hint-placeholder-count="3">
-        <a href="Results.dc.html" style="display: flex; align-items: center; justify-content: space-between; background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 14px; padding: 12px 14px; text-decoration: none; color: #1C2230">
+        <a href="Results.dc.html" style="display: flex; align-items: center; justify-content: space-between; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; text-decoration: none; color: var(--ink)">
           <span style="display: flex; flex-direction: column; gap: 2px">
             <span style="font-size: 14.5px; font-weight: 600">{{r.route}}</span>
-            <span style="font-size: 12px; color: #5B6270">{{r.meta}}</span>
+            <span style="font-size: 12px; color: var(--muted)">{{r.meta}}</span>
           </span>
-          <span style="font-size: 12px; color: #8A3F12; font-weight: 600">{{r.price}}</span>
+          <span style="font-size: 12px; color: var(--sft2); font-weight: 600">{{r.price}}</span>
         </a>
       </sc-for>
     </div>
   </div>
 
-  <nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #FFFFFF; border-top: 1px solid #E4DED3; padding: 8px 4px 24px 4px">
+  <nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--card); border-top: 1px solid var(--line); padding: 8px 4px 24px 4px">
     <a href="Find.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #B9581C; font-size: 11px; font-weight: 600; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2" fill="none"></circle><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>Search</a>
-    <a href="Publish.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5B6270; font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>Publish</a>
-    <a href="MyRides.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5B6270; font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8" fill="none"></rect><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>Your rides</a>
-    <a href="Inbox.dc.html" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5B6270; font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1 1 0 011 1v9a1 1 0 01-1 1h-8l-4 3v-3H5a1 1 0 01-1-1V6a1 1 0 011-1z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"></path></svg>Inbox<span style="position: absolute; top: 0; left: 50%; margin-left: 4px; min-width: 18px; height: 18px; border-radius: 9px; background: #B3261E; color: #FFFFFF; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center">3</span></a>
-    <a href="Profile.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #5B6270; font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M4.5 20c1.2-3.5 4-5 7.5-5s6.3 1.5 7.5 5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"></path></svg>Profile</a>
+    <a href="Publish.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--muted); font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>Publish</a>
+    <a href="MyRides.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--muted); font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8" fill="none"></rect><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>Your rides</a>
+    <a href="Inbox.dc.html" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--muted); font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1 1 0 011 1v9a1 1 0 01-1 1h-8l-4 3v-3H5a1 1 0 01-1-1V6a1 1 0 011-1z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"></path></svg>Inbox<span style="position: absolute; top: 0; left: 50%; margin-left: 4px; min-width: 18px; height: 18px; border-radius: 9px; background: #B3261E; color: #FFFFFF; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center">3</span></a>
+    <a href="Profile.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--muted); font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M4.5 20c1.2-3.5 4-5 7.5-5s6.3 1.5 7.5 5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"></path></svg>Profile</a>
   </nav>
+
+  <sc-if value="{{calOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 50; display: flex; flex-direction: column; justify-content: flex-end">
+      <button onClick="{{closeCal}}" aria-label="Close calendar" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: none; padding: 0; background: rgba(10,12,18,0.55); cursor: pointer"></button>
+      <div role="dialog" aria-label="When are you travelling?" style="position: relative; background: var(--card); color: var(--ink); border-radius: 22px 22px 0 0; padding: 10px 18px 30px 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 -10px 30px rgba(0,0,0,0.25)">
+        <span style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line3)"></span>
+        <div style="display: flex; align-items: center; justify-content: space-between">
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; font-weight: 700">When are you travelling?</span>
+          <button onClick="{{closeCal}}" aria-label="Close" style="width: 36px; height: 36px; border-radius: 50%; border: none; background: var(--chip); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path></svg></button>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between">
+          <button onClick="{{calPrev}}" disabled="{{calPrevOff}}" aria-label="Previous month" style="{{calPrevStyle}}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+          <span style="font-size: 16px; font-weight: 700">{{calTitle}}</span>
+          <button onClick="{{calNext}}" aria-label="Next month" style="{{calNavStyle}}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); text-align: center">
+          <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px">
+          <sc-for list="{{calCells}}" as="c" hint-placeholder-count="35">
+            <button onClick="{{c.pick}}" disabled="{{c.disabled}}" aria-pressed="{{c.on}}" aria-label="{{c.aria}}" style="{{c.style}}">{{c.label}}</button>
+          </sc-for>
+        </div>
+        <span style="font-size: 12.5px; color: var(--muted); line-height: 1.45">Pick any date. Rides for later dates appear as car owners publish them.</span>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{locOpen}}" hint-placeholder-val="{{ false }}">
+    <div role="dialog" aria-label="{{locTitle}}" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 55; background: var(--bg); color: var(--ink); display: flex; flex-direction: column">
+      <div style="padding: 48px 16px 12px 12px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); background: var(--card)">
+        <button onClick="{{closeLoc}}" aria-label="Close search" style="width: 40px; height: 40px; border: none; background: transparent; color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; flex-shrink: 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+        <input value="{{locQ}}" onChange="{{setLocQ}}" aria-label="{{locTitle}}" placeholder="City, area or landmark" style="flex-grow: 1; min-width: 0; height: 46px; padding: 0 14px; border-radius: 12px; border: 2px solid #B9581C; background: var(--bg); color: var(--ink); font-size: 15.5px; font-family: inherit; outline: none">
+      </div>
+      <div style="flex-grow: 1; min-height: 0; overflow-y: auto; padding: 10px 16px 20px 16px; display: flex; flex-direction: column">
+        <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--muted); padding: 8px 0">{{locTitle}}</span>
+        <button onClick="{{useHere}}" style="display: flex; align-items: center; gap: 14px; padding: 13px 0; border: none; border-bottom: 1px solid var(--line); background: transparent; color: #B9581C; cursor: pointer; font-family: inherit; text-align: left"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><circle cx="12" cy="12" r="3.2" fill="currentColor"></circle><circle cx="12" cy="12" r="7.5" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">Use my current location</span><span style="font-size: 12px; color: var(--muted)">Vasant Vihar, New Delhi</span></span></button>
+        <sc-for list="{{locList}}" as="lp" hint-placeholder-count="6">
+          <button onClick="{{lp.pick}}" style="display: flex; align-items: center; gap: 14px; padding: 13px 0; border: none; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; font-family: inherit; text-align: left"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z" stroke="currentColor" stroke-width="1.8" fill="none"></path><circle cx="12" cy="10" r="2.4" stroke="currentColor" stroke-width="1.8" fill="none"></circle></svg><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{lp.name}}</span><span style="font-size: 12px; color: var(--muted)">{{lp.area}}</span></span></button>
+        </sc-for>
+        <sc-if value="{{locEmpty}}" hint-placeholder-val="{{ false }}">
+          <span style="font-size: 13.5px; color: var(--muted); padding: 16px 0; line-height: 1.5">No match yet. Try a city or a landmark, like "Jaipur" or "metro".</span>
+        </sc-if>
+        <span style="font-size: 12px; color: var(--muted); line-height: 1.5; padding-top: 14px">Pickups happen at public, well-lit spots. Car owners never have to share a home address.</span>
+      </div>
+    </div>
+  </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 390, "height": 844}}'>
 class Component extends DCLogic {
-  constructor(props) {
-    super(props);
-    this.state = { swapped: false, day: "sat", seats: 1, sakhi: false };
+  _themeName() {
+    const st = this.state || {};
+    if (st._theme === "dark" || st._theme === "light") return st._theme;
+    let t = null;
+    try { t = window.localStorage.getItem("sahyatri-theme"); } catch (e) {}
+    if (t === "dark" || t === "light") return t;
+    return this.props.theme === "dark" ? "dark" : "light";
+  }
+  _setTheme(t) {
+    try { window.localStorage.setItem("sahyatri-theme", t); } catch (e) {}
+    this.setState({ _theme: t });
+  }
+  _themeVars(t) {
+    const T = {"bg": ["#F6F2EA", "#12151C"], "card": ["#FFFFFF", "#1C212B"], "card2": ["#FBF9F5", "#181C25"], "chip": ["#F1ECE3", "#262C37"], "chip2": ["#EDE7DC", "#20252F"], "chip3": ["#E6E9EF", "#2A303C"], "ink": ["#1C2230", "#ECE8E0"], "ink2": ["#3F4553", "#C9CED6"], "muted": ["#5B6270", "#A3AAB6"], "navy": ["#1C2230", "#0B0E14"], "navyline": ["#1C2230", "#ECE8E0"], "line": ["#E4DED3", "#2E3542"], "line2": ["#EEE8DE", "#262C37"], "line3": ["#D9D2C5", "#3A4150"], "line4": ["#C9C1B3", "#4A5262"], "sfl": ["#F5E6D8", "#3A2A1F"], "sft": ["#6E3210", "#F3C9A6"], "sft2": ["#8A3F12", "#F3C9A6"], "sft3": ["#4F240A", "#F7D9C0"], "sfln": ["#E9CDB4", "#5A4030"], "gl": ["#E3F0E8", "#1C3328"], "gt": ["#1F5139", "#9FD3B5"], "gt2": ["#1F3B2D", "#CFE8DA"], "gln": ["#A9D3BC", "#2D6A4F"], "gl2": ["#F1F8F4", "#18291F"], "pkl": ["#F4E6EF", "#3A2030"], "pkt": ["#5E2246", "#F2B8D4"], "rl": ["#FBEDEB", "#3A1D1B"], "rt": ["#8C1D18", "#FFB4AB"], "rt2": ["#6B1712", "#FFD2CC"], "rln": ["#E8C4C0", "#5A2B27"], "ph": ["#DCD3C4", "#2A303C"], "pkbg": ["#FDF1F5", "#1A0F16"], "pkink": ["#3A0D26", "#F7E3EC"], "pk2": ["#F8D7E3", "#3A2030"], "pk3": ["#FCE4EC", "#3A2030"], "pkln": ["#F3C6D6", "#4A2A3C"], "pkln3": ["#E8A7BF", "#6A3A52"], "pkln2": ["#F6E1E9", "#3A2030"], "pkm": ["#7A3A5C", "#D9A6BF"], "pki2": ["#5E1238", "#EBC3D5"], "pks": ["#8E0F42", "#FF8FB8"], "pkh": ["#4A1033", "#FFD1E2"]};
+    return Object.keys(T).map((k) => "--" + k + ": " + T[k][t === "dark" ? 1 : 0]).join("; ") + ";";
   }
   renderVals() {
+    if (!this._themeHooked) {
+      this._themeHooked = true;
+      try { window.addEventListener("storage", (e) => { if (e.key === "sahyatri-theme") this.forceUpdate(); }); } catch (e) {}
+    }
+    const t = this._themeName();
+    const v = this._rv();
+    const on = "height: 42px; border-radius: 12px; border: 2px solid #B9581C; background: var(--sfl); color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit";
+    const off = "height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit";
+    return Object.assign(v, {
+      tv: this._themeVars(t),
+      isDark: t === "dark",
+      isLight: t !== "dark",
+      isDarkText: t === "dark" ? "true" : "false",
+      isLightText: t !== "dark" ? "true" : "false",
+      themeAria: t === "dark" ? "Switch to light theme" : "Switch to dark theme",
+      toggleTheme: () => this._setTheme(t === "dark" ? "light" : "dark"),
+      setLight: () => this._setTheme("light"),
+      setDark: () => this._setTheme("dark"),
+      lightBtn: t !== "dark" ? on : off,
+      darkBtn: t === "dark" ? on : off
+    });
+  }
+  constructor(props) {
+    super(props);
+    this.state = { from: null, to: null, loc: null, q: "", date: { y: 2026, m: 9, d: 26 }, seats: 1, sakhi: false, calOpen: false };
+  }
+  _fmtDate(x) {
+    const D = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return D[new Date(x.y, x.m, x.d).getDay()] + ", " + x.d + " " + M[x.m] + (x.y !== 2026 ? " " + x.y : "");
+  }
+  _calVals(sel, onPick, accent) {
     const s = this.state;
-    const on = "flex: 1; height: 40px; border-radius: 10px; border: 1px solid #1C2230; background: #1C2230; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit";
-    const off = "flex: 1; height: 40px; border-radius: 10px; border: 1px solid #E4DED3; background: #FFFFFF; color: #1C2230; font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit";
-    const days = [
-      { id: "today", label: "Today" },
-      { id: "tom", label: "Tomorrow" },
-      { id: "sat", label: "Mon, 26 Oct" }
-    ].map((d) => ({ ...d, on: s.day === d.id ? "true" : "false", style: s.day === d.id ? on : off, pick: () => this.setState({ day: d.id }) }));
-    const a = "Delhi · Dhaula Kuan";
-    const b = "Jaipur · Narayan Singh Circle";
+    const MN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const T = { y: 2026, m: 9, d: 24 };
+    const tk = T.y * 10000 + T.m * 100 + T.d;
+    const view = s.calView || { y: sel.y, m: sel.m };
+    const first = new Date(view.y, view.m, 1).getDay();
+    const count = new Date(view.y, view.m + 1, 0).getDate();
+    const base = "height: 40px; border-radius: 12px; font-size: 14.5px; font-family: inherit; padding: 0; border: none; font-variant-numeric: tabular-nums; ";
+    const cells = [];
+    for (let i = 0; i < first; i++) cells.push({ label: "", disabled: true, on: "false", aria: "", style: base + "background: transparent", pick: () => {} });
+    for (let d = 1; d <= count; d++) {
+      const k = view.y * 10000 + view.m * 100 + d;
+      const past = k < tk;
+      const on = sel.y === view.y && sel.m === view.m && sel.d === d;
+      const today = k === tk;
+      let st = base;
+      if (on) st += "background: " + accent + "; color: #FFFFFF; font-weight: 700; cursor: pointer";
+      else if (past) st += "background: transparent; color: var(--line4); cursor: default";
+      else if (today) st += "background: transparent; color: " + accent + "; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer";
+      else st += "background: transparent; color: var(--ink); font-weight: 500; cursor: pointer";
+      const date = { y: view.y, m: view.m, d: d };
+      cells.push({ label: String(d), disabled: past, on: on ? "true" : "false", aria: this._fmtDate(date) + (today ? ", today" : ""), style: st, pick: () => { if (!past) onPick(date); } });
+    }
+    const vi = view.y * 12 + view.m;
+    const canPrev = vi > T.y * 12 + T.m;
+    const shift = (n) => { const i = vi + n; this.setState({ calView: { y: Math.floor(i / 12), m: i % 12 } }); };
+    const nav = "width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 0; ";
     return {
-      from: s.swapped ? b : a,
-      to: s.swapped ? a : b,
-      swap: () => this.setState({ swapped: !s.swapped }),
+      calTitle: MN[view.m] + " " + view.y,
+      calCells: cells,
+      calPrev: () => { if (canPrev) shift(-1); },
+      calNext: () => shift(1),
+      calPrevOff: !canPrev,
+      calPrevStyle: nav + (canPrev ? "cursor: pointer" : "opacity: 0.35; cursor: default"),
+      calNavStyle: nav + "cursor: pointer",
+      calOpen: !!s.calOpen,
+      openCal: () => this.setState({ calOpen: true, calView: { y: sel.y, m: sel.m } }),
+      closeCal: () => this.setState({ calOpen: false })
+    };
+  }
+  _locVals(defFrom, defTo) {
+    const s = this.state;
+    const places = [
+      { name: "Delhi · Dhaula Kuan", area: "HP petrol pump, near the metro" },
+      { name: "Delhi · Kashmere Gate ISBT", area: "Inter-state bus terminal" },
+      { name: "Delhi · Akshardham", area: "Metro station, gate 3" },
+      { name: "Gurugram · Huda City Centre", area: "Metro station, gate 2" },
+      { name: "Noida · Sector 18", area: "Atta market metro" },
+      { name: "Jaipur · Narayan Singh Circle", area: "Auto and cab stand" },
+      { name: "Jaipur · Sindhi Camp", area: "Bus stand" },
+      { name: "Chandigarh · Sector 17", area: "Bus stand" },
+      { name: "Agra · Bijli Ghar", area: "Bus stand" },
+      { name: "Dehradun · ISBT", area: "Bus terminal" },
+      { name: "Mumbai · Dadar", area: "East side, near the station" },
+      { name: "Pune · Shivajinagar", area: "Bus stand" }
+    ];
+    const from = s.from || defFrom;
+    const to = s.to || defTo;
+    const q = String(s.q || "").trim().toLowerCase();
+    const other = s.loc === "from" ? to : from;
+    const list = places.filter((p) => p.name !== other && (!q || (p.name + " " + p.area).toLowerCase().indexOf(q) >= 0)).slice(0, 7);
+    const pick = (name) => this.setState({ [s.loc]: name, loc: null, q: "" });
+    return {
+      from, to,
+      openFrom: () => this.setState({ loc: "from", q: "" }),
+      openTo: () => this.setState({ loc: "to", q: "" }),
+      locOpen: !!s.loc,
+      locTitle: s.loc === "to" ? "Going to" : "Leaving from",
+      locQ: s.q || "",
+      setLocQ: (e) => this.setState({ q: e.target.value }),
+      closeLoc: () => this.setState({ loc: null, q: "" }),
+      useHere: () => pick("Delhi · Vasant Vihar (near you)"),
+      locList: list.map((p) => ({ name: p.name, area: p.area, pick: () => pick(p.name) })),
+      locEmpty: list.length === 0,
+      swap: () => this.setState({ from: to, to: from })
+    };
+  }
+  _rv() {
+    const s = this.state;
+    const on = "flex: 1; height: 40px; border-radius: 10px; border: 1px solid var(--navyline); background: var(--navy); color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit";
+    const off = "flex: 1; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit";
+    const same = (a, b) => a.y === b.y && a.m === b.m && a.d === b.d;
+    const quick = [
+      { label: "Today", date: { y: 2026, m: 9, d: 24 } },
+      { label: "Tomorrow", date: { y: 2026, m: 9, d: 25 } }
+    ];
+    const days = quick.map((d) => ({ label: d.label, on: same(s.date, d.date) ? "true" : "false", style: same(s.date, d.date) ? on : off, pick: () => this.setState({ date: d.date }) }));
+    const isQuick = quick.some((d) => same(s.date, d.date));
+    const pickBase = "display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1.5; ";
+    const cal = this._calVals(s.date, (d) => this.setState({ date: d, calOpen: false }), "#B9581C");
+    return {
+      ...this._locVals("Delhi · Dhaula Kuan", "Jaipur · Narayan Singh Circle"),
       days,
+      ...cal,
+      pickOn: isQuick ? "false" : "true",
+      pickLabel: isQuick ? "Pick a date" : this._fmtDate(s.date),
+      pickStyle: pickBase + (isQuick ? off : on).replace("flex: 1; ", ""),
       seats: String(s.seats),
       less: () => this.setState({ seats: Math.max(1, s.seats - 1) }),
       more: () => this.setState({ seats: Math.min(4, s.seats + 1) }),
@@ -153,7 +333,7 @@ class Component extends DCLogic {
       sakhiPressed: s.sakhi ? "true" : "false",
       sakhiStyle: s.sakhi
         ? "height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid #7A2E5A; background: #7A2E5A; color: #FFFFFF; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit"
-        : "height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid #C9A8BB; background: #FFFFFF; color: #7A2E5A; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit",
+        : "height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid #C9A8BB; background: var(--card); color: #7A2E5A; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit",
       recent: [
         { route: "Delhi → Jaipur", meta: "Most rides leave 6–9 AM · 4 h 50 m", price: "from ₹600" },
         { route: "Delhi → Chandigarh", meta: "Fridays are busiest · 4 h 30 m", price: "from ₹550" },

@@ -19,7 +19,7 @@ a{color:#8A3F12}a:hover{color:#5E2A0B}
   <header style="display: flex; flex-direction: column; gap: 16px; max-width: 960px">
     <span style="font-size: 13px; letter-spacing: 2.4px; color: #8A3F12; font-weight: 700">PLAYBOOK</span>
     <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 56px; line-height: 1.08; letter-spacing: -1px">BlaBlaCar is the cheapest way to share a car. Sahyatri is the safest.</h1>
-    <p style="margin: 0; font-size: 18px; line-height: 1.6; color: #3F4553">Do not fight on price — free beats ₹19 every time. Fight on trust: the ride a parent is happy to see their daughter take, and the passenger a car owner is happy to let in. The fee pays for that trust, and the trust is what people pay for.</p>
+    <p style="margin: 0; font-size: 18px; line-height: 1.6; color: #3F4553">Do not fight on price — launch free, like BlaBlaCar's seat price, and win on trust. Fight on trust: the ride a parent is happy to see their daughter take, and the passenger a car owner is happy to let in. The fee pays for that trust, and the trust is what people pay for.</p>
   </header>
 
   <section aria-label="Game changers" style="display: flex; flex-direction: column; gap: 20px">
@@ -39,7 +39,7 @@ a{color:#8A3F12}a:hover{color:#5E2A0B}
   </section>
 
   <section aria-label="Pricing" style="display: flex; flex-direction: column; gap: 20px">
-    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 32px">Pricing: a small, flat Suvidha fee</h2>
+    <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 32px">Pricing: no platform fee at launch · Suvidha fee later</h2>
     <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
       <sc-for list="{{tiers}}" as="t" hint-placeholder-count="4">
         <div style="{{t.card}}">
@@ -52,15 +52,15 @@ a{color:#8A3F12}a:hover{color:#5E2A0B}
     <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
       <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 8px">
         <span style="font-size: 16px; font-weight: 700">Why it can work</span>
-        <span style="font-size: 14.5px; color: #3F4553; line-height: 1.55">₹19 on a ₹690 Delhi–Jaipur seat is under 3%. The rider pays ₹709 against ₹3,000+ for a cab on the same route. Car owners pay nothing, so supply is not taxed.</span>
+        <span style="font-size: 14.5px; color: #3F4553; line-height: 1.55">At launch passengers pay only the seat price (₹690 on Delhi–Jaipur) by UPI when the trip starts. Later, a flat ₹19 would still be under 3% of the seat.</span>
       </div>
       <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 8px">
         <span style="font-size: 16px; font-weight: 700">Rules that build trust</span>
-        <span style="font-size: 14.5px; color: #3F4553; line-height: 1.55">Shown before booking. GST included. Charged only on completed rides. Refunded in full if the car owner cancels. No surge pricing, ever — not even at Diwali.</span>
+        <span style="font-size: 14.5px; color: #3F4553; line-height: 1.55">Shown before booking. GST included. Paid in the app only when the trip starts, so there is never anything to refund. No surge pricing, ever — not even at Diwali.</span>
       </div>
       <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 8px">
         <span style="font-size: 16px; font-weight: 700">Simple maths</span>
-        <span style="font-size: 14.5px; color: #3F4553; line-height: 1.55">Every 1 lakh paid seats a month at ₹19 ≈ ₹19 lakh a month before GST, payment and insurance costs. Later revenue: company commute circles (B2B), optional higher insurance cover.</span>
+        <span style="font-size: 14.5px; color: #3F4553; line-height: 1.55">When the fee is switched on: every 1 lakh seats a month at ₹19 ≈ ₹19 lakh a month before GST, payment and insurance costs. Later revenue: company commute circles (B2B), optional higher insurance cover.</span>
       </div>
     </div>
   </section>
@@ -123,12 +123,12 @@ class Component extends DCLogic {
     const numDark = "width: 36px; height: 36px; border-radius: 50%; background: #E07B39; color: #1C2230; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; flex-shrink: 0";
     const numLight = "width: 36px; height: 36px; border-radius: 50%; background: #1C2230; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; flex-shrink: 0";
     const raw = [
-      { title: "No verification, no ride", text: "Parichay: Aadhaar via DigiLocker + live face match for every member. Car owners add licence, RC, insurance and PUC checks. BlaBlaCar lets people ride with half-done checks; we never do.", why: "Fixes: ~30% of BlaBlaCar trips without an ID-verified driver", hero: true },
-      { title: "Live selfie every booking + Ride PIN", text: "A 5-second liveness selfie on each booking, shown to everyone in the car. At pickup: faces match, plate matches, then the PIN. Stops borrowed accounts and 'my cousin is driving today'.", why: "Nobody in India does this for carpools", hero: true },
+      { title: "No verification, no ride", text: "Sign up with just mobile and email; Govt ID via DigiLocker is required before the first booking, and a live selfie at every booking. Car owners add licence, RC, insurance and PUC checks. BlaBlaCar lets people ride with half-done checks; we never do.", why: "Fixes: ~30% of BlaBlaCar trips without an ID-verified driver", hero: true },
+      { title: "Live selfie every booking + face match at pickup", text: "A 5-second liveness selfie on each booking, shown to everyone in the car. At pickup: faces match and the number plate matches before anyone gets in. Stops borrowed accounts and 'my cousin is driving today'.", why: "Nobody in India does this for carpools", hero: true },
       { title: "Raksha: live trip safety", text: "Live location to family over WhatsApp (no app needed), alerts when the car leaves the route or stops too long, hold-to-SOS that reaches 112, a human desk and your contacts at once. SMS fallback on patchy highways.", why: "Fixes: no live location sharing on BlaBlaCar", hero: true },
-      { title: "Sakhi: built for women", text: "Women-only rides with women car owners, gender read from Aadhaar so it cannot be faked, same-gender seating, women-staffed SOS desk, night-ride protection.", why: "The ride families say yes to", hero: true },
-      { title: "Seat guarantee", text: "Money held in escrow. Car owner cancels late: full refund + ₹100 credit + we find another seat. Everyone's 'shows up %' is public; repeat offenders sink in search.", why: "Fixes: the #1 BlaBlaCar complaint", hero: false },
-      { title: "Fair-share price cap", text: "Seat price can never exceed fuel + tolls + a ₹4/km running cost, split among everyone in the car (₹770 max on Delhi–Jaipur). Keeps rides a legal cost-share and protects car owners from RTO fines.", why: "A legal shield and a trust signal", hero: false },
+      { title: "Sakhi: built for women", text: "Women-only rides with women car owners, gender read from the Govt ID so it cannot be faked, same-gender seating, women-staffed SOS desk, night-ride protection.", why: "The ride families say yes to", hero: true },
+      { title: "Rescue seat", text: "Nothing is charged until the trip starts. If a car owner cancels late or doesn't show, we offer the next verified seat at once. Everyone's reliability % is public.", why: "Fixes: the #1 BlaBlaCar complaint", hero: false },
+      { title: "One clear price", text: "Car owners set their own price. Passengers see one seat price — no fees, no add-ons, no haggling in chat.", why: "Trust without price control", hero: false },
       { title: "Milan points", text: "Curated pickup spots — petrol pumps, toll plazas, metro gates — rated for lighting, CCTV and washrooms. No more 'stand near the flyover'.", why: "Safer and faster pickups", hero: false },
       { title: "Bharat-first", text: "Hindi, Marathi, Tamil and more from day one. Voice search ('kal subah Jaipur'). Booking and tracking links work inside WhatsApp.", why: "Reaches the half of rides outside top corridors", hero: false },
       { title: "Trusted circles", text: "Verified office or college email circles for repeat routes like Gurugram–Delhi or Pune–Mumbai. Ride with people from your company first.", why: "Seeds supply and a B2B revenue line", hero: false },
@@ -161,11 +161,11 @@ class Component extends DCLogic {
       tiers,
       minor: [
         "Car owner pays ₹0, always",
-        "First 3 rides fee-free for new riders",
+        "No platform fee at launch",
         "Full number plate shown only after booking",
         "Masked calls — numbers never shared",
         "Trip selfies auto-deleted after 24 hours",
-        "Aadhaar number never stored",
+        "Govt ID number never stored",
         "Max 2 in the back option",
         "Luggage size shown per seat",
         "AC, music, smoking, pets, chattiness preferences",
@@ -188,8 +188,8 @@ class Component extends DCLogic {
       risks: [
         { risk: "Verification puts people off signing up", answer: "Make it 2 minutes with DigiLocker, do it once, and show the verified badge as a perk that gets requests accepted." },
         { risk: "BlaBlaCar copies the safety features", answer: "Our moat is the brand promise and community: women, families and company circles who choose 'safe' over 'free'." },
-        { risk: "Riders pay off-app to dodge ₹19", answer: "Seat guarantee, insurance and SOS only work on paid bookings; masked numbers make side deals harder." },
-        { risk: "State transport action", answer: "Fair-share cap, no commission from car owners, start in carpool-friendly states, keep legal counsel on retainer." },
+        { risk: "Riders pay cash off-app", answer: "SOS records, rescue seats and milestones only work on in-app UPI trips; masked numbers make side deals harder." },
+        { risk: "State transport action", answer: "Cost breakdown on every ride, no commission from car owners, start in carpool-friendly states, keep legal counsel on retainer." },
         { risk: "Chicken-and-egg supply", answer: "Launch on two corridors only, seed car owners from company circles, and keep the car owner side free forever." }
       ],
       metrics: [

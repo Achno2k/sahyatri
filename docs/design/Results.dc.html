@@ -11,11 +11,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#B9581C}a:hover{color:#8A3F12}
+a{color:#B9581C}a:hover{color:var(--sft2)}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F2EA; color: #1C2230; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
-  <div style="background: #1C2230; color: #F6F2EA; padding: 48px 16px 14px 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="{{tv}} width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="background: var(--navy); color: #F6F2EA; padding: 48px 16px 14px 16px; display: flex; flex-direction: column; gap: 14px">
     <div style="display: flex; align-items: center; gap: 10px">
       <a href="Find.dc.html" aria-label="Back to search" style="color: #F6F2EA; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center">
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
@@ -32,16 +32,23 @@ a{color:#B9581C}a:hover{color:#8A3F12}
     </div>
   </div>
 
+  <div style="display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--card); border-bottom: 1px solid var(--line)" role="group" aria-label="Sort rides">
+    <span style="font-size: 12px; font-weight: 600; color: var(--muted); flex-shrink: 0">Sort</span>
+    <sc-for list="{{sorts}}" as="so" hint-placeholder-count="3">
+      <button onClick="{{so.pick}}" aria-pressed="{{so.on}}" style="{{so.style}}">{{so.label}}</button>
+    </sc-for>
+  </div>
+
   <sc-if value="{{sakhiOn}}" hint-placeholder-val="{{ false }}">
-    <div style="background: #F4E6EF; color: #5E2246; padding: 10px 18px; font-size: 12.5px; line-height: 1.45; display: flex; gap: 10px; align-items: center">
+    <div style="background: var(--pkl); color: var(--pkt); padding: 10px 18px; font-size: 12.5px; line-height: 1.45; display: flex; gap: 10px; align-items: center">
       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M12 12v8M9 17h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
-      <span><b>Sakhi rides:</b> woman car owner, women co-travellers only. Gender comes from Aadhaar, not a profile setting.</span>
+      <span><b>Sakhi rides:</b> woman car owner, women co-travellers only. Gender comes from their Govt ID, not a profile setting.</span>
     </div>
   </sc-if>
 
   <div style="flex-grow: 1; overflow-y: auto; padding: 14px 14px 20px 14px; display: flex; flex-direction: column; gap: 12px">
     <sc-for list="{{rides}}" as="r" hint-placeholder-count="3">
-      <a href="Detail.dc.html" style="display: flex; flex-direction: column; gap: 12px; background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 14px; text-decoration: none; color: #1C2230">
+      <a href="Detail.dc.html" style="display: flex; flex-direction: column; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; text-decoration: none; color: var(--ink)">
         <div style="display: flex; justify-content: space-between; align-items: flex-start">
           <div style="display: flex; gap: 10px">
             <div style="display: flex; flex-direction: column; justify-content: space-between; font-size: 15px; font-weight: 700; gap: 14px">
@@ -49,63 +56,106 @@ a{color:#B9581C}a:hover{color:#8A3F12}
               <span>{{r.arr}}</span>
             </div>
             <div style="display: flex; flex-direction: column; align-items: center; padding: 5px 0">
-              <span style="width: 8px; height: 8px; border-radius: 50%; border: 2px solid #1C2230; box-sizing: border-box"></span>
-              <span style="width: 2px; flex-grow: 1; background: #D9D2C5"></span>
+              <span style="width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--navyline); box-sizing: border-box"></span>
+              <span style="width: 2px; flex-grow: 1; background: var(--line3)"></span>
               <span style="width: 8px; height: 8px; border-radius: 2px; background: #B9581C"></span>
             </div>
-            <div style="display: flex; flex-direction: column; justify-content: space-between; gap: 14px; font-size: 13px; color: #3F4553">
+            <div style="display: flex; flex-direction: column; justify-content: space-between; gap: 14px; font-size: 13px; color: var(--ink2)">
               <span>{{r.from}}</span>
               <span>{{r.to}}</span>
             </div>
           </div>
           <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px">
             <span style="font-size: 19px; font-weight: 700">₹{{r.price}}</span>
-            <span style="font-size: 11px; color: #5B6270">+ ₹19 fee</span>
+            <span style="font-size: 11px; color: var(--muted)">per seat</span>
           </div>
         </div>
 
-        <div style="height: 1px; background: #EEE8DE"></div>
+        <div style="height: 1px; background: var(--line2)"></div>
 
         <div style="display: flex; align-items: center; gap: 10px">
           <span style="{{r.avatarStyle}}">{{r.init}}</span>
           <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1; min-width: 0">
-            <span style="font-size: 14px; font-weight: 600">{{r.name}} <span style="font-weight: 500; color: #5B6270">· {{r.rating}} ★ · {{r.trips}} rides</span></span>
-            <span style="font-size: 12px; color: #1F5139; font-weight: 600">Shows up {{r.rel}} · ID, face, DL &amp; RC verified</span>
+            <span style="font-size: 14px; font-weight: 600">{{r.name}} <span style="font-weight: 500; color: var(--muted)">· {{r.rating}} ★ · {{r.trips}} rides</span></span>
+            <span style="font-size: 12px; color: var(--gt); font-weight: 600">Reliability {{r.rel}} · Govt ID, DL &amp; RC verified</span>
           </div>
         </div>
 
         <div style="display: flex; flex-wrap: wrap; gap: 6px">
           <sc-if value="{{r.sakhi}}" hint-placeholder-val="{{ false }}">
-            <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #F4E6EF; color: #5E2246; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center">Sakhi ride</span>
+            <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: var(--pkl); color: var(--pkt); font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center">Sakhi ride</span>
           </sc-if>
-          <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #F1ECE3; color: #3F4553; font-size: 11.5px; font-weight: 500; display: inline-flex; align-items: center">{{r.car}}</span>
-          <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #F1ECE3; color: #3F4553; font-size: 11.5px; font-weight: 500; display: inline-flex; align-items: center">In car: {{r.mix}}</span>
-          <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #F5E6D8; color: #6E3210; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center">{{r.seats}}</span>
+          <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: var(--chip); color: var(--ink2); font-size: 11.5px; font-weight: 500; display: inline-flex; align-items: center">{{r.car}}</span>
+          <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: var(--chip); color: var(--ink2); font-size: 11.5px; font-weight: 500; display: inline-flex; align-items: center">In car: {{r.mix}}</span>
+          <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: var(--sfl); color: var(--sft); font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center">{{r.seats}}</span>
+          <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: var(--chip); color: var(--ink2); font-size: 11.5px; font-weight: 500; display: inline-flex; align-items: center">{{r.rulesText}}</span>
+          <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: var(--chip); color: var(--ink2); font-size: 11.5px; font-weight: 500; display: inline-flex; align-items: center">Pickup {{r.km}} km from you</span>
         </div>
       </a>
     </sc-for>
 
     <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
-      <div style="background: #FFFFFF; border: 1px dashed #C9C1B3; border-radius: 16px; padding: 20px; text-align: center; display: flex; flex-direction: column; gap: 8px">
+      <div style="background: var(--card); border: 1px dashed var(--line4); border-radius: 16px; padding: 20px; text-align: center; display: flex; flex-direction: column; gap: 8px">
         <span style="font-size: 15px; font-weight: 600">No rides match all filters</span>
-        <span style="font-size: 13px; color: #5B6270">Turn on a ride alert and we will ping you the moment a verified car owner posts this route.</span>
+        <span style="font-size: 13px; color: var(--muted)">Turn on a ride alert and we will ping you the moment a verified car owner posts this route.</span>
+        <button onClick="{{toggleAlert}}" aria-pressed="{{alertPressed}}" style="{{alertStyle}}">{{alertLabel}}</button>
+        <button onClick="{{clearFilters}}" style="border: none; background: none; color: var(--sft2); font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; padding: 4px">Clear filters</button>
       </div>
     </sc-if>
 
-    <div style="display: flex; gap: 10px; align-items: center; justify-content: center; padding: 8px; font-size: 12px; color: #5B6270">
+    <div style="display: flex; gap: 10px; align-items: center; justify-content: center; padding: 8px; font-size: 12px; color: var(--muted)">
       <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6l7-3z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"></path></svg>
       Unverified members never appear. Sakhi rides are shown only to women.
     </div>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 390, "height": 844}}'>
 class Component extends DCLogic {
-  constructor(props) {
-    super(props);
-    this.state = { sakhi: false, back2: false, instant: false, ev: false };
+  _themeName() {
+    const st = this.state || {};
+    if (st._theme === "dark" || st._theme === "light") return st._theme;
+    let t = null;
+    try { t = window.localStorage.getItem("sahyatri-theme"); } catch (e) {}
+    if (t === "dark" || t === "light") return t;
+    return this.props.theme === "dark" ? "dark" : "light";
+  }
+  _setTheme(t) {
+    try { window.localStorage.setItem("sahyatri-theme", t); } catch (e) {}
+    this.setState({ _theme: t });
+  }
+  _themeVars(t) {
+    const T = {"bg": ["#F6F2EA", "#12151C"], "card": ["#FFFFFF", "#1C212B"], "card2": ["#FBF9F5", "#181C25"], "chip": ["#F1ECE3", "#262C37"], "chip2": ["#EDE7DC", "#20252F"], "chip3": ["#E6E9EF", "#2A303C"], "ink": ["#1C2230", "#ECE8E0"], "ink2": ["#3F4553", "#C9CED6"], "muted": ["#5B6270", "#A3AAB6"], "navy": ["#1C2230", "#0B0E14"], "navyline": ["#1C2230", "#ECE8E0"], "line": ["#E4DED3", "#2E3542"], "line2": ["#EEE8DE", "#262C37"], "line3": ["#D9D2C5", "#3A4150"], "line4": ["#C9C1B3", "#4A5262"], "sfl": ["#F5E6D8", "#3A2A1F"], "sft": ["#6E3210", "#F3C9A6"], "sft2": ["#8A3F12", "#F3C9A6"], "sft3": ["#4F240A", "#F7D9C0"], "sfln": ["#E9CDB4", "#5A4030"], "gl": ["#E3F0E8", "#1C3328"], "gt": ["#1F5139", "#9FD3B5"], "gt2": ["#1F3B2D", "#CFE8DA"], "gln": ["#A9D3BC", "#2D6A4F"], "gl2": ["#F1F8F4", "#18291F"], "pkl": ["#F4E6EF", "#3A2030"], "pkt": ["#5E2246", "#F2B8D4"], "rl": ["#FBEDEB", "#3A1D1B"], "rt": ["#8C1D18", "#FFB4AB"], "rt2": ["#6B1712", "#FFD2CC"], "rln": ["#E8C4C0", "#5A2B27"], "ph": ["#DCD3C4", "#2A303C"], "pkbg": ["#FDF1F5", "#1A0F16"], "pkink": ["#3A0D26", "#F7E3EC"], "pk2": ["#F8D7E3", "#3A2030"], "pk3": ["#FCE4EC", "#3A2030"], "pkln": ["#F3C6D6", "#4A2A3C"], "pkln3": ["#E8A7BF", "#6A3A52"], "pkln2": ["#F6E1E9", "#3A2030"], "pkm": ["#7A3A5C", "#D9A6BF"], "pki2": ["#5E1238", "#EBC3D5"], "pks": ["#8E0F42", "#FF8FB8"], "pkh": ["#4A1033", "#FFD1E2"]};
+    return Object.keys(T).map((k) => "--" + k + ": " + T[k][t === "dark" ? 1 : 0]).join("; ") + ";";
   }
   renderVals() {
+    if (!this._themeHooked) {
+      this._themeHooked = true;
+      try { window.addEventListener("storage", (e) => { if (e.key === "sahyatri-theme") this.forceUpdate(); }); } catch (e) {}
+    }
+    const t = this._themeName();
+    const v = this._rv();
+    const on = "height: 42px; border-radius: 12px; border: 2px solid #B9581C; background: var(--sfl); color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit";
+    const off = "height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit";
+    return Object.assign(v, {
+      tv: this._themeVars(t),
+      isDark: t === "dark",
+      isLight: t !== "dark",
+      isDarkText: t === "dark" ? "true" : "false",
+      isLightText: t !== "dark" ? "true" : "false",
+      themeAria: t === "dark" ? "Switch to light theme" : "Switch to dark theme",
+      toggleTheme: () => this._setTheme(t === "dark" ? "light" : "dark"),
+      setLight: () => this._setTheme("light"),
+      setDark: () => this._setTheme("dark"),
+      lightBtn: t !== "dark" ? on : off,
+      darkBtn: t === "dark" ? on : off
+    });
+  }
+  constructor(props) {
+    super(props);
+    this.state = { sakhi: false, back2: false, instant: false, ev: false, pets: false, nosmoke: false, sort: "early", alert: false };
+  }
+  _rv() {
     const s = this.state;
     const all = [
       { dep: "06:30", arr: "11:40", from: "HP pump, Dhaula Kuan", to: "Narayan Singh Circle", price: 690, init: "AM", name: "Arjun M.", rating: "4.8", trips: 126, rel: "98%", car: "Maruti Ciaz · AC", mix: "1 woman, 1 man", seats: "1 seat left", sakhi: false, back2: true, instant: true, ev: false, f: false },
@@ -114,29 +164,62 @@ class Component extends DCLogic {
       { dep: "09:30", arr: "14:30", from: "Rajiv Chowk, Gurugram", to: "Ajmeri Gate", price: 700, init: "DS", name: "Deepa S.", rating: "5.0", trips: 29, rel: "100%", car: "Honda City · AC", mix: "empty so far", seats: "3 seats left", sakhi: false, back2: true, instant: true, ev: false, f: true },
       { dep: "14:00", arr: "19:10", from: "Mahipalpur", to: "Narayan Singh Circle", price: 660, init: "IK", name: "Imran K.", rating: "4.8", trips: 89, rel: "99%", car: "Toyota Innova · CNG", mix: "2 women, 1 man", seats: "2 seats left", sakhi: false, back2: true, instant: false, ev: true, f: false }
     ];
+    const extra = {
+      AM: { pets: "no", smoke: "no", km: 4.2 },
+      PN: { pets: "yes", smoke: "no", km: 14 },
+      RS: { pets: "ask", smoke: "breaks", km: 11 },
+      DS: { pets: "yes", smoke: "no", km: 18 },
+      IK: { pets: "no", smoke: "no", km: 6.5 }
+    };
+    const petText = { yes: "Pets OK", ask: "Pets: ask first", no: "No pets" };
+    const smokeText = { no: "No smoking", breaks: "Smoke breaks outside" };
+    const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+    const sorter = {
+      early: (a, b) => toMin(a.dep) - toMin(b.dep),
+      price: (a, b) => a.price - b.price,
+      near: (a, b) => a.km - b.km
+    }[s.sort];
     const rides = all
-      .filter((r) => (!s.sakhi || r.sakhi) && (!s.back2 || r.back2) && (!s.instant || r.instant) && (!s.ev || r.ev))
+      .map((r) => ({ ...r, ...(extra[r.init] || { pets: "no", smoke: "no", km: 10 }) }))
+      .map((r) => ({ ...r, rulesText: petText[r.pets] + " · " + smokeText[r.smoke] }))
+      .filter((r) => (!s.sakhi || r.sakhi) && (!s.back2 || r.back2) && (!s.instant || r.instant) && (!s.ev || r.ev) && (!s.pets || r.pets === "yes") && (!s.nosmoke || r.smoke === "no"))
+      .sort(sorter)
       .map((r) => ({
         ...r,
         avatarStyle: r.f
-          ? "width: 40px; height: 40px; border-radius: 50%; background: #F4E6EF; color: #5E2246; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0"
-          : "width: 40px; height: 40px; border-radius: 50%; background: #E6E9EF; color: #1C2230; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0"
+          ? "width: 40px; height: 40px; border-radius: 50%; background: var(--pkl); color: var(--pkt); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0"
+          : "width: 40px; height: 40px; border-radius: 50%; background: var(--chip3); color: var(--ink); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0"
       }));
     const chipOn = "flex-shrink: 0; height: 34px; padding: 0 13px; border-radius: 17px; border: 1px solid #E07B39; background: #E07B39; color: #1C2230; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit";
     const chipOff = "flex-shrink: 0; height: 34px; padding: 0 13px; border-radius: 17px; border: 1px solid #4A5366; background: transparent; color: #F6F2EA; font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit";
     const filters = [
       { key: "back2", label: "Max 2 in back" },
       { key: "instant", label: "Instant booking" },
-      { key: "ev", label: "EV / CNG" }
+      { key: "ev", label: "EV / CNG" },
+      { key: "pets", label: "Pets OK" },
+      { key: "nosmoke", label: "No smoking" }
     ].map((f) => ({
       ...f,
       pressed: s[f.key] ? "true" : "false",
       style: s[f.key] ? chipOn : chipOff,
       toggle: () => this.setState({ [f.key]: !s[f.key] })
     }));
+    const sOn = "height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid var(--navyline); background: var(--navy); color: #FFFFFF; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit";
+    const sOff = "height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit";
+    const sorts = [
+      { id: "early", label: "Earliest" },
+      { id: "price", label: "Lowest price" },
+      { id: "near", label: "Nearest pickup" }
+    ].map((o) => ({ label: o.label, on: s.sort === o.id ? "true" : "false", style: s.sort === o.id ? sOn : sOff, pick: () => this.setState({ sort: o.id }) }));
     return {
       rides,
       filters,
+      sorts,
+      toggleAlert: () => this.setState({ alert: !s.alert }),
+      alertPressed: s.alert ? "true" : "false",
+      alertLabel: s.alert ? "Ride alert on · Delhi → Jaipur, Mon 26 Oct" : "Turn on ride alert",
+      alertStyle: "align-self: center; height: 42px; padding: 0 16px; border-radius: 12px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; " + (s.alert ? "border: 1px solid #2D6A4F; background: var(--gl); color: var(--gt)" : "border: none; background: #B9581C; color: #FFFFFF"),
+      clearFilters: () => this.setState({ sakhi: false, back2: false, instant: false, ev: false, pets: false, nosmoke: false }),
       sakhiOn: s.sakhi,
       empty: rides.length === 0,
       countText: rides.length + (rides.length === 1 ? " verified ride" : " verified rides")

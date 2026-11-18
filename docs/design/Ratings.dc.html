@@ -11,44 +11,44 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#B9581C}a:hover{color:#8A3F12}
+a{color:#B9581C}a:hover{color:var(--sft2)}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F2EA; color: #1C2230; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div style="{{tv}} width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
   <div style="padding: 48px 16px 8px 16px; display: flex; align-items: center; gap: 8px">
-    <a href="Detail.dc.html" aria-label="Back to the ride" style="color: #1C2230; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center">
+    <a href="Detail.dc.html" aria-label="Back to the ride" style="color: var(--ink); width: 36px; height: 36px; display: flex; align-items: center; justify-content: center">
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
     </a>
     <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 26px">Arjun's ratings</h1>
   </div>
 
   <div style="flex-grow: 1; min-height: 0; overflow-y: auto; padding: 8px 14px 16px 14px; display: flex; flex-direction: column; gap: 12px">
-    <section aria-label="Summary" style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 16px; display: flex; gap: 16px; align-items: center">
+    <section aria-label="Summary" style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; gap: 16px; align-items: center">
       <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0; width: 92px">
         <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 44px; font-weight: 700; line-height: 1">4.8</span>
-        <span style="font-size: 12px; color: #5B6270; text-align: center">from 118 ratings</span>
+        <span style="font-size: 12px; color: var(--muted); text-align: center">from 118 ratings</span>
       </div>
       <div style="display: flex; flex-direction: column; gap: 5px; flex-grow: 1">
         <sc-for list="{{bars}}" as="b" hint-placeholder-count="5">
           <div style="display: flex; align-items: center; gap: 8px; font-size: 12px">
-            <span style="width: 12px; color: #3F4553">{{b.star}}</span>
-            <span style="flex-grow: 1; height: 8px; border-radius: 4px; background: #EEE8DE; overflow: hidden"><span style="display: block; height: 8px; background: #B9581C; width: {{b.pct}}%"></span></span>
-            <span style="width: 22px; text-align: right; color: #5B6270">{{b.count}}</span>
+            <span style="width: 12px; color: var(--ink2)">{{b.star}}</span>
+            <span style="flex-grow: 1; height: 8px; border-radius: 4px; background: var(--line2); overflow: hidden"><span style="display: block; height: 8px; background: #B9581C; width: {{b.pct}}%"></span></span>
+            <span style="width: 22px; text-align: right; color: var(--muted)">{{b.count}}</span>
           </div>
         </sc-for>
       </div>
     </section>
 
-    <div style="display: flex; gap: 10px; align-items: flex-start; background: #E3F0E8; border-radius: 14px; padding: 12px 14px">
-      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#1F5139" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-      <span style="font-size: 12.5px; color: #1F5139; line-height: 1.45"><b>118 of 126 passengers rated.</b> The other 8 didn't, and we never fill in stars for them. No safety reports in 126 rides.</span>
+    <div style="display: flex; gap: 10px; align-items: flex-start; background: var(--gl); border-radius: 14px; padding: 12px 14px">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#1F5139" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--gt)"></path></svg>
+      <span style="font-size: 12.5px; color: var(--gt); line-height: 1.45"><b>118 of 126 passengers rated.</b> The other 8 didn't, and we never fill in stars for them. No safety reports in 126 rides.</span>
     </div>
 
-    <section aria-label="What passengers say" style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
-      <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #5B6270">WHAT PASSENGERS SAY</span>
+    <section aria-label="What passengers say" style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--muted)">WHAT PASSENGERS SAY</span>
       <div style="display: flex; flex-wrap: wrap; gap: 8px">
         <sc-for list="{{tags}}" as="t" hint-placeholder-count="5">
-          <span style="height: 30px; padding: 0 11px; border-radius: 15px; background: #F1ECE3; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px"><b>{{t.pct}}</b> {{t.label}}</span>
+          <span style="height: 30px; padding: 0 11px; border-radius: 15px; background: var(--chip); font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px"><b>{{t.pct}}</b> {{t.label}}</span>
         </sc-for>
       </div>
     </section>
@@ -60,27 +60,27 @@ a{color:#B9581C}a:hover{color:#8A3F12}
     </div>
 
     <sc-for list="{{reviews}}" as="r" hint-placeholder-count="3">
-      <div style="background: #FFFFFF; border: 1px solid #E4DED3; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+      <div style="background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
         <div style="display: flex; align-items: center; gap: 10px">
           <span style="{{r.avatar}}">{{r.init}}</span>
           <span style="display: flex; flex-direction: column; gap: 1px; flex-grow: 1">
             <span style="font-size: 14px; font-weight: 600">{{r.name}}</span>
-            <span style="font-size: 11.5px; color: #5B6270">{{r.trip}}</span>
+            <span style="font-size: 11.5px; color: var(--muted)">{{r.trip}}</span>
           </span>
-          <span style="font-size: 13px; font-weight: 700; color: #8A3F12">{{r.stars}} ★</span>
+          <span style="font-size: 13px; font-weight: 700; color: var(--sft2)">{{r.stars}} ★</span>
         </div>
         <span style="font-size: 13.5px; line-height: 1.5">{{r.text}}</span>
-        <span style="font-size: 11px; color: #1F5139; font-weight: 600">GPS-verified trip</span>
+        <span style="font-size: 11px; color: var(--gt); font-weight: 600">GPS-verified trip</span>
         <sc-if value="{{r.hasReply}}" hint-placeholder-val="{{ false }}">
-          <div style="background: #F6F2EA; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px">
-            <span style="font-size: 11.5px; font-weight: 700; color: #3F4553">Arjun replied</span>
-            <span style="font-size: 12.5px; color: #3F4553; line-height: 1.45">{{r.reply}}</span>
+          <div style="background: var(--bg); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 11.5px; font-weight: 700; color: var(--ink2)">Arjun replied</span>
+            <span style="font-size: 12.5px; color: var(--ink2); line-height: 1.45">{{r.reply}}</span>
           </div>
         </sc-if>
       </div>
     </sc-for>
 
-    <section aria-label="How ratings work" style="background: #1C2230; color: #F6F2EA; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+    <section aria-label="How ratings work" style="background: var(--navy); color: #F6F2EA; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
       <span style="font-size: 15px; font-weight: 700">How Sahyatri ratings work</span>
       <sc-for list="{{rules}}" as="ru" hint-placeholder-count="4">
         <span style="font-size: 12.5px; color: #C9CED6; line-height: 1.45">• {{ru}}</span>
@@ -89,18 +89,57 @@ a{color:#B9581C}a:hover{color:#8A3F12}
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 390, "height": 844}}'>
 class Component extends DCLogic {
+  _themeName() {
+    const st = this.state || {};
+    if (st._theme === "dark" || st._theme === "light") return st._theme;
+    let t = null;
+    try { t = window.localStorage.getItem("sahyatri-theme"); } catch (e) {}
+    if (t === "dark" || t === "light") return t;
+    return this.props.theme === "dark" ? "dark" : "light";
+  }
+  _setTheme(t) {
+    try { window.localStorage.setItem("sahyatri-theme", t); } catch (e) {}
+    this.setState({ _theme: t });
+  }
+  _themeVars(t) {
+    const T = {"bg": ["#F6F2EA", "#12151C"], "card": ["#FFFFFF", "#1C212B"], "card2": ["#FBF9F5", "#181C25"], "chip": ["#F1ECE3", "#262C37"], "chip2": ["#EDE7DC", "#20252F"], "chip3": ["#E6E9EF", "#2A303C"], "ink": ["#1C2230", "#ECE8E0"], "ink2": ["#3F4553", "#C9CED6"], "muted": ["#5B6270", "#A3AAB6"], "navy": ["#1C2230", "#0B0E14"], "navyline": ["#1C2230", "#ECE8E0"], "line": ["#E4DED3", "#2E3542"], "line2": ["#EEE8DE", "#262C37"], "line3": ["#D9D2C5", "#3A4150"], "line4": ["#C9C1B3", "#4A5262"], "sfl": ["#F5E6D8", "#3A2A1F"], "sft": ["#6E3210", "#F3C9A6"], "sft2": ["#8A3F12", "#F3C9A6"], "sft3": ["#4F240A", "#F7D9C0"], "sfln": ["#E9CDB4", "#5A4030"], "gl": ["#E3F0E8", "#1C3328"], "gt": ["#1F5139", "#9FD3B5"], "gt2": ["#1F3B2D", "#CFE8DA"], "gln": ["#A9D3BC", "#2D6A4F"], "gl2": ["#F1F8F4", "#18291F"], "pkl": ["#F4E6EF", "#3A2030"], "pkt": ["#5E2246", "#F2B8D4"], "rl": ["#FBEDEB", "#3A1D1B"], "rt": ["#8C1D18", "#FFB4AB"], "rt2": ["#6B1712", "#FFD2CC"], "rln": ["#E8C4C0", "#5A2B27"], "ph": ["#DCD3C4", "#2A303C"], "pkbg": ["#FDF1F5", "#1A0F16"], "pkink": ["#3A0D26", "#F7E3EC"], "pk2": ["#F8D7E3", "#3A2030"], "pk3": ["#FCE4EC", "#3A2030"], "pkln": ["#F3C6D6", "#4A2A3C"], "pkln3": ["#E8A7BF", "#6A3A52"], "pkln2": ["#F6E1E9", "#3A2030"], "pkm": ["#7A3A5C", "#D9A6BF"], "pki2": ["#5E1238", "#EBC3D5"], "pks": ["#8E0F42", "#FF8FB8"], "pkh": ["#4A1033", "#FFD1E2"]};
+    return Object.keys(T).map((k) => "--" + k + ": " + T[k][t === "dark" ? 1 : 0]).join("; ") + ";";
+  }
+  renderVals() {
+    if (!this._themeHooked) {
+      this._themeHooked = true;
+      try { window.addEventListener("storage", (e) => { if (e.key === "sahyatri-theme") this.forceUpdate(); }); } catch (e) {}
+    }
+    const t = this._themeName();
+    const v = this._rv();
+    const on = "height: 42px; border-radius: 12px; border: 2px solid #B9581C; background: var(--sfl); color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit";
+    const off = "height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit";
+    return Object.assign(v, {
+      tv: this._themeVars(t),
+      isDark: t === "dark",
+      isLight: t !== "dark",
+      isDarkText: t === "dark" ? "true" : "false",
+      isLightText: t !== "dark" ? "true" : "false",
+      themeAria: t === "dark" ? "Switch to light theme" : "Switch to dark theme",
+      toggleTheme: () => this._setTheme(t === "dark" ? "light" : "dark"),
+      setLight: () => this._setTheme("light"),
+      setDark: () => this._setTheme("dark"),
+      lightBtn: t !== "dark" ? on : off,
+      darkBtn: t === "dark" ? on : off
+    });
+  }
   constructor(props) {
     super(props);
     this.state = { filter: "all" };
   }
-  renderVals() {
+  _rv() {
     const s = this.state;
     const counts = [[5, 100], [4, 14], [3, 3], [2, 0], [1, 1]];
     const bars = counts.map(([star, c]) => ({ star: String(star), count: String(c), pct: String(c) }));
-    const fem = "width: 36px; height: 36px; border-radius: 50%; background: #F4E6EF; color: #5E2246; display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 700; flex-shrink: 0";
-    const male = "width: 36px; height: 36px; border-radius: 50%; background: #E6E9EF; color: #1C2230; display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 700; flex-shrink: 0";
+    const fem = "width: 36px; height: 36px; border-radius: 50%; background: var(--pkl); color: var(--pkt); display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 700; flex-shrink: 0";
+    const male = "width: 36px; height: 36px; border-radius: 50%; background: var(--chip3); color: var(--ink); display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 700; flex-shrink: 0";
     const all = [
       { init: "AN", name: "Anjali N.", f: true, recent: true, trip: "Delhi → Jaipur · 18 Oct", stars: 5, text: "Calm driving, stopped for tea at Behror, and dropped me right at the auto stand. Felt completely safe.", reply: "" },
       { init: "VK", name: "Vikram K.", f: false, recent: true, trip: "Delhi → Jaipur · 4 Oct", stars: 5, text: "On time to the minute. Good music, AC on, no rush.", reply: "" },
@@ -110,8 +149,8 @@ class Component extends DCLogic {
     const reviews = all
       .filter((r) => s.filter === "all" || (s.filter === "women" && r.f) || (s.filter === "recent" && r.recent))
       .map((r) => ({ ...r, stars: String(r.stars), avatar: r.f ? fem : male, hasReply: !!r.reply }));
-    const on = "height: 36px; padding: 0 13px; border-radius: 18px; border: 1px solid #1C2230; background: #1C2230; color: #FFFFFF; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit";
-    const off = "height: 36px; padding: 0 13px; border-radius: 18px; border: 1px solid #E4DED3; background: #FFFFFF; color: #1C2230; font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit";
+    const on = "height: 36px; padding: 0 13px; border-radius: 18px; border: 1px solid var(--navyline); background: var(--navy); color: #FFFFFF; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit";
+    const off = "height: 36px; padding: 0 13px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit";
     const filters = [
       { id: "all", label: "All" },
       { id: "women", label: "From women" },
