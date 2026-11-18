@@ -9,7 +9,7 @@ import '../../../core/routes.dart';
 import '../../../core/theme.dart';
 import '../../inbox/data/chat_repository.dart';
 import '../../profile/presentation/profile_screen.dart' show SectionLabel, confirm;
-import '../../trip/data/trip_models.dart' show TripPhase;
+import '../../trip/data/trip_repo.dart' show TripPhase, tripChangesProvider;
 import '../data/rides_repo.dart';
 import 'widgets.dart';
 
@@ -51,6 +51,8 @@ class MyRideScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final repo = ref.read(ridesRepoProvider);
+    // Trip phase changes (heading, start, end, cancel, auto-complete) and /ws reconnects.
+    ref.listen(tripChangesProvider(id), (_, _) => _refresh(ref));
     Future<void> act(Future<void> Function() call) async {
       if (await runAction(context, call)) _refresh(ref);
     }
