@@ -23,4 +23,7 @@ abstract final class Routes {
 
   /// Driver's view of one published ride with its requests (rides feature).
   static String myRide(String id) => '$rides/ride/$id';
+
+  /// Owner's trip screen for a ride: heading, start, end (trip feature).
+  static String ownerTrip(String rideId) => '${myRide(rideId)}/trip';
 }
