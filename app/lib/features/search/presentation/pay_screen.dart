@@ -8,6 +8,7 @@ import '../../../core/format.dart';
 import '../../../core/routes.dart';
 import '../../../core/theme.dart';
 import '../application/booking_api.dart';
+import '../../trip/data/trip_repo.dart' show feeEnabledProvider;
 import '../../../core/widgets/ink_header.dart';
 import 'ride_card.dart';
 
@@ -16,6 +17,7 @@ final _bookingProvider = FutureProvider.autoDispose.family<Json, String>(
 );
 
 /// Pays the booking fee for an awaiting_payment booking, then shows the outcome.
+/// With the fee switch off there is no checkout: it only points to the booking.
 class PayScreen extends ConsumerWidget {
   const PayScreen({super.key, required this.bookingId});
   final String bookingId;
@@ -26,6 +28,23 @@ class PayScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [const InkHeader(title: 'Booking'), Expanded(child: child)],
         );
+    final feeOn = ref.watch(feeEnabledProvider);
+    if (!feeOn.hasValue) return Scaffold(body: plain(const Center(child: CircularProgressIndicator())));
+    if (feeOn.value != true) {
+      return Scaffold(
+        body: plain(
+          Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('No payment is needed in the app.'),
+                TextButton(onPressed: () => context.go(Routes.booking(bookingId)), child: const Text('View booking')),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       body: ref.watch(_bookingProvider(bookingId)).when(
             data: (b) => _Pay(booking: b, reload: () => ref.invalidate(_bookingProvider(bookingId))),

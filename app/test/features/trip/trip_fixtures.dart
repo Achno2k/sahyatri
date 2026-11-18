@@ -81,6 +81,7 @@ class FakeSocket implements LiveSocket {
   @override
   Future<void> close() async => _ctl.close();
   void push(Map<String, Object?> frame) => _ctl.add(jsonEncode(frame));
+  bool get closed => _ctl.isClosed;
 }
 
 /// Overrides that make every /ws connection a [FakeSocket] collected in [sockets].

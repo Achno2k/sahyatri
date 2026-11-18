@@ -11,6 +11,7 @@ import '../../support/fake_api.dart';
 import 'trip_fixtures.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized(); // the fee switch listens to app lifecycle
   test('snapshot parses the contract shape', () {
     final s = LiveSnapshot.fromJson(liveJson(phase: 'heading', point: true, passengers: true));
     expect(s.phase, TripPhase.heading);

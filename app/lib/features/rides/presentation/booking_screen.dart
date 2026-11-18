@@ -6,14 +6,15 @@ import '../../../core/format.dart';
 import '../../../core/routes.dart';
 import '../../../core/theme.dart';
 import '../../profile/presentation/profile_screen.dart' show confirm;
-import '../../trip/data/trip_models.dart' show MeetPoint, TripPhase;
+import '../../trip/data/trip_repo.dart' show MeetPoint, TripPhase, feeEnabledProvider, tripChangesProvider;
 import '../../trip/presentation/trip_map.dart';
 import '../../trip/presentation/widgets.dart';
 import '../data/rides_repo.dart';
 import 'widgets.dart';
 
 /// Routes.booking(id): the passenger's booking. Once confirmed: exact pickup spot, Open in Maps,
-/// Track owner while the owner is heading, live trip once started.
+/// Track owner while the owner is heading, live trip once started (follows /ws phase changes).
+/// Fee and refund lines only while the fee switch (GET /config) is on.
 class BookingScreen extends ConsumerWidget {
   const BookingScreen({super.key, required this.id});
   final String id;
@@ -26,10 +27,17 @@ class BookingScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Theme.of(context).textTheme;
+    final booking = ref.watch(bookingProvider(id));
+    final feeOn = ref.watch(feeEnabledProvider).value ?? false;
+    // While confirmed, follow the ride's trip phase on /ws (Track owner, Follow live trip).
+    final b0 = booking.valueOrNull;
+    final rideId = b0?.status == 'confirmed' ? b0!.ride.id : null;
+    if (rideId != null) ref.listen(tripChangesProvider(rideId), (_, _) => _refresh(ref));
     return Scaffold(
       appBar: AppBar(title: const Text('Your booking')),
-      body: asyncBody(ref.watch(bookingProvider(id)), () => _refresh(ref), (b) {
-        final exact = b.pickup != null && (b.status == 'confirmed' || b.status == 'completed');
+      body: asyncBody(booking, () => _refresh(ref), (b) {
+        // Not while reloading: the old answer may be a booking that has since been cancelled.
+        final exact = !booking.isLoading && b.pickup != null && (b.status == 'confirmed' || b.status == 'completed');
         final phase = b.ride.tripPhase;
         final owner = b.ride.driverName;
         return RefreshIndicator(
@@ -48,8 +56,8 @@ class BookingScreen extends ConsumerWidget {
                       StatusChip(b.status),
                       const SizedBox(height: 10),
                       Text('${b.seats} seat${b.seats == 1 ? '' : 's'} · ${rupees(b.seatPricePaise)} per seat, paid to the driver'),
-                      if (b.feePaid) Text('Booking fee paid in app: ${rupees(b.feeTotalPaise)}'),
-                      if (b.refundPaise != null)
+                      if (feeOn && b.feePaid) Text('Booking fee paid in app: ${rupees(b.feeTotalPaise)}'),
+                      if (feeOn && b.refundPaise != null)
                         Text('Refund: ${rupees(b.refundPaise!)}', style: t.bodyMedium?.copyWith(color: AppColors.success)),
                     ],
                   ),
@@ -112,7 +120,7 @@ class BookingScreen extends ConsumerWidget {
                     final ok = await confirm(
                       context,
                       title: 'Cancel this booking?',
-                      body: b.feePaid
+                      body: feeOn && b.feePaid
                           ? 'Full refund of the booking fee 5 hours or more before departure; 50% after that for confirmed seats.'
                           : 'Your seat will be released and $owner will be told.',
                       action: 'Cancel booking',
