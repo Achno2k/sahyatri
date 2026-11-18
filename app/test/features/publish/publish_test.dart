@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sahyatri/core/api/token_store.dart';
 import 'package:sahyatri/core/map/app_map.dart';
 import 'package:sahyatri/core/widgets/place_field.dart';
+import 'package:sahyatri/features/publish/presentation/publish_screen.dart' show publishNow;
 
 import '../../support/app_harness.dart';
 import '../../support/fake_api.dart';
@@ -101,6 +102,15 @@ Future<void> throughRoute(WidgetTester tester) async {
   await pickPlace(tester, 'Going to', 'mu', 'Mumbai, Maharashtra');
   await tapVisible(tester, find.text('Dadar Railway Station'));
   await next(tester);
+}
+
+/// Fixes the publish clock at tomorrow [h]:[m]; returns a setter to move it.
+void Function(int h, int m) fakeClock(int h, int m) {
+  final t = DateTime.now();
+  void at(int h, int m) => publishNow = () => DateTime(t.year, t.month, t.day + 1, h, m);
+  at(h, m);
+  addTearDown(() => publishNow = DateTime.now);
+  return at;
 }
 
 void main() {
@@ -332,5 +342,138 @@ void main() {
     await tapVisible(tester, find.text('Instant'));
     await next(tester);
     expect(find.text('Ready to publish your ride?'), findsOneWidget);
+  });
+  testWidgets('nested pickup/drop errors from the server show on their step and clear when corrected', (tester) async {
+    Map<String, dynamic>? sent;
+    var posts = 0;
+    await openPublish(tester, post: (r) {
+      posts++;
+      sent = Map<String, dynamic>.from(r.data as Map);
+      if (posts == 1) {
+        return (422, envelope('validation_failed', 'Invalid input', {
+          'pickup.note': 'Pickup note is too long',
+          'pickup.name': 'too long',
+          'drop.note': 'Drop note is too long',
+        }));
+      }
+      return (201, rideJson(sent!));
+    });
+    await pickPlace(tester, 'Leaving from', 'pu', 'Pune, Maharashtra');
+    await tapVisible(tester, find.text('Shivajinagar Bus Stand'));
+    await tester.enterText(find.descendant(of: find.byKey(const Key('pickup_note')), matching: find.byType(TextField)), 'Long pickup');
+    await next(tester);
+    await pickPlace(tester, 'Going to', 'mu', 'Mumbai, Maharashtra');
+    await tapVisible(tester, find.text('Dadar Railway Station'));
+    await tester.enterText(find.descendant(of: find.byKey(const Key('drop_note')), matching: find.byType(TextField)), 'Long drop');
+    await next(tester);
+    for (var i = 0; i < 4; i++) {
+      await next(tester); // route, date, time, seats
+    }
+    await tester.enterText(find.byKey(const Key('price')), '300');
+    await next(tester);
+    await next(tester);
+    await tapVisible(tester, find.text('Publish ride'));
+
+    expect(find.text('Step 1 of 9 · Pickup'), findsOneWidget);
+    expect(find.text('Pickup note is too long'), findsOneWidget);
+    expect(find.text('name: Too long'), findsOneWidget);
+    await tester.enterText(find.descendant(of: find.byKey(const Key('pickup_note')), matching: find.byType(TextField)), 'Gate 1');
+    await tester.pumpAndSettle();
+    expect(find.text('Pickup note is too long'), findsNothing);
+    await tapVisible(tester, find.text('Shivajinagar Bus Stand'));
+    expect(find.text('name: Too long'), findsNothing);
+    await next(tester);
+
+    expect(find.text('Drop note is too long'), findsOneWidget);
+    await tester.enterText(find.descendant(of: find.byKey(const Key('drop_note')), matching: find.byType(TextField)), 'Auto stand');
+    await tester.pumpAndSettle();
+    expect(find.text('Drop note is too long'), findsNothing);
+    for (var i = 0; i < 7; i++) {
+      await next(tester); // drop, route, date, time, seats, price, booking
+    }
+    await tapVisible(tester, find.text('Publish ride'));
+    expect(posts, 2);
+    expect((sent!['pickup'] as Map)['note'], 'Gate 1');
+    expect((sent!['drop'] as Map)['note'], 'Auto stand');
+    expect(find.text('Your ride is live'), findsOneWidget);
+  });
+
+  testWidgets('an accepted default time stays put while the clock moves on', (tester) async {
+    final clock = fakeClock(7, 10); // tomorrow 07:10: earliest approval departure 13:10
+    Map<String, dynamic>? sent;
+    await openPublish(tester, post: (r) {
+      sent = Map<String, dynamic>.from(r.data as Map);
+      return (201, rideJson(sent!));
+    });
+    await throughRoute(tester);
+    await next(tester); // route
+    await next(tester); // date: tomorrow
+    expect(find.text('13:15'), findsOneWidget);
+    await next(tester); // accepts 13:15
+    clock(7, 16); // the default would now be 13:30
+    await next(tester); // seats
+    await tester.enterText(find.byKey(const Key('price')), '300');
+    await next(tester);
+    await next(tester);
+    expect(find.textContaining('· 13:15'), findsOneWidget);
+    await tapVisible(tester, find.text('Publish ride'));
+    final at = DateTime.parse(sent!['depart_at'] as String).toLocal();
+    expect((at.hour, at.minute), (13, 15));
+  });
+
+  testWidgets('back to the route step keeps the chosen second route', (tester) async {
+    Map<String, dynamic>? sent;
+    final api = await openPublish(tester, post: (r) {
+      sent = Map<String, dynamic>.from(r.data as Map);
+      return (201, rideJson(sent!));
+    });
+    await throughRoute(tester);
+    await tapVisible(tester, find.text('160 km · via NH48'));
+    await next(tester); // route
+    expect(find.text('When are you going?'), findsOneWidget);
+    await tapVisible(tester, find.byTooltip('Back'));
+    expect(find.text('Which route will you take?'), findsOneWidget);
+    expect(api.count('POST /places/route'), 2); // fresh ids
+    final map = tester.widget<AppMap>(find.byType(AppMap));
+    expect(map.routes.map((r) => (r.id, r.selected)), [(routeA, false), (routeB, true)]);
+    for (var i = 0; i < 4; i++) {
+      await next(tester); // route, date, time, seats
+    }
+    await tester.enterText(find.byKey(const Key('price')), '300');
+    await next(tester);
+    await next(tester);
+    await tapVisible(tester, find.text('Publish ride'));
+    expect(sent!['route_id'], routeB);
+  });
+
+  testWidgets('time picker: 23:59 is kept as chosen', (tester) async {
+    fakeClock(7, 10);
+    Map<String, dynamic>? sent;
+    await openPublish(tester, post: (r) {
+      sent = Map<String, dynamic>.from(r.data as Map);
+      return (201, rideJson(sent!));
+    });
+    await throughRoute(tester);
+    await next(tester); // route
+    await next(tester); // date: tomorrow
+    await tapVisible(tester, find.byKey(const Key('time')));
+    await tester.tap(find.byIcon(Icons.keyboard_outlined));
+    await tester.pumpAndSettle();
+    final fields = find.descendant(of: find.byType(Dialog), matching: find.byType(TextField));
+    await tester.enterText(fields.at(0), '11');
+    await tester.enterText(fields.at(1), '59');
+    await tester.tap(find.text('PM'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('23:59'), findsOneWidget);
+    await next(tester); // time
+    await next(tester); // seats
+    await tester.enterText(find.byKey(const Key('price')), '300');
+    await next(tester);
+    await next(tester);
+    expect(find.textContaining('· 23:59'), findsOneWidget);
+    await tapVisible(tester, find.text('Publish ride'));
+    final at = DateTime.parse(sent!['depart_at'] as String).toLocal();
+    expect((at.hour, at.minute), (23, 59));
   });
 }

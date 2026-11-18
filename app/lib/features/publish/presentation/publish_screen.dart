@@ -44,6 +44,26 @@ const _fieldStep = {
 /// The step for a field error; "pickup.note" style keys belong to their parent field.
 PublishStep? _stepOf(String field) => _fieldStep[field] ?? _fieldStep[field.split('.').first];
 
+/// Server field errors keyed by the fields the steps show: "pickup.note" is the pickup note,
+/// other nested keys ("pickup.address") show on their parent field with the part named.
+Map<String, String> _onScreen(Map<String, String> fields) {
+  final out = <String, String>{};
+  for (final MapEntry(:key, :value) in fields.entries) {
+    final [head, ...rest] = key.split('.');
+    final (k, v) = switch (rest) {
+      ['note'] when head == 'pickup' || head == 'drop' => ('${head}_note', value),
+      [_, ...] when _fieldStep.containsKey(head) => (head, '${rest.join('.')}: $value'),
+      _ => (key, value),
+    };
+    out[k] = out[k] == null ? v : '${out[k]}\n$v';
+  }
+  return out;
+}
+
+/// Now, for the default departure and time checks. Tests move it.
+@visibleForTesting
+DateTime Function() publishNow = DateTime.now;
+
 class PublishScreen extends ConsumerStatefulWidget {
   const PublishScreen({super.key});
 
@@ -75,6 +95,17 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
   (RideSummary, RideDraft)? _published;
 
   @override
+  void initState() {
+    super.initState();
+    // Editing a note drops its stale error.
+    for (final (c, f) in [(_pickupNote, 'pickup_note'), (_dropNote, 'drop_note'), (_note, 'note')]) {
+      c.addListener(() {
+        if (_errors.containsKey(f)) _edit([f], () {});
+      });
+    }
+  }
+
+  @override
   void dispose() {
     for (final c in [_pickupNote, _dropNote, _price, _note]) {
       c.dispose();
@@ -84,7 +115,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
   }
 
   /// Earliest departure that an approval ride published now can still take requests for (IOS-04).
-  static DateTime _earliest() => DateTime.now().add(approvalCutoff + const Duration(hours: 1));
+  static DateTime _earliest() => publishNow().add(approvalCutoff + const Duration(hours: 1));
 
   static DateTime _defaultDay() {
     final e = _earliest();
@@ -121,7 +152,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
           },
         PublishStep.route => {if (_route == null) 'route_id': 'Choose a route'},
         PublishStep.date => const {},
-        PublishStep.time => {if (!_departAt.isAfter(DateTime.now())) 'depart_at': 'Pick a time in the future'},
+        PublishStep.time => {if (!_departAt.isAfter(publishNow())) 'depart_at': 'Pick a time in the future'},
         PublishStep.seats => () {
             final v = vehicles.where((v) => v.id == _vehicleId).firstOrNull;
             return {
@@ -150,6 +181,8 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
 
   void _next(List<Vehicle> vehicles) {
     if (_step == PublishStep.route) _route = ref.read(routeOptionsProvider((_pickup!, _drop!))).valueOrNull?.elementAtOrNull(_routeIdx);
+    // Accepting the time step fixes the shown default: it no longer follows the clock.
+    if (_step == PublishStep.time) _mins ??= _time;
     final errs = _validate(_step, vehicles);
     setState(() => _errors = {..._errors, ...errs});
     if (errs.isEmpty) _go(PublishStep.values[_step.index + 1]);
@@ -192,7 +225,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
       if (!mounted) return;
       final steps = [for (final k in e.fields.keys) ?_stepOf(k)]..sort((a, b) => a.index.compareTo(b.index));
       setState(() {
-        _errors = e.fields;
+        _errors = _onScreen(e.fields);
         if (e.fields.containsKey('route_id')) _route = null; // expired or refused: pick again from a fresh list
         _error = e.code == 'onboarding_required' ? 'Finish your profile before publishing a ride.' : e.message;
       });
@@ -206,6 +239,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
   }
 
   void _reset() => setState(() {
+        _errors = const {};
         _published = null;
         _step = PublishStep.pickup;
         _from = _to = null;
@@ -217,7 +251,6 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
         for (final c in [_pickupNote, _dropNote, _price, _note]) {
           c.clear();
         }
-        _errors = const {};
         _error = null;
       });
 
@@ -362,7 +395,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
             if (p == _from) return;
             _from = p;
             _pickup = null;
-            _route = null;
+            _clearRoute();
           }),
         ),
         FieldError(_errors['origin']),
@@ -373,7 +406,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
           const SizedBox(height: 12),
           ..._spots(_from!, _pickup, (s) => _edit(['pickup'], () {
                 _pickup = s;
-                _route = null;
+                _clearRoute();
               })),
           FieldError(_errors['pickup']),
           if (_pickup != null) ..._spotNote(_pickupNote, 'pickup_note', 'Near the ATM, gate 1…'),
@@ -390,7 +423,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
             if (p == _to) return;
             _to = p;
             _drop = null;
-            _route = null;
+            _clearRoute();
           }),
         ),
         FieldError(_errors['destination']),
@@ -401,7 +434,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
           const SizedBox(height: 12),
           ..._spots(_to!, _drop, (s) => _edit(['drop'], () {
                 _drop = s;
-                _route = null;
+                _clearRoute();
               })),
           FieldError(_errors['drop']),
           if (_drop != null) ..._spotNote(_dropNote, 'drop_note', 'Drop by the auto stand…'),
@@ -440,17 +473,32 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
         FieldError(_errors[field]),
       ];
 
+  /// A pickup or drop change: routes between the old points no longer apply.
+  void _clearRoute() {
+    _route = null;
+    _routeIdx = 0;
+  }
+
+  void _pickRoute(List<RouteOption> list, int i) => _edit(['route_id'], () {
+        _routeIdx = i;
+        _route = list[i];
+      });
+
   List<Widget> _routeStep() {
     final routes = ref.watch(routeOptionsProvider((_pickup!, _drop!)));
     final list = routes.valueOrNull ?? const <RouteOption>[];
-    if (_routeIdx >= list.length) _routeIdx = 0;
+    // Coming back here fetches fresh ids: keep the owner's alternative by what it is, not by its id.
+    if (routes.hasValue) {
+      final same = _route == null ? -1 : list.indexWhere((r) => r.via == _route!.via && r.polyline == _route!.polyline);
+      _routeIdx = same >= 0 ? same : (_routeIdx < list.length ? _routeIdx : 0);
+    }
     return [
       RouteMapSlot(
         routes: list,
         selected: _routeIdx,
         pickup: _pickup!,
         drop: _drop!,
-        onSelect: (i) => _edit(['route_id'], () => _routeIdx = i),
+        onSelect: (i) => _pickRoute(list, i),
       ),
       const SizedBox(height: 16),
       const StepTitle('Which route will you take?'),
@@ -463,7 +511,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                 title: routeTitle(r),
                 subtitle: routeSubtitle(r),
                 selected: i == _routeIdx,
-                onTap: () => _edit(['route_id'], () => _routeIdx = i),
+                onTap: () => _pickRoute(value, i),
               ),
               const SizedBox(height: 10),
             ],
@@ -481,7 +529,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
   }
 
   List<Widget> _dateStep() {
-    final today = DateUtils.dateOnly(DateTime.now());
+    final today = DateUtils.dateOnly(publishNow());
     return [
       const StepTitle('When are you going?', body: 'Pick the day you are driving. Tap another day to change it.'),
       const SizedBox(height: 12),
@@ -499,7 +547,8 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
   List<Widget> _timeStep() {
     final t = Theme.of(context).textTheme;
     final round = IconButton.styleFrom(side: const BorderSide(color: AppColors.line), foregroundColor: AppColors.ink);
-    void set(int m) => _edit(['depart_at', 'booking_mode'], () => _mins = m.clamp(0, 23 * 60 + 45));
+    // Any minute of the day; only the -/+ buttons step by a quarter hour.
+    void set(int m) => _edit(['depart_at', 'booking_mode'], () => _mins = m.clamp(0, 23 * 60 + 59));
     final arrive = _route == null ? null : _departAt.add(Duration(seconds: _route!.durationS));
     return [
       StepTitle('What time will you pick up passengers?', body: rideDate(_date)),
@@ -518,7 +567,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
             child: Text(hhmm(_time), style: t.headlineLarge),
           ),
           const SizedBox(width: 16),
-          IconButton.outlined(tooltip: 'Later', style: round, onPressed: _time < 23 * 60 + 45 ? () => set(_time + 15) : null, icon: const Icon(Icons.add)),
+          IconButton.outlined(tooltip: 'Later', style: round, onPressed: _time + 15 <= 23 * 60 + 59 ? () => set(_time + 15) : null, icon: const Icon(Icons.add)),
         ],
       ),
       const SizedBox(height: 16),
