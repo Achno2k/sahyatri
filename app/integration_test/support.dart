@@ -147,7 +147,10 @@ Future<String> _spot(WidgetTester t, String noteKey, String note, String shotNam
   await waitFor(t, spots, timeout: 20);
   final name = t.widget<ChoiceTile>(spots.first).title;
   await tapIt(t, spots.first);
-  await type(t, find.byKey(Key(noteKey)), note);
+  // The note field sits under the spot list (up to 20, built lazily).
+  final field = find.byKey(Key(noteKey));
+  await t.scrollUntilVisible(field, 300, scrollable: find.byType(Scrollable).first);
+  await type(t, field, note);
   await hideKeyboard(t);
   await shot(t, shotName);
   return name;

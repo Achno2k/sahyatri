@@ -51,8 +51,8 @@ void main() {
     await hideKeyboard(t);
     await shot(t, 'vehicle-form-filled');
     await tapIt(t, find.widgetWithText(FilledButton, 'Save'));
-    await waitFor(t, find.textContaining('Maruti Dzire'));
-    await shot(t, 'vehicles-list');
+    await waitFor(t, find.textContaining('Step 1 of 9'), timeout: 20); // ?then=publish: back to the wizard
+    await shot(t, 'vehicle-saved-wizard');
 
     await tab(t, 'Publish');
     // Publish wizard: pickup and drop spots from the nearby list, second route, tomorrow 17:00, approval mode

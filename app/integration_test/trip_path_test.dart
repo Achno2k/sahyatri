@@ -12,7 +12,7 @@
 //                   (car, distance, ETA, I'm here), live trip, Arrived, rating.
 //
 //   flutter test integration_test/trip_path_test.dart -d <device> --dart-define=ROLE=owner|passenger \
-//     [--dart-define=API_BASE_URL=http://10.0.2.2:8081/v1] [--dart-define=SHOT_DIR=/abs/dir]
+//     [--dart-define=API_BASE_URL=http://10.0.2.2:8081/v1] [--dart-define=STOP_AFTER=booked]
 //
 // Backend: OTP_DEV_MODE=true PLACES_DEV_MODE=true BOOKING_FEE_ENABLED=false.
 // Device setup before the run (the OS location prompt is native, the test can't tap it):
@@ -33,6 +33,13 @@ import 'rest.dart';
 import 'support.dart';
 
 const role = String.fromEnvironment('ROLE', defaultValue: 'owner');
+
+/// `booked`: stop once the booking is confirmed (before the trip lifecycle). Default: the whole path.
+const stopAfter = String.fromEnvironment('STOP_AFTER');
+bool get _stopHere {
+  if (stopAfter == 'booked') note('STOP_AFTER=booked: stopping before the trip lifecycle');
+  return stopAfter == 'booked';
+}
 
 // Fresh users every run: 98 <1 owner run | 2 passenger run> <6-digit stamp> <1 owner | 2 passenger>.
 final _stamp = DateTime.now().millisecondsSinceEpoch ~/ 1000 % 1000000;
@@ -86,7 +93,7 @@ Future<void> _ownerOnDevice(WidgetTester t) async {
   await type(t, find.byKey(const Key('Number plate')), 'MH12TP${_stamp % 10000}');
   await hideKeyboard(t);
   await tapIt(t, find.widgetWithText(FilledButton, 'Save'));
-  await waitFor(t, find.textContaining('Maruti Dzire'));
+  await waitFor(t, find.textContaining('Step 1 of 9'), timeout: 20); // ?then=publish: back to the wizard
 
   // Publish leaving soon (heading opens 30 min before departure), instant booking.
   await tab(t, 'Publish');
@@ -116,6 +123,7 @@ Future<void> _ownerOnDevice(WidgetTester t) async {
   await tapIt(t, find.text('View ride'));
   await waitFor(t, find.textContaining(passengerName), timeout: 20);
   await shot(t, 'owner-my-ride');
+  if (_stopHere) return;
   await tapIt(t, find.textContaining('Open trip'));
   await waitFor(t, find.text('CONFIRMED PASSENGERS · 1'), timeout: 20);
   await shot(t, 'owner-trip-ready');
@@ -195,6 +203,7 @@ Future<void> _passengerOnDevice(WidgetTester t) async {
   await waitFor(t, find.text(pickup['name'] as String)); // exact spot unlocked
   await waitFor(t, find.textContaining('once they are on the way'));
   await shot(t, 'pax-booking-confirmed');
+  if (_stopHere) return;
 
   // ---- REST owner heads out: "Track owner" shows (ride_trip over /ws).
   await owner.heading(rideId);

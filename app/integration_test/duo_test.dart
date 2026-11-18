@@ -70,7 +70,7 @@ Future<void> _owner(WidgetTester t) async {
   await type(t, find.byKey(const Key('Number plate')), 'DL01DU${_r.toString().padLeft(4, '0')}');
   await hideKeyboard(t);
   await tapIt(t, find.widgetWithText(FilledButton, 'Save'));
-  await waitFor(t, find.textContaining('Maruti Dzire'));
+  await waitFor(t, find.textContaining('Step 1 of 9'), timeout: 20); // ?then=publish: back to the wizard
   await shot(t, 'vehicle-added');
 
   await tab(t, 'Publish');
