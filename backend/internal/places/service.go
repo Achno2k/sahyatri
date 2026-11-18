@@ -2,8 +2,10 @@ package places
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 
@@ -19,12 +21,15 @@ type Provider interface {
 	Route(ctx context.Context, from, to LatLng) (Route, error)
 	// Routes returns 1 to 3 alternatives, the recommended one first.
 	Routes(ctx context.Context, from, to LatLng) ([]RouteAlt, error)
+	// Nearby returns meeting spots within radiusM of at, nearest first, max 20.
+	Nearby(ctx context.Context, at LatLng, radiusM int) ([]NearbyPlace, error)
 }
 
 // Service is the places API. Rides read stored route options through Quote.
 type Service interface {
 	Autocomplete(ctx context.Context, q string) ([]Place, error)
 	Route(ctx context.Context, from, to LatLng) (Route, error)
+	Nearby(ctx context.Context, at LatLng, radiusM int) ([]NearbyPlace, error)
 	// RouteOptions computes alternatives and stores each for the caller for QuoteTTL.
 	RouteOptions(ctx context.Context, userID uuid.UUID, from, to LatLng) ([]RouteOption, error)
 	// Quote returns a stored option; pgx.ErrNoRows when unknown. Callers check owner and expiry.
@@ -54,6 +59,27 @@ func (s *service) Autocomplete(ctx context.Context, q string) ([]Place, error) {
 func (s *service) Route(ctx context.Context, from, to LatLng) (Route, error) {
 	return s.p.Route(ctx, from, to)
 }
+
+// Nearby keeps the provider's spots within radiusM, nearest first, max 20.
+func (s *service) Nearby(ctx context.Context, at LatLng, radiusM int) ([]NearbyPlace, error) {
+	spots, err := s.p.Nearby(ctx, at, radiusM)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]NearbyPlace, 0, len(spots))
+	for _, sp := range spots {
+		if sp.DistanceM <= radiusM {
+			out = append(out, sp)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].DistanceM < out[j].DistanceM })
+	if len(out) > maxNearby {
+		out = out[:maxNearby]
+	}
+	return out, nil
+}
+
+const maxNearby = 20
 
 func (s *service) RouteOptions(ctx context.Context, userID uuid.UUID, from, to LatLng) ([]RouteOption, error) {
 	alts, err := s.p.Routes(ctx, from, to)
@@ -163,6 +189,45 @@ func (devProvider) Routes(_ context.Context, from, to LatLng) ([]RouteAlt, error
 	}
 	return out, nil
 }
+
+// devSpots: fixed meeting spots around any point, by bearing (degrees) and fraction of the radius.
+var devSpots = []struct {
+	bearing, frac float64
+	name, kind    string
+}{
+	{20, 0.08, "Indian Oil Petrol Pump", KindPetrolPump},
+	{140, 0.15, "City Metro Station", KindMetroStation},
+	{260, 0.25, "Central Bus Stand", KindBusStand},
+	{80, 0.35, "HP Petrol Pump", KindPetrolPump},
+	{200, 0.45, "Junction Railway Station", KindRailwayStation},
+	{320, 0.6, "Bharat Petroleum Fuel Station", KindPetrolPump},
+	{110, 0.75, "Market Metro Station", KindMetroStation},
+	{230, 0.9, "Highway Bus Stop", KindBusStand},
+}
+
+// Nearby returns devSpots scaled to radiusM around at: same input, same output, nearest first.
+func (devProvider) Nearby(_ context.Context, at LatLng, radiusM int) ([]NearbyPlace, error) {
+	out := make([]NearbyPlace, 0, len(devSpots))
+	for i, sp := range devSpots {
+		p := offset(at, sp.bearing, sp.frac*float64(radiusM))
+		out = append(out, NearbyPlace{
+			PlaceID: fmt.Sprintf("dev_%d", i+1), Name: sp.name,
+			Address: fmt.Sprintf("Main Road, near %.3f, %.3f", p.Lat, p.Lng), Kind: sp.kind,
+			Lat: round6(p.Lat), Lng: round6(p.Lng), DistanceM: int(math.Round(DistanceM(at, p))),
+		})
+	}
+	return out, nil
+}
+
+// offset moves p by m metres towards bearing (flat earth; fine for a few km).
+func offset(p LatLng, bearing, m float64) LatLng {
+	rad := bearing * math.Pi / 180
+	dLat := m * math.Cos(rad) / 111_320
+	dLng := m * math.Sin(rad) / (111_320 * math.Cos(p.Lat*math.Pi/180))
+	return LatLng{Lat: p.Lat + dLat, Lng: p.Lng + dLng}
+}
+
+func round6(x float64) float64 { return math.Round(x*1e6) / 1e6 }
 
 // DistanceM is the straight-line distance in metres.
 func DistanceM(a, b LatLng) float64 {

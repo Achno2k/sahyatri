@@ -60,3 +60,46 @@ func TestRoute(t *testing.T) {
 		t.Fatalf("same point: %+v", same)
 	}
 }
+
+func TestDevNearby(t *testing.T) {
+	s := NewService(NewDev(NewDevRepo()), nil)
+	at := LatLng{18.53, 73.845}
+	got, err := s.Nearby(context.Background(), at, 3000)
+	if err != nil || len(got) < 5 {
+		t.Fatalf("nearby: %v %v", got, err)
+	}
+	for i, p := range got {
+		if p.DistanceM > 3000 || i > 0 && p.DistanceM < got[i-1].DistanceM || p.PlaceID == "" || p.Name == "" || p.Kind == "" {
+			t.Fatalf("spot %d: %+v", i, p)
+		}
+		if d := int(DistanceM(at, LatLng{p.Lat, p.Lng})); d < p.DistanceM-2 || d > p.DistanceM+2 {
+			t.Fatalf("distance %d vs point %d", p.DistanceM, d)
+		}
+	}
+	again, _ := s.Nearby(context.Background(), at, 3000)
+	if len(again) != len(got) || again[0] != got[0] {
+		t.Fatal("not deterministic")
+	}
+	small, _ := s.Nearby(context.Background(), at, 200)
+	if len(small) == 0 || small[len(small)-1].DistanceM > 200 {
+		t.Fatalf("radius 200: %+v", small)
+	}
+}
+
+func TestDevRoutes(t *testing.T) {
+	pune, mumbai := LatLng{18.5204, 73.8567}, LatLng{19.0760, 72.8777}
+	p := NewDev(NewDevRepo())
+	alts, _ := p.Routes(context.Background(), pune, mumbai)
+	one, _ := p.Route(context.Background(), pune, mumbai)
+	if len(alts) != 3 || alts[0].DistanceM != one.DistanceM || alts[0].Polyline != one.Polyline {
+		t.Fatalf("first option is the phase 1 route: %+v vs %+v", alts, one)
+	}
+	for i, a := range alts {
+		if a.Summary == "" || a.Polyline == "" || a.DurationS <= 0 || i > 0 && a.Polyline == alts[0].Polyline {
+			t.Fatalf("option %d: %+v", i, a)
+		}
+	}
+	if alts[2].HasTolls != nil || alts[0].HasTolls == nil {
+		t.Fatalf("tolls: %v %v", alts[0].HasTolls, alts[2].HasTolls)
+	}
+}

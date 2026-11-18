@@ -7,7 +7,7 @@ func TestSwitches(t *testing.T) {
 	t.Setenv("JWT_SECRET", "0123456789abcdef0123456789abcdef")
 	t.Setenv("OTP_HMAC_KEY", "0123456789abcdef0123456789abcdef")
 	for _, c := range []struct {
-		fee, dev, key string
+		fee, dev, key    string
 		wantFee, wantDev bool
 	}{
 		{"", "", "", false, true},
