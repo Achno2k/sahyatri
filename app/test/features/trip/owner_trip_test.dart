@@ -254,7 +254,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('owner entry: My ride opens the trip; Your rides opens a heading ride straight on the trip screen', (tester) async {
+  testWidgets('owner entry: Your rides opens My ride for a heading ride (requests, cancel, chat); its Open trip leads on and Back returns', (tester) async {
     final api = FakeApi({
       ...base(() => 'heading'),
       'GET /me/rides': (r) => (200, {'items': r.queryParameters['tab'] == 'upcoming' ? [ownerRide(phase: 'heading')] : []}),
@@ -265,13 +265,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('As driver'));
     await tester.pumpAndSettle();
-    await tapText(tester, 'On the way to pickup · open trip');
-    expect(find.text('Start trip'), findsOneWidget);
+    await tapText(tester, 'On the way to pickup');
+    expect(find.text('Your ride'), findsOneWidget); // My ride
+    expect(find.text('Cancel ride'), findsOneWidget);
+    expect(find.text('Start trip'), findsNothing);
 
-    o.c.read(routerProvider).go('/rides/ride/r1');
-    await tester.pumpAndSettle();
     await tapText(tester, 'Open trip · on the way');
     expect(find.text('Start trip'), findsOneWidget);
+    o.c.read(routerProvider).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Your ride'), findsOneWidget);
+    expect(find.text('Cancel ride'), findsOneWidget);
     unawaited(o.tracker.stop());
     await tester.pump();
     await tester.pumpWidget(const SizedBox());
@@ -384,6 +388,69 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Ravi Kumar'), findsOneWidget);
     expect(find.text('CONFIRMED PASSENGERS · 2'), findsOneWidget);
+    unawaited(o.tracker.stop());
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('owner trip: a failed first /live load shows Try again instead of throwing', (tester) async {
+    var fail = true;
+    final api = FakeApi({
+      ...base(() => 'not_started'),
+      'GET /rides/r1/live': (_) => fail ? (500, envelope('internal', 'Server hiccup')) : (200, ownerLive()),
+    });
+    final o = await pumpOwner(tester, api);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('Heading to pickup'), findsNothing);
+
+    fail = false;
+    await tapText(tester, 'Try again');
+    expect(find.text('Heading to pickup'), findsOneWidget);
+    unawaited(o.tracker.stop());
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('owner trip: Heading, then Back before the server answers, still starts the tracker', (tester) async {
+    var phase = 'not_started';
+    final reply = Completer<void>();
+    final api = FakeApi({
+      ...base(() => phase),
+      'POST /rides/r1/heading': (_) async {
+        await reply.future;
+        phase = 'heading';
+        return (200, ownerRide(phase: phase));
+      },
+    });
+    final o = await pumpOwner(tester, api);
+    await tester.ensureVisible(find.text('Heading to pickup'));
+    await tester.tap(find.text('Heading to pickup'));
+    await tester.pump();
+    o.c.read(routerProvider).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Start trip'), findsNothing);
+    expect(o.tracker.activeRideId, isNull);
+
+    reply.complete();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(api.count('POST /rides/r1/heading'), 1);
+    expect(o.tracker.activeRideId, 'r1');
+    unawaited(o.tracker.stop());
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('owner trip: Rate your passengers after the trip lands on My ride, not the screen underneath', (tester) async {
+    var phase = 'in_progress';
+    final o = await pumpOwner(tester, FakeApi(base(() => phase))); // opened over the home screen
+    phase = 'completed';
+    o.sockets.last.push(rideTrip('completed'));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Rate your passengers');
+    expect(find.text('Your ride'), findsOneWidget);
+    expect(find.text('PASSENGERS'), findsOneWidget);
     unawaited(o.tracker.stop());
     await tester.pump();
     await tester.pumpWidget(const SizedBox());

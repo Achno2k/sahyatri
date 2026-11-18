@@ -112,7 +112,8 @@ FixUploader ownerFixUploader(TripRepo repo) => (rideId, batch) async {
 };
 
 /// Clear copy for the trip write refusals (openapi Conflict codes).
-String tripErrorText(ApiException e, {DateTime? departAt}) {
+/// [ending]: the refused call was End trip.
+String tripErrorText(ApiException e, {DateTime? departAt, bool ending = false}) {
   if (e is ApiError) {
     switch (e.code) {
       case 'too_early':
@@ -121,7 +122,9 @@ String tripErrorText(ApiException e, {DateTime? departAt}) {
       case 'no_confirmed_bookings':
         return 'You need at least one confirmed passenger to start the trip.';
       case 'invalid_state':
-        return 'The trip has to be started before it can be ended.';
+        return ending
+            ? 'The trip has to be started before it can be ended.'
+            : "This ride can't do that any more. Pull down to refresh.";
     }
   }
   return e.message;

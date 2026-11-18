@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
@@ -44,7 +45,8 @@ class OwnerTripScreen extends ConsumerWidget {
     return Scaffold(
       body: switch ((ride, live)) {
         (_, AsyncValue(error: TripUnavailable(:final cancelled))) => _NoTrip(rideId: rideId, cancelled: cancelled),
-        (AsyncValue(value: final r?), AsyncValue(value: final l?)) => _OwnerTrip(ride: r, live: l),
+        // valueOrNull: `.value` rethrows on an error with no earlier value.
+        (AsyncValue(valueOrNull: final r?), AsyncValue(valueOrNull: final l?)) => _OwnerTrip(ride: r, live: l),
         _ => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -109,6 +111,9 @@ class _OwnerTripState extends ConsumerState<_OwnerTrip> {
   Timer? _poll;
   StreamSubscription<Object?>? _events;
 
+  /// Read while mounted: heading/end finish their work even if the owner leaves meanwhile.
+  late final OwnerTracking _svc;
+
   /// Before the trip starts, how often the snapshot is reloaded: a booking confirmed meanwhile
   /// sends no /ws event to the owner, and Start trip needs it.
   static const pollEvery = Duration(seconds: 30);
@@ -116,12 +121,13 @@ class _OwnerTripState extends ConsumerState<_OwnerTrip> {
   String get _id => widget.ride.id;
   TripPhase get _phase => widget.live.phase;
   bool get _beforeStart => _phase == TripPhase.notStarted || _phase == TripPhase.heading;
-  bool get _tracking => ref.read(ownerTrackingProvider).isTracking(_id);
+  bool get _tracking => _svc.isTracking(_id);
   DateTime get _headingFrom => widget.live.departAt.subtract(const Duration(minutes: 30));
 
   @override
   void initState() {
     super.initState();
+    _svc = ref.read(ownerTrackingProvider);
     WidgetsBinding.instance.addPostFrameCallback((_) => _followPhase());
     _armOpensTimer();
     _poll = Timer.periodic(pollEvery, (_) {
@@ -175,7 +181,7 @@ class _OwnerTripState extends ConsumerState<_OwnerTrip> {
       case TripPhase.heading || TripPhase.inProgress:
         if (!_tracking) _startTracking();
       case TripPhase.completed || TripPhase.cancelled:
-        unawaited(ref.read(ownerTrackingProvider).stop(_id)); // also a start still waiting on permission
+        unawaited(_svc.stop(_id)); // also a start still waiting on permission
         ref.invalidate(rideBookingsProvider(_id)); // ratings open
       case TripPhase.notStarted:
         break;
@@ -184,7 +190,7 @@ class _OwnerTripState extends ConsumerState<_OwnerTrip> {
 
   Future<void> _startTracking() => _starting ??= () async {
     try {
-      final ok = await ref.read(ownerTrackingProvider).start(_id);
+      final ok = await _svc.start(_id);
       if (mounted) setState(() => _locationOff = !ok);
     } finally {
       _starting = null;
@@ -197,7 +203,7 @@ class _OwnerTripState extends ConsumerState<_OwnerTrip> {
     ref.invalidate(myRidesProvider);
   }
 
-  Future<void> _act(Future<void> Function() call, {Future<void> Function()? after}) async {
+  Future<void> _act(Future<void> Function() call, {Future<void> Function()? after, bool ending = false}) async {
     setState(() {
       _busy = true;
       _error = null;
@@ -207,7 +213,9 @@ class _OwnerTripState extends ConsumerState<_OwnerTrip> {
       await after?.call();
       if (mounted) _refresh();
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = tripErrorText(e, departAt: widget.live.departAt));
+      if (!mounted) return;
+      setState(() => _error = tripErrorText(e, departAt: widget.live.departAt, ending: ending));
+      if (e is ApiError && e.status == 409) _refresh(); // the phase may have moved on elsewhere
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -235,11 +243,11 @@ class _OwnerTripState extends ConsumerState<_OwnerTrip> {
       cancel: 'Keep driving',
     );
     if (!ok || !mounted) return;
-    final tracking = ref.read(ownerTrackingProvider);
     await _act(
       () => ref.read(tripRepoProvider).end(_id),
+      ending: true,
       after: () async {
-        final stopping = tracking.stop(_id);
+        final stopping = _svc.stop(_id);
         if (mounted) ref.invalidate(rideBookingsProvider(_id));
         await stopping;
       },
@@ -352,7 +360,7 @@ class _OwnerTripState extends ConsumerState<_OwnerTrip> {
           Text('Trip ended. Thanks for driving.', style: t.titleMedium),
           const SizedBox(height: 8),
           OutlinedButton(
-            onPressed: () => context.canPop() ? context.pop() : context.go(Routes.myRide(_id)),
+            onPressed: () => context.go(Routes.myRide(_id)),
             child: const Text('Rate your passengers'),
           ),
         ];
@@ -406,8 +414,10 @@ class _LocationOffCard extends StatelessWidget {
             Text('Location is off', style: t.titleMedium),
             const SizedBox(height: 4),
             Text(
-              "Your passengers can't see where you are. Allow location for Sahyatri (\"Always\" keeps it working "
-              'with the screen off), then try again.',
+              defaultTargetPlatform == TargetPlatform.iOS
+                  ? "Your passengers can't see where you are. Allow location for Sahyatri (\"Always\" keeps it "
+                        'working with the screen off), then try again.'
+                  : "Your passengers can't see where you are. Allow location for Sahyatri, then try again.",
               style: t.bodyMedium,
             ),
             const SizedBox(height: 8),
