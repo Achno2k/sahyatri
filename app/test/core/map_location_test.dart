@@ -9,6 +9,7 @@ import 'package:sahyatri/core/location/location_service.dart';
 import 'package:sahyatri/core/location/owner_tracker.dart';
 import 'package:sahyatri/core/map/app_map.dart';
 import 'package:sahyatri/core/map/geo.dart';
+import 'package:sahyatri/core/map/map_placeholder.dart';
 import 'package:sahyatri/core/map/open_in_maps.dart';
 
 GeoFix fix(int i) => GeoFix(point: GeoPoint(18.5 + i / 1000, 73.8), recordedAt: DateTime.utc(2026, 11, 19, 10, 0, i));
@@ -81,6 +82,53 @@ void main() {
       expect(f.speed, 3);
       expect(f.accuracy, isNull);
       expect(f.recordedAt, DateTime.utc(2026, 11, 19, 10));
+    });
+  });
+
+  group('trimmed route line (contract 6a12169)', () {
+    // Pune -> Mumbai with first and last ~1.5 km cut; area markers sit beyond both ends of the line.
+    const origin = GeoPoint(18.5204, 73.8567), dest = GeoPoint(19.0760, 72.8777);
+    const trimmed = MapRoute(id: 'r', points: [GeoPoint(18.530, 73.845), GeoPoint(18.80, 73.40), GeoPoint(19.066, 72.890)]);
+    const markers = [
+      MapMarker(id: 'o', point: origin, kind: MapMarkerKind.origin, label: 'Pune'),
+      MapMarker(id: 'd', point: dest, kind: MapMarkerKind.destination, label: 'Mumbai'),
+    ];
+
+    test('markers are off the line ends (the case being tested)', () {
+      expect(distanceMeters(origin, trimmed.points.first), greaterThan(1000));
+      expect(distanceMeters(dest, trimmed.points.last), greaterThan(1000));
+      expect(boundsOf(trimmed.points)!.contains(origin), isFalse);
+    });
+
+    test('fit points (Google camera and placeholder) cover every route point and every marker', () {
+      final b = boundsOf(mapFitPoints(const [trimmed], markers))!;
+      for (final p in [...trimmed.points, origin, dest]) {
+        expect(b.contains(p), isTrue, reason: '$p');
+      }
+      expect(b.south, origin.lat);
+      expect(b.north, dest.lat);
+      expect(b.west, dest.lng);
+      expect(b.east, origin.lng);
+    });
+
+    test('placeholder projects every route point and marker inside the padded box', () {
+      for (final size in const [Size(360, 220), Size(400, 800), Size(800, 200)]) {
+        final proj = SchematicProjection.fit(size, mapFitPoints(const [trimmed], markers));
+        const pad = SchematicProjection.pad;
+        for (final p in [...trimmed.points, origin, dest]) {
+          final o = proj.toScreen(p);
+          expect(o.dx, inInclusiveRange(pad - 1e-6, size.width - pad + 1e-6), reason: '$p in $size');
+          expect(o.dy, inInclusiveRange(pad - 1e-6, size.height - pad + 1e-6), reason: '$p in $size');
+        }
+      }
+    });
+
+    testWidgets('AppMap renders a trimmed line with area markers without error', (tester) async {
+      await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(body: AppMap(height: 240, routes: [trimmed], markers: markers)),
+      ));
+      expect(tester.takeException(), isNull);
+      expect(find.text('Map preview'), findsOneWidget);
     });
   });
 

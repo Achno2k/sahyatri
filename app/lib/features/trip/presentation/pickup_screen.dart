@@ -52,13 +52,42 @@ class _PickupState extends ConsumerState<_Pickup> {
   LocPermission? _permission;
   TripSignal? _sending;
   bool _left = false;
+  bool _requesting = false;
+  bool _asked = false; // the permission prompt shows at most once a visit; after a denial only the button asks
+
+  /// App in front (resumed).
+  bool _foreground = switch (WidgetsBinding.instance.lifecycleState) {
+    null || AppLifecycleState.resumed => true,
+    _ => false,
+  };
+
+  /// This route is the top of its navigator and its tab is the selected one.
+  bool _visible = false;
+
+  /// Own location may be read and posted right now.
+  bool get _canShare => mounted && !_left && _sharing && _foreground && _visible;
 
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onStateChange: (s) => s == AppLifecycleState.resumed ? _startSharing() : _stopSharing());
-    _startSharing();
+    _lifecycle = AppLifecycleListener(
+      onStateChange: (s) {
+        _foreground = s == AppLifecycleState.resumed;
+        _syncSharing();
+      },
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) => _followPhase());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // An inactive tab of the indexed-stack shell has tickers off; a route pushed on top makes this
+    // one not current. Both rebuild dependents when they change.
+    final visible = TickerMode.valuesOf(context).enabled && (ModalRoute.of(context)?.isCurrent ?? true);
+    if (visible == _visible) return;
+    _visible = visible;
+    _syncSharing();
   }
 
   @override
@@ -90,14 +119,25 @@ class _PickupState extends ConsumerState<_Pickup> {
     context.pushReplacement(to);
   }
 
-  Future<void> _startSharing() async {
-    if (_sub != null || !_sharing || _left) return;
+  void _syncSharing() => _canShare ? unawaited(_startSharing()) : _stopSharing();
+
+  bool get _granted => _permission == LocPermission.whileInUse || _permission == LocPermission.always;
+
+  /// [ask]: the passenger tapped "Share my location" (may prompt again after a denial).
+  Future<void> _startSharing({bool ask = false}) async {
+    if (_sub != null || _requesting || !_canShare) return;
+    // A denial closes the OS dialog with a resume: never re-prompt on our own.
+    if (_asked && !_granted && !ask) return;
+    _asked = true;
     final loc = ref.read(locationServiceProvider);
+    _requesting = true;
     final p = await loc.request(always: false).catchError((_) => LocPermission.denied);
+    _requesting = false;
     if (!mounted) return;
     setState(() => _permission = p);
+    // Things may have changed while the permission prompt was up: check again.
     if (p != LocPermission.whileInUse && p != LocPermission.always) return;
-    if (_sub != null || _left) return;
+    if (_sub != null || !_canShare) return;
     _sub = loc.watch().listen(_onFix, onError: (_) {});
   }
 
@@ -107,10 +147,10 @@ class _PickupState extends ConsumerState<_Pickup> {
   }
 
   void _onFix(GeoFix fix) {
-    if (!mounted) return;
+    if (!_canShare) return _stopSharing();
     setState(() => _me = fix.point);
     final now = DateTime.now();
-    if (!_sharing || widget.live.phase != TripPhase.heading) return;
+    if (widget.live.phase != TripPhase.heading) return;
     if (_lastSent != null && now.difference(_lastSent!) < shareEvery) return;
     _lastSent = now;
     unawaited(
@@ -224,6 +264,8 @@ class _PickupState extends ConsumerState<_Pickup> {
                 style: t.bodySmall?.copyWith(color: AppColors.muted),
                 textAlign: TextAlign.center,
               ),
+              if (_permission != null && !_granted && _sharing)
+                TextButton(onPressed: () => _startSharing(ask: true), child: const Text('Share my location')),
             ],
           ),
         ),

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as gm;
 
@@ -25,11 +23,7 @@ class _GoogleAppMapState extends State<GoogleAppMap> {
 
   static gm.LatLng _ll(GeoPoint p) => gm.LatLng(p.lat, p.lng);
 
-  List<GeoPoint> get _allPoints => [
-        for (final r in widget.routes) ...r.points,
-        for (final m in widget.markers) m.point,
-        ?widget.followPoint,
-      ];
+  List<GeoPoint> get _allPoints => mapFitPoints(widget.routes, widget.markers, widget.followPoint);
 
   @override
   void didUpdateWidget(GoogleAppMap old) {
@@ -58,13 +52,8 @@ class _GoogleAppMapState extends State<GoogleAppMap> {
       c.moveCamera(gm.CameraUpdate.newLatLngZoom(_ll(widget.followPoint ?? pts.first), 15));
       return;
     }
-    var s = pts.first.lat, n = s, w = pts.first.lng, e = w;
-    for (final p in pts) {
-      s = math.min(s, p.lat);
-      n = math.max(n, p.lat);
-      w = math.min(w, p.lng);
-      e = math.max(e, p.lng);
-    }
+    final b = boundsOf(pts)!;
+    final s = b.south, n = b.north, w = b.west, e = b.east;
     if (n == s && e == w) {
       c.moveCamera(gm.CameraUpdate.newLatLngZoom(gm.LatLng(n, e), 15));
       return;

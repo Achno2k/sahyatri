@@ -72,12 +72,17 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
   bool _busy = false;
   String? _error;
 
+  /// Back from a booking or payment screen: the booking may have changed (cancelled, expired), so
+  /// exact pickup/drop stay hidden until GET /rides/{id} answers again.
+  bool _stale = false;
+
   Json get ride => widget.ride;
   int get _max => max(1, min(ride['seats_left'] as int, 6));
 
   @override
   void didUpdateWidget(_RideDetail old) {
     super.didUpdateWidget(old);
+    if (!identical(old.ride, widget.ride)) _stale = false;
     if (_seats > _max) {
       // ride reloaded with fewer seats left
       _seats = _max;
@@ -85,20 +90,28 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
     }
   }
 
-  Future<void> _openPay(String bookingId) async {
-    await context.push('${Routes.search}/booking/$bookingId/pay');
-    ref.invalidate(rideProvider(ride['id'] as String)); // my_booking / seats_left may have changed
-  }
-
-  /// Fee on: the pay step. Fee off (no checkout): straight to the booking.
-  Future<void> _openBooking(Json booking) async {
-    if (booking['status'] == 'awaiting_payment') return _openPay(booking['id'] as String);
-    await context.push(Routes.booking(booking['id'] as String));
+  /// Opens [location], then reloads the ride (my_booking, seats_left and exact points may have changed).
+  Future<void> _visit(String location) async {
+    await context.push(location);
+    if (!mounted) return;
+    setState(() => _stale = true);
     ref.invalidate(rideProvider(ride['id'] as String));
   }
 
-  /// Fee switch (GET /config) and a fee on this ride.
-  bool get _feeOn => (ref.watch(feeEnabledProvider).value ?? false) && (ride['fee_paise'] as int? ?? 0) > 0;
+  /// Fee on: the pay step for an awaiting_payment booking. Otherwise (no checkout): the booking.
+  /// Waits for the switch (GET /config) when it is still loading; missing or failed reads as off.
+  Future<void> _openBooking(Json booking) async {
+    final id = booking['id'] as String;
+    final pay = booking['status'] == 'awaiting_payment' && await ref.read(feeEnabledProvider.future);
+    if (!mounted) return;
+    await _visit(pay ? '${Routes.search}/booking/$id/pay' : Routes.booking(id));
+  }
+
+  /// Fee switch (GET /config).
+  bool get _feeSwitch => ref.watch(feeEnabledProvider).value ?? false;
+
+  /// Fee switch and a fee on this ride.
+  bool get _feeOn => _feeSwitch && (ride['fee_paise'] as int? ?? 0) > 0;
 
   Future<void> _request() async {
     setState(() {
@@ -137,7 +150,9 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
     final destination = (ride['destination'] as Json)['name'] as String;
     final label = t.labelSmall?.copyWith(letterSpacing: 1.4, color: AppColors.muted);
     final feeOn = _feeOn;
-    final pickup = MeetPoint.maybe(ride['pickup']); // only for the driver or a confirmed passenger
+    // Only for the driver or a confirmed passenger, and never from a stale response.
+    final pickup = _stale ? null : MeetPoint.maybe(ride['pickup']);
+    final drop = _stale ? null : MeetPoint.maybe(ride['drop']);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -203,11 +218,12 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
                       Text('ROUTE', style: label),
                       const SizedBox(height: 12),
                       TripMap(
-                        polyline: ride['route_polyline'] as String?,
+                        // A stale response may hold the full line, whose ends are the exact spots.
+                        polyline: _stale ? null : ride['route_polyline'] as String?,
                         origin: geoOf(ride['origin']),
                         destination: geoOf(ride['destination']),
                         pickup: pickup,
-                        drop: MeetPoint.maybe(ride['drop']),
+                        drop: drop,
                         height: 180,
                       ),
                       const SizedBox(height: 14),
@@ -341,10 +357,11 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
     if (ride['is_driver'] == true) return note("This is your ride. Passengers' requests show under Your rides.");
     if (_mineLive) {
       final mine = ride['my_booking'] as Json;
-      final id = mine['id'] as String;
-      return mine['status'] == 'awaiting_payment'
-          ? FilledButton(onPressed: () => _openPay(id), child: const Text('Continue to payment'))
-          : FilledButton(onPressed: () => context.push(Routes.booking(id)), child: const Text('View booking'));
+      final pay = mine['status'] == 'awaiting_payment' && _feeSwitch;
+      return FilledButton(
+        onPressed: () => _openBooking(mine),
+        child: Text(pay ? 'Continue to payment' : 'View booking'),
+      );
     }
     if (!_bookable) {
       return note(_closed && ride['booking_mode'] != 'instant'
