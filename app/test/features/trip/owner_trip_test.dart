@@ -54,7 +54,20 @@ class Owner {
   OwnerTracker get tracker => c.read(ownerTrackerProvider);
 }
 
-Future<Owner> pumpOwner(WidgetTester tester, FakeApi api, {String? path = '/rides/ride/r1/trip', LocPermission perm = LocPermission.always}) async {
+/// Location whose permission answer waits until the test completes [gate].
+class SlowLocation extends FakeLocation {
+  final gate = Completer<LocPermission>();
+  @override
+  Future<LocPermission> request({required bool always}) => gate.future;
+}
+
+Future<Owner> pumpOwner(
+  WidgetTester tester,
+  FakeApi api, {
+  String? path = '/rides/ride/r1/trip',
+  LocPermission perm = LocPermission.always,
+  LocationService? location,
+}) async {
   tester.view.physicalSize = const Size(800, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -70,7 +83,7 @@ Future<Owner> pumpOwner(WidgetTester tester, FakeApi api, {String? path = '/ride
     overrides: [
       apiClientProvider.overrideWith((ref) => ApiClient(baseUrl: 'http://test/v1', tokens: ref.watch(tokenStoreProvider), adapter: api)),
       ...socketOverride(sockets),
-      locationServiceProvider.overrideWithValue(FakeLocation(permission: perm)),
+      locationServiceProvider.overrideWithValue(location ?? FakeLocation(permission: perm)),
       ownerFixSourceProvider.overrideWithValue(() => fixes.stream),
     ],
   );
@@ -259,6 +272,118 @@ void main() {
     await tester.pumpAndSettle();
     await tapText(tester, 'Open trip · on the way');
     expect(find.text('Start trip'), findsOneWidget);
+    unawaited(o.tracker.stop());
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('owner trip: cancelling from My ride after leaving the trip screen stops the tracker', (tester) async {
+    var phase = 'heading';
+    final api = FakeApi({
+      ...base(() => phase),
+      'POST /rides/r1/cancel': (_) {
+        phase = 'cancelled';
+        return (200, ownerRide(phase: phase));
+      },
+    });
+    final o = await pumpOwner(tester, api, path: null);
+    final router = o.c.read(routerProvider);
+    router.go('/rides/ride/r1');
+    await tester.pumpAndSettle();
+    router.push('/rides/ride/r1/trip');
+    await tester.pumpAndSettle();
+    expect(o.tracker.activeRideId, 'r1');
+    expect(o.fixes.hasListener, isTrue);
+
+    // Back on My ride, the trip screen is gone. Cancel with no new fixes and no /ws event.
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Start trip'), findsNothing);
+    await tapText(tester, 'Cancel ride');
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Cancel ride')));
+    await tester.pumpAndSettle();
+    expect(api.count('POST /rides/r1/cancel'), 1);
+    expect(o.tracker.activeRideId, isNull);
+    expect(o.fixes.hasListener, isFalse);
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('owner trip: ride ended over /ws with no trip or ride screen open stops the tracker', (tester) async {
+    final o = await pumpOwner(tester, FakeApi(base(() => 'heading')));
+    expect(o.tracker.activeRideId, 'r1');
+    o.c.read(routerProvider).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Start trip'), findsNothing);
+    expect(o.tracker.activeRideId, 'r1'); // keeps sharing off-screen
+
+    o.sockets.last.push(rideTrip('completed'));
+    await tester.pumpAndSettle();
+    expect(o.tracker.activeRideId, isNull);
+    expect(o.fixes.hasListener, isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('owner trip: permission granted after the ride was cancelled never starts tracking', (tester) async {
+    var phase = 'heading';
+    final location = SlowLocation();
+    final o = await pumpOwner(tester, FakeApi(base(() => phase)), location: location);
+    // Reopened heading ride: the tracker is waiting on the permission dialog.
+    expect(o.tracker.activeRideId, isNull);
+    expect(o.fixes.hasListener, isFalse);
+
+    phase = 'cancelled';
+    o.sockets.last.push(rideTrip('cancelled'));
+    await tester.pumpAndSettle();
+    expect(find.text('This ride was cancelled.'), findsOneWidget);
+
+    location.gate.complete(LocPermission.always);
+    await tester.pumpAndSettle();
+    expect(o.tracker.activeRideId, isNull);
+    expect(o.fixes.hasListener, isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('owner trip: a booking confirmed while the screen is open enables Start trip', (tester) async {
+    var confirmed = false, second = false;
+    final api = FakeApi({
+      ...base(() => 'heading'),
+      'GET /rides/r1/live': (_) {
+        final j = ownerLive(phase: 'heading', passengers: confirmed);
+        if (second) {
+          (j['passengers'] as List).add({
+            'booking_id': 'b2',
+            'passenger': {'id': 'u3', 'name': 'Ravi Kumar', 'photo_url': null},
+            'seats': 1,
+            'point': {'lat': 18.5605, 'lng': 73.79, 'accuracy_m': 10, 'recorded_at': '2026-12-01T00:40:00Z'},
+          });
+        }
+        return (200, j);
+      },
+    });
+    final o = await pumpOwner(tester, api);
+    expect(filled(tester, 'Start trip').onPressed, isNull);
+    expect(find.text('No confirmed passengers yet.'), findsOneWidget);
+
+    // Instant booking confirmed; no /ws event reaches the owner. The open screen picks it up.
+    confirmed = true;
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Priya Sharma'), findsOneWidget);
+    expect(filled(tester, 'Start trip').onPressed, isNotNull);
+
+    // Another booking whose passenger shares location before the next reload.
+    second = true;
+    o.sockets.last.push({
+      'type': 'passenger_location',
+      'ride_id': 'r1',
+      'booking_id': 'b2',
+      'passenger_id': 'u3',
+      'point': {'lat': 18.56, 'lng': 73.79, 'accuracy_m': 5, 'recorded_at': '2026-12-01T00:41:00Z'},
+    });
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Ravi Kumar'), findsOneWidget);
+    expect(find.text('CONFIRMED PASSENGERS · 2'), findsOneWidget);
     unawaited(o.tracker.stop());
     await tester.pump();
     await tester.pumpWidget(const SizedBox());

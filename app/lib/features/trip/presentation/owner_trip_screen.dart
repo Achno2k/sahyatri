@@ -7,11 +7,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/format.dart';
-import '../../../core/location/owner_tracker.dart';
 import '../../../core/map/geo.dart';
 import '../../../core/routes.dart';
 import '../../../core/theme.dart';
 import '../../../core/widgets/ink_header.dart';
+import '../../inbox/data/chat_socket.dart';
 import '../../profile/presentation/profile_screen.dart' show SectionLabel, confirm;
 import '../../rides/data/rides_repo.dart';
 import '../../rides/presentation/widgets.dart' show asyncBody;
@@ -32,9 +32,7 @@ class OwnerTripScreen extends ConsumerWidget {
     final provider = liveTripProvider(rideId);
     // Cancelled (or no longer ours): stop sharing location. My ride refreshes itself on the event.
     ref.listen(provider, (_, next) {
-      if (next.error is! TripUnavailable) return;
-      final tracker = ref.read(ownerTrackerProvider);
-      if (tracker.activeRideId == rideId) unawaited(tracker.stop());
+      if (next.error is TripUnavailable) unawaited(ref.read(ownerTrackingProvider).stop(rideId));
     });
     final ride = ref.watch(rideProvider(rideId));
     final live = ref.watch(provider);
@@ -108,10 +106,17 @@ class _OwnerTripState extends ConsumerState<_OwnerTrip> {
   bool _locationOff = false;
   Future<void>? _starting;
   Timer? _opens;
+  Timer? _poll;
+  StreamSubscription<Object?>? _events;
+
+  /// Before the trip starts, how often the snapshot is reloaded: a booking confirmed meanwhile
+  /// sends no /ws event to the owner, and Start trip needs it.
+  static const pollEvery = Duration(seconds: 30);
 
   String get _id => widget.ride.id;
   TripPhase get _phase => widget.live.phase;
-  bool get _tracking => ref.read(ownerTrackerProvider).activeRideId == _id;
+  bool get _beforeStart => _phase == TripPhase.notStarted || _phase == TripPhase.heading;
+  bool get _tracking => ref.read(ownerTrackingProvider).isTracking(_id);
   DateTime get _headingFrom => widget.live.departAt.subtract(const Duration(minutes: 30));
 
   @override
@@ -119,6 +124,17 @@ class _OwnerTripState extends ConsumerState<_OwnerTrip> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _followPhase());
     _armOpensTimer();
+    _poll = Timer.periodic(pollEvery, (_) {
+      if (mounted && _beforeStart) _reload();
+    });
+    // A passenger not in the list shares their location: their booking was confirmed after the
+    // snapshot was loaded.
+    _events = ref.read(chatSocketProvider).events.listen((j) {
+      final e = TripEvent.parse(j);
+      if (mounted && e is PassengerLocation && e.rideId == _id && !widget.live.passengers.any((p) => p.bookingId == e.bookingId)) {
+        _reload();
+      }
+    });
   }
 
   @override
@@ -130,7 +146,15 @@ class _OwnerTripState extends ConsumerState<_OwnerTrip> {
   @override
   void dispose() {
     _opens?.cancel();
+    _poll?.cancel();
+    unawaited(_events?.cancel());
     super.dispose();
+  }
+
+  /// Fetch the snapshot again now (an invalidate alone waits for a frame an idle screen may not draw).
+  void _reload() {
+    ref.invalidate(liveTripProvider(_id));
+    ref.read(liveTripProvider(_id));
   }
 
   /// Rebuild when "Heading to pickup" opens (30 min before departure).
@@ -151,7 +175,7 @@ class _OwnerTripState extends ConsumerState<_OwnerTrip> {
       case TripPhase.heading || TripPhase.inProgress:
         if (!_tracking) _startTracking();
       case TripPhase.completed || TripPhase.cancelled:
-        if (_tracking) unawaited(ref.read(ownerTrackerProvider).stop());
+        unawaited(ref.read(ownerTrackingProvider).stop(_id)); // also a start still waiting on permission
         ref.invalidate(rideBookingsProvider(_id)); // ratings open
       case TripPhase.notStarted:
         break;
@@ -160,7 +184,7 @@ class _OwnerTripState extends ConsumerState<_OwnerTrip> {
 
   Future<void> _startTracking() => _starting ??= () async {
     try {
-      final ok = await ref.read(ownerTrackerProvider).start(_id, ownerFixUploader(ref.read(tripRepoProvider)));
+      final ok = await ref.read(ownerTrackingProvider).start(_id);
       if (mounted) setState(() => _locationOff = !ok);
     } finally {
       _starting = null;
@@ -211,11 +235,11 @@ class _OwnerTripState extends ConsumerState<_OwnerTrip> {
       cancel: 'Keep driving',
     );
     if (!ok || !mounted) return;
-    final tracker = ref.read(ownerTrackerProvider);
+    final tracking = ref.read(ownerTrackingProvider);
     await _act(
       () => ref.read(tripRepoProvider).end(_id),
       after: () async {
-        final stopping = tracker.activeRideId == _id ? tracker.stop() : null;
+        final stopping = tracking.stop(_id);
         if (mounted) ref.invalidate(rideBookingsProvider(_id));
         await stopping;
       },
@@ -227,7 +251,7 @@ class _OwnerTripState extends ConsumerState<_OwnerTrip> {
     final t = Theme.of(context).textTheme;
     final ride = widget.ride;
     final live = widget.live;
-    final beforeStart = _phase == TripPhase.notStarted || _phase == TripPhase.heading;
+    final beforeStart = _beforeStart;
     final car = live.latestPoint?.geo;
     final subtitle = switch (_phase) {
       TripPhase.notStarted => 'Departs ${rideDateTime(live.departAt)}',
@@ -241,39 +265,43 @@ class _OwnerTripState extends ConsumerState<_OwnerTrip> {
       children: [
         InkHeader(title: '${live.originName} → ${live.destinationName}', subtitle: subtitle),
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-            children: [
-              TripMap(
-                polyline: live.polyline,
-                origin: live.origin.geo,
-                destination: live.destination.geo,
-                pickup: live.pickup,
-                drop: live.drop,
-                car: car,
-                passengers: beforeStart ? live.passengers : const [],
-                height: 300,
-                follow: car,
-              ),
-              const SizedBox(height: 12),
-              if (live.pickup != null) _PickupCard(pickup: live.pickup!, departAt: live.departAt),
-              if (_locationOff && (_phase == TripPhase.heading || _phase == TripPhase.inProgress)) ...[
+          child: RefreshIndicator(
+            onRefresh: () async => _refresh(),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              children: [
+                TripMap(
+                  polyline: live.polyline,
+                  origin: live.origin.geo,
+                  destination: live.destination.geo,
+                  pickup: live.pickup,
+                  drop: live.drop,
+                  car: car,
+                  passengers: beforeStart ? live.passengers : const [],
+                  height: 300,
+                  follow: car,
+                ),
                 const SizedBox(height: 12),
-                _LocationOffCard(onRetry: _startTracking),
+                if (live.pickup != null) _PickupCard(pickup: live.pickup!, departAt: live.departAt),
+                if (_locationOff && (_phase == TripPhase.heading || _phase == TripPhase.inProgress)) ...[
+                  const SizedBox(height: 12),
+                  _LocationOffCard(onRetry: _startTracking),
+                ],
+                const SizedBox(height: 16),
+                ..._actions(t),
+                const SizedBox(height: 20),
+                SectionLabel('CONFIRMED PASSENGERS · ${live.passengers.length}'),
+                const SizedBox(height: 8),
+                if (live.passengers.isEmpty)
+                  Text('No confirmed passengers yet.', style: t.bodyMedium?.copyWith(color: AppColors.muted)),
+                for (final p in live.passengers) _PassengerCard(passenger: p, pickup: live.pickup?.point, showPoint: beforeStart),
+                if (ride.vehicle.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(ride.vehicle, style: t.bodySmall?.copyWith(color: AppColors.muted)),
+                ],
               ],
-              const SizedBox(height: 16),
-              ..._actions(t),
-              const SizedBox(height: 20),
-              SectionLabel('CONFIRMED PASSENGERS · ${live.passengers.length}'),
-              const SizedBox(height: 8),
-              if (live.passengers.isEmpty)
-                Text('No confirmed passengers yet.', style: t.bodyMedium?.copyWith(color: AppColors.muted)),
-              for (final p in live.passengers) _PassengerCard(passenger: p, pickup: live.pickup?.point, showPoint: beforeStart),
-              if (ride.vehicle.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text(ride.vehicle, style: t.bodySmall?.copyWith(color: AppColors.muted)),
-              ],
-            ],
+            ),
           ),
         ),
       ],

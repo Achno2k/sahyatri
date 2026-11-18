@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +12,7 @@ import '../../../core/theme.dart';
 import '../../inbox/data/chat_repository.dart';
 import '../../profile/presentation/profile_screen.dart' show SectionLabel, confirm;
 import '../../trip/data/trip_repo.dart' show TripPhase, tripChangesProvider;
+import '../../trip/presentation/owner_tracking.dart';
 import '../data/rides_repo.dart';
 import 'widgets.dart';
 
@@ -51,6 +54,9 @@ class MyRideScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final repo = ref.read(ridesRepoProvider);
+    // The ride is over: stop sharing location even though the trip screen is closed.
+    final tracking = ref.read(ownerTrackingProvider);
+    void stopTracking() => unawaited(tracking.stop(id));
     // Trip phase changes (heading, start, end, cancel, auto-complete) and /ws reconnects.
     ref.listen(tripChangesProvider(id), (_, _) => _refresh(ref));
     Future<void> act(Future<void> Function() call) async {
@@ -116,7 +122,10 @@ class MyRideScreen extends ConsumerWidget {
               const SizedBox(height: 20),
               if (!kReleaseMode) ...[
                 OutlinedButton(
-                  onPressed: () => act(() => repo.completeRideDev(id)),
+                  onPressed: () => act(() async {
+                    await repo.completeRideDev(id);
+                    stopTracking();
+                  }),
                   child: const Text('Mark completed (test)'),
                 ),
                 const SizedBox(height: 10),
@@ -131,7 +140,12 @@ class MyRideScreen extends ConsumerWidget {
                     action: 'Cancel ride',
                     cancel: 'Keep ride',
                   );
-                  if (ok) await act(() => repo.cancelRide(id));
+                  if (ok) {
+                    await act(() async {
+                      await repo.cancelRide(id);
+                      stopTracking();
+                    });
+                  }
                 },
                 child: const Text('Cancel ride'),
               ),
