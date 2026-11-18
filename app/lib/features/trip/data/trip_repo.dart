@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/location/location_service.dart';
 import '../../inbox/data/chat_socket.dart';
 import 'trip_models.dart';
 
@@ -76,9 +77,9 @@ class TripRepo {
   Future<void> signal(String bookingId, TripSignal kind, {String? clientMsgId}) =>
       _api.post('/bookings/$bookingId/signal', data: {'kind': kind.wire, 'client_msg_id': clientMsgId ?? const Uuid().v4()});
 
-  /// Own position while the pickup screen is open (openapi `LocationPoint`).
-  /// Server takes it only while the ride is heading (409 tracking_off otherwise).
-  Future<void> shareLocation(String bookingId, Map<String, Object?> point) => _api.post('/bookings/$bookingId/location', data: point);
+  /// Own position while the pickup screen is open. Server takes it only while the ride is heading
+  /// (409 tracking_off otherwise).
+  Future<void> shareLocation(String bookingId, GeoFix fix) => _api.post('/bookings/$bookingId/location', data: fixToPoint(fix));
 
   // Owner.
 
@@ -86,24 +87,17 @@ class TripRepo {
   Future<void> start(String rideId) => _api.post('/rides/$rideId/start');
   Future<void> end(String rideId) => _api.post('/rides/$rideId/end');
 
-  /// Up to 20 background fixes (openapi `LocationPoint` each). 409 `tracking_off` means stop tracking.
-  Future<void> uploadFixes(String rideId, List<Map<String, Object?>> points) =>
-      _api.post('/rides/$rideId/location', data: {'points': points});
+  /// Up to 20 background fixes. 409 `tracking_off` means stop tracking. Usable as the tracker's FixUploader.
+  Future<void> uploadFixes(String rideId, List<GeoFix> fixes) =>
+      _api.post('/rides/$rideId/location', data: {'points': [for (final f in fixes) fixToPoint(f)]});
 }
 
-/// openapi `LocationPoint` body from raw values.
-Map<String, Object?> locationPoint({
-  required double lat,
-  required double lng,
-  double? accuracyM,
-  double? speedMps,
-  double? headingDeg,
-  required DateTime recordedAt,
-}) => {
-  'lat': lat,
-  'lng': lng,
-  'accuracy_m': accuracyM,
-  'speed_mps': speedMps,
-  'heading_deg': headingDeg,
-  'recorded_at': recordedAt.toUtc().toIso8601String(),
-};
+/// openapi `LocationPoint` body for one fix.
+Map<String, Object?> fixToPoint(GeoFix f) => {
+      'lat': f.point.lat,
+      'lng': f.point.lng,
+      'accuracy_m': f.accuracy,
+      'speed_mps': f.speed,
+      'heading_deg': f.heading,
+      'recorded_at': f.recordedAt.toUtc().toIso8601String(),
+    };

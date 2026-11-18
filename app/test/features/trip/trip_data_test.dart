@@ -3,6 +3,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sahyatri/core/api/api_client.dart';
 import 'package:sahyatri/core/api/token_store.dart';
+import 'package:sahyatri/core/location/location_service.dart';
+import 'package:sahyatri/core/map/geo.dart';
 import 'package:sahyatri/features/trip/data/trip_repo.dart';
 
 import '../../support/fake_api.dart';
@@ -56,7 +58,7 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
     final repo = TripRepo(ApiClient(baseUrl: 'http://test/v1', tokens: TokenStore(), adapter: api));
     final at = DateTime.utc(2026, 12, 1, 0, 40);
-    final p = locationPoint(lat: 18.5, lng: 73.8, accuracyM: 5, recordedAt: at);
+    final p = GeoFix(point: const GeoPoint(18.5, 73.8), accuracy: 5, recordedAt: at);
 
     await repo.signal('b1', TripSignal.here, clientMsgId: 'c1');
     await repo.shareLocation('b1', p);
@@ -75,7 +77,7 @@ void main() {
       'heading_deg': null,
       'recorded_at': '2026-12-01T00:40:00.000Z',
     });
-    expect((body('POST /rides/r1/location') as Map)['points'], [p]);
+    expect((body('POST /rides/r1/location') as Map)['points'], [fixToPoint(p)]);
     expect(
       [
         for (final k in ['heading', 'start', 'end']) api.count('POST /rides/r1/$k'),

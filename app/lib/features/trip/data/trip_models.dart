@@ -1,6 +1,8 @@
 /// Every phase-2a JSON shape the app reads (openapi @ be-trip 7108bb1), parsed in one place.
 library;
 
+import '../../../core/map/geo.dart';
+
 typedef Json = Map<String, dynamic>;
 
 /// openapi `TripPhase`.
@@ -37,6 +39,8 @@ class LivePoint {
   final double? accuracyM;
   final DateTime? recordedAt;
 
+  GeoPoint get geo => GeoPoint(lat, lng);
+
   static LivePoint? maybe(Object? j) => j is Map ? LivePoint.fromJson(Json.from(j)) : null;
 }
 
@@ -56,7 +60,7 @@ class MeetPoint {
   final double lng;
   final String? note;
 
-  LivePoint get point => LivePoint(lat, lng);
+  GeoPoint get point => GeoPoint(lat, lng);
 
   /// Google Maps search URL for "Open in Maps".
   Uri get mapsUrl => Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat,$lng');
