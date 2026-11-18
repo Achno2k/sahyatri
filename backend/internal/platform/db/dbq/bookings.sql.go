@@ -802,7 +802,7 @@ func (q *Queries) LockPaymentOrder(ctx context.Context, id uuid.UUID) (PaymentOr
 }
 
 const lockRideForBooking = `-- name: LockRideForBooking :one
-SELECT id, driver_id, depart_at, duration_s, seats_total, seats_left, price_paise, fee_paise, booking_mode, status, heading_at
+SELECT id, driver_id, depart_at, duration_s, seats_total, seats_left, price_paise, fee_paise, booking_mode, status
 FROM rides WHERE id = $1 FOR UPDATE
 `
 
@@ -817,7 +817,6 @@ type LockRideForBookingRow struct {
 	FeePaise    int32
 	BookingMode BookingMode
 	Status      RideStatus
-	HeadingAt   *time.Time
 }
 
 func (q *Queries) LockRideForBooking(ctx context.Context, id uuid.UUID) (LockRideForBookingRow, error) {
@@ -834,7 +833,6 @@ func (q *Queries) LockRideForBooking(ctx context.Context, id uuid.UUID) (LockRid
 		&i.FeePaise,
 		&i.BookingMode,
 		&i.Status,
-		&i.HeadingAt,
 	)
 	return i, err
 }

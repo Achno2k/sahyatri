@@ -985,6 +985,27 @@ func TestZeroFeeRideWithFeeOn(t *testing.T) {
 	e.invariant(ra)
 }
 
+// A booking paid with the fee on keeps its refund after the switch is turned off.
+func TestRefundAfterSwitchOff(t *testing.T) {
+	e := newEnv(t)
+	d, p := e.user("Driver"), e.user("P")
+	r := e.ride(d, "approval", 3, 48*time.Hour)
+	b := e.pay1(p, e.mustRequest(p, r, 2))
+	if b.Status != "pending_approval" || b.FeeTotalPaise != 1800 {
+		t.Fatalf("paid request %+v", b)
+	}
+	off := bookings.NewService(bookings.NewRepo(e.pool), payments.Dev{OrderAmount: payments.DevOrderAmount(e.pool)}, "https://cdn.test", false, fakeRides{}, nil)
+	off.Now = func() time.Time { return e.clock }
+	got, err := off.Decline(e.ctx, d, b.ID)
+	if err != nil || got.Status != "declined" {
+		t.Fatalf("decline after switch off: %v", err)
+	}
+	if rf := e.refunds(b.ID); len(rf) != 1 || rf[0].reason != "declined" || rf[0].amount != 1800 {
+		t.Fatalf("refund after switch off %+v", rf)
+	}
+	e.invariant(r)
+}
+
 func hasUser(us []uuid.UUID, u uuid.UUID) bool {
 	for _, x := range us {
 		if x == u {

@@ -3,7 +3,7 @@
 SELECT pg_advisory_xact_lock(hashtextextended(sqlc.arg(passenger_id)::uuid::text, 0));
 
 -- name: LockRideForBooking :one
-SELECT id, driver_id, depart_at, duration_s, seats_total, seats_left, price_paise, fee_paise, booking_mode, status, heading_at
+SELECT id, driver_id, depart_at, duration_s, seats_total, seats_left, price_paise, fee_paise, booking_mode, status
 FROM rides WHERE id = $1 FOR UPDATE;
 
 -- name: AdjustRideSeats :exec
