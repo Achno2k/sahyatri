@@ -956,6 +956,35 @@ func TestFeeOffNoRefunds(t *testing.T) {
 	e.invariant(r2)
 }
 
+// Fee on, but the ride was published with the fee off (fee_paise 0): books like fee off.
+func TestZeroFeeRideWithFeeOn(t *testing.T) {
+	e := newEnv(t)
+	d, p, q := e.user("Driver"), e.user("P"), e.user("Q")
+	r := e.ride(d, "instant", 3, 24*time.Hour)
+	ra := e.ride(d, "approval", 3, 48*time.Hour)
+	e.exec(`UPDATE rides SET fee_paise = 0 WHERE id IN ($1, $2)`, r, ra)
+
+	b := e.mustRequest(p, r, 1)
+	if b.Status != "confirmed" || b.HoldExpiresAt != nil || b.FeeTotalPaise != 0 || b.Payment != nil {
+		t.Fatalf("zero-fee instant %+v", b)
+	}
+	pa := e.mustRequest(q, ra, 1)
+	if pa.Status != "pending_approval" || pa.ApprovalExpiresAt == nil || pa.HoldExpiresAt != nil || pa.Payment != nil {
+		t.Fatalf("zero-fee approval %+v", pa)
+	}
+	if n := e.count(`SELECT count(*) FROM payment_orders WHERE booking_id IN ($1, $2)`, b.ID, pa.ID); n != 0 || e.jobs(bookings.JobExpireCheckout) != 0 {
+		t.Fatalf("checkout created: %d orders", n)
+	}
+	_, err := e.svc.VerifyPayment(e.ctx, p, b.ID, bookings.VerifyBody{OrderID: "x", PaymentID: "x", Signature: "dev"})
+	wantCode(t, err, "invalid_state")
+	// A ride with a fee still goes through checkout.
+	if got := e.mustRequest(p, e.ride(d, "instant", 3, 24*time.Hour), 1); got.Status != "awaiting_payment" || got.Payment == nil {
+		t.Fatalf("fee ride %+v", got)
+	}
+	e.invariant(r)
+	e.invariant(ra)
+}
+
 func hasUser(us []uuid.UUID, u uuid.UUID) bool {
 	for _, x := range us {
 		if x == u {

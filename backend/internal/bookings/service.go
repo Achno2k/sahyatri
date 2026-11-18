@@ -94,7 +94,8 @@ func requestHash(rideID uuid.UUID, seats int) string {
 }
 
 // Request takes the seats. Fee on: holds them and creates the payment order (LLD: (none) -> awaiting_payment).
-// Fee off: no checkout; the booking starts in pending_approval or confirmed.
+// Fee off, or a ride with no fee (published while it was off): no checkout; the booking starts in
+// pending_approval or confirmed.
 func (s *Svc) Request(ctx context.Context, caller, rideID uuid.UUID, idemKey string, seats int) (Booking, bool, error) {
 	hash := requestHash(rideID, seats)
 	var id uuid.UUID
@@ -135,7 +136,8 @@ func (s *Svc) Request(ctx context.Context, caller, rideID uuid.UUID, idemKey str
 		if live {
 			return errAlreadyBooked
 		}
-		if s.feeEnabled {
+		checkout := s.feeEnabled && r.FeePaise > 0 // never a 0-paise order
+		if checkout {
 			holds, err := q.CountUnpaidHolds(ctx, caller)
 			if err != nil {
 				return err
@@ -153,7 +155,7 @@ func (s *Svc) Request(ctx context.Context, caller, rideID uuid.UUID, idemKey str
 			SeatPricePaise: r.PricePaise, IdempotencyKey: idemKey, RequestHash: hash,
 		}
 		switch {
-		case s.feeEnabled:
+		case checkout:
 			hold := earliest(now.Add(holdTTL), closeAt)
 			in.Status, in.HoldExpiresAt, in.FeeTotalPaise = dbq.BookingStatusAwaitingPayment, &hold, r.FeePaise*int32(seats)
 		case r.BookingMode == dbq.BookingModeInstant:
