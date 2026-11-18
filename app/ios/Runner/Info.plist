@@ -77,6 +77,21 @@
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Sahyatri connects to the development server on your local network.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Sahyatri uses your location to show pickup points near you and, on your pickup screen, to let your ride owner see you are close.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>When you are the ride owner, Sahyatri shares your location with confirmed passengers from "Heading to pickup" until you end the trip, even with the screen off.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
+	<key>GMSApiKey</key>
+	<string>$(MAPS_API_KEY)</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>https</string>
+		<string>comgooglemaps</string>
+	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Take a profile photo so co-travellers recognise you.</string>
 	<!-- Google Sign-In callback. Replace with the REVERSED_CLIENT_ID of the iOS OAuth client
