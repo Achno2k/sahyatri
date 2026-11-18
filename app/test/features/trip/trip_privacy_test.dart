@@ -224,6 +224,62 @@ void main() {
     });
   });
 
+  testWidgets('ride detail: while the reload after cancel is pending, the cached full route line is hidden too', (tester) async {
+    var status = 'confirmed';
+    var loads = 0;
+    final reload = Completer<(int, Object?)>();
+    final a = api(
+      status: () => status,
+      phase: () => 'not_started',
+      extra: {
+        'GET /rides/r1': (_) {
+          if (++loads > 1) return reload.future;
+          return (
+            200,
+            {
+              ...search.ride(),
+              'route_polyline': routeLine,
+              'pickup': pickupJson,
+              'drop': dropJson,
+              'my_booking': {'id': 'b1', 'status': status},
+            },
+          );
+        },
+        'POST /bookings/b1/cancel': (_) {
+          status = 'cancelled';
+          return (200, bookingJson(status: status));
+        },
+      },
+    );
+    final c = await pumpTrip(tester, a, '/search/ride/r1');
+    expect(tester.widget<TripMap>(find.byType(TripMap)).polyline, routeLine);
+    await tester.tap(find.text('View booking'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel booking'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Cancel booking'));
+    await tester.pumpAndSettle();
+    c.read(routerProvider).pop();
+    await tester.pumpAndSettle();
+    var map = tester.widget<TripMap>(find.byType(TripMap));
+    expect((map.polyline, map.pickup, map.drop), (null, null, null));
+
+    const trimmed = '_ulLnnqC_mqNvxq`@';
+    reload.complete((
+      200,
+      {
+        ...search.ride(),
+        'route_polyline': trimmed,
+        'pickup': null,
+        'drop': null,
+        'my_booking': {'id': 'b1', 'status': status},
+      },
+    ));
+    await tester.pumpAndSettle();
+    map = tester.widget<TripMap>(find.byType(TripMap));
+    expect((map.polyline, map.pickup, map.drop), (trimmed, null, null)); // drawn as sent, nothing joined
+  });
+
   testWidgets('booking left open: owner heads to pickup → Track owner appears; stops listening when closed', (tester) async {
     var phase = 'not_started';
     final sockets = <FakeSocket>[];
@@ -293,6 +349,41 @@ void main() {
       await pumpTrip(tester, a, '/search/booking/b1/pay');
       expect(find.text('No payment is needed in the app.'), findsOneWidget);
       expect(find.text('Pay the booking fee'), findsNothing);
+    });
+
+    testWidgets('on but still loading when Book answers awaiting_payment: waits for it, then checkout', (tester) async {
+      final config = Completer<(int, Object?)>();
+      final a = api(
+        extra: {
+          'GET /config': (_) => config.future,
+          'GET /rides/r1': (_) => (200, search.ride()),
+          'POST /rides/r1/bookings': (_) => (201, search.booking('awaiting_payment')),
+          'GET /bookings/b1': (_) => (200, search.booking('awaiting_payment')),
+        },
+      );
+      await pumpTrip(tester, a, '/search/ride/r1');
+      await tester.tap(find.text('Book 1 seat'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your booking'), findsNothing);
+      config.complete((200, {'booking_fee_enabled': true}));
+      await tester.pumpAndSettle();
+      expect(find.text('Pay (test) ₹19'), findsOneWidget);
+      expect(find.text('Your booking'), findsNothing);
+    });
+
+    testWidgets('failed config read counts as off: awaiting_payment opens the booking', (tester) async {
+      final a = api(
+        extra: {
+          'GET /config': (_) => (500, envelope('internal', 'Oops')),
+          'GET /rides/r1': (_) => (200, search.ride()),
+          'POST /rides/r1/bookings': (_) => (201, search.booking('awaiting_payment')),
+          'GET /bookings/b1': (_) => (200, search.booking('awaiting_payment')),
+        },
+      );
+      await pumpTrip(tester, a, '/search/ride/r1');
+      await tester.tap(find.text('Book 1 seat'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your booking'), findsOneWidget);
     });
 
     testWidgets('re-read on resume: switched off while in background hides the fee', (tester) async {

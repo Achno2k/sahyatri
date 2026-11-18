@@ -99,10 +99,12 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
   }
 
   /// Fee on: the pay step for an awaiting_payment booking. Otherwise (no checkout): the booking.
-  Future<void> _openBooking(Json booking) {
+  /// Waits for the switch (GET /config) when it is still loading; missing or failed reads as off.
+  Future<void> _openBooking(Json booking) async {
     final id = booking['id'] as String;
-    final pay = booking['status'] == 'awaiting_payment' && (ref.read(feeEnabledProvider).value ?? false);
-    return _visit(pay ? '${Routes.search}/booking/$id/pay' : Routes.booking(id));
+    final pay = booking['status'] == 'awaiting_payment' && await ref.read(feeEnabledProvider.future);
+    if (!mounted) return;
+    await _visit(pay ? '${Routes.search}/booking/$id/pay' : Routes.booking(id));
   }
 
   /// Fee switch (GET /config).
@@ -216,7 +218,8 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
                       Text('ROUTE', style: label),
                       const SizedBox(height: 12),
                       TripMap(
-                        polyline: ride['route_polyline'] as String?,
+                        // A stale response may hold the full line, whose ends are the exact spots.
+                        polyline: _stale ? null : ride['route_polyline'] as String?,
                         origin: geoOf(ride['origin']),
                         destination: geoOf(ride['destination']),
                         pickup: pickup,
