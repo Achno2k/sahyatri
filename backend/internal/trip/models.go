@@ -25,6 +25,7 @@ const (
 	trailEvery     = 30 * time.Second // trail keeps about one point per 30 s
 	staleAfter     = 10 * time.Minute // points older than the latest by more than this are dropped
 	maxFuture      = 60 * time.Second // recorded_at may be at most this far in the future
+	clockSkew      = 60 * time.Second // device clocks lag the server: points this close before heading_at still count
 	maxBatch       = 20
 	roadFactor     = 1.3 // straight line x 1.3 approximates road distance to the pickup
 )
@@ -41,6 +42,11 @@ func errRateLimited(retryAfter time.Duration) error {
 		s = 1
 	}
 	return &httpx.Error{Status: http.StatusTooManyRequests, Code: "rate_limited", Message: "Too many location updates. Slow down.", RetryAfter: s}
+}
+
+// beforeHeading reports whether a point was recorded before the driver set off, allowing for device clock skew.
+func beforeHeading(recordedAt time.Time, headingAt *time.Time) bool {
+	return headingAt != nil && recordedAt.Before(headingAt.Add(-clockSkew))
 }
 
 // PointIn is the LocationPoint schema. Pointers make a missing lat/lng/recorded_at a 422, not a zero.

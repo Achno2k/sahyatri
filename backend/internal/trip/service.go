@@ -199,7 +199,7 @@ func (s *service) BookingLocation(ctx context.Context, userID, bookingID uuid.UU
 	if ok, wait := s.bookRL.allow(bookingID.String()); !ok {
 		return errRateLimited(wait)
 	}
-	if b.HeadingAt != nil && p.RecordedAt.Before(*b.HeadingAt) {
+	if beforeHeading(p.RecordedAt, b.HeadingAt) {
 		return nil // recorded before the driver set off: dropped, not an error
 	}
 	moved, err := s.repo.StoreBookingPoint(ctx, bookingID, p)

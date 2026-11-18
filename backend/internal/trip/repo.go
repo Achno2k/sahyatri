@@ -159,12 +159,12 @@ func (r pgRepo) StoreRidePoints(ctx context.Context, rideID uuid.UUID, headingAt
 	return out, err
 }
 
-// keepPoints drops points recorded before heading_at or more than 10 min before the latest stored point,
+// keepPoints drops points recorded before heading_at (less clock skew) or more than 10 min before the latest stored point,
 // and sorts the rest by recorded_at.
 func keepPoints(pts []Point, headingAt *time.Time, latest *Point) []Point {
 	kept := make([]Point, 0, len(pts))
 	for _, p := range pts {
-		if headingAt != nil && p.RecordedAt.Before(*headingAt) {
+		if beforeHeading(p.RecordedAt, headingAt) {
 			continue
 		}
 		if latest != nil && p.RecordedAt.Before(latest.RecordedAt.Add(-staleAfter)) {
