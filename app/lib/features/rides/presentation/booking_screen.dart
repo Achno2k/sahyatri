@@ -34,88 +34,99 @@ class BookingScreen extends ConsumerWidget {
         final owner = b.ride.driverName;
         return RefreshIndicator(
           onRefresh: () async => _refresh(ref),
-          child: ListView(padding: const EdgeInsets.all(16), children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  RideHeader(ride: b.ride, extra: '${b.ride.driverName} · ${b.ride.vehicle}'),
-                  const SizedBox(height: 10),
-                  StatusChip(b.status),
-                  const SizedBox(height: 10),
-                  Text('${b.seats} seat${b.seats == 1 ? '' : 's'} · ${rupees(b.seatPricePaise)} per seat, paid to the driver'),
-                  if (b.feePaid) Text('Booking fee paid in app: ${rupees(b.feeTotalPaise)}'),
-                  if (b.refundPaise != null) Text('Refund: ${rupees(b.refundPaise!)}', style: t.bodyMedium?.copyWith(color: AppColors.success)),
-                ]),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      RideHeader(ride: b.ride, extra: '${b.ride.driverName} · ${b.ride.vehicle}'),
+                      const SizedBox(height: 10),
+                      StatusChip(b.status),
+                      const SizedBox(height: 10),
+                      Text('${b.seats} seat${b.seats == 1 ? '' : 's'} · ${rupees(b.seatPricePaise)} per seat, paid to the driver'),
+                      if (b.feePaid) Text('Booking fee paid in app: ${rupees(b.feeTotalPaise)}'),
+                      if (b.refundPaise != null)
+                        Text('Refund: ${rupees(b.refundPaise!)}', style: t.bodyMedium?.copyWith(color: AppColors.success)),
+                    ],
+                  ),
+                ),
               ),
-            ),
-            if (exact) ...[
-              const SizedBox(height: 12),
-              _Spots(pickup: b.pickup!, drop: b.drop),
-            ] else if (b.status == 'pending_approval') ...[
-              const SizedBox(height: 12),
-              const LockNote('The exact spot unlocks after your seat is confirmed.'),
-            ],
-            if (b.status == 'confirmed') ...[
-              const SizedBox(height: 16),
-              switch (phase) {
-                TripPhase.heading => FilledButton.icon(
+              if (exact) ...[
+                const SizedBox(height: 12),
+                _Spots(pickup: b.pickup!, drop: b.drop),
+              ] else if (b.status == 'pending_approval') ...[
+                const SizedBox(height: 12),
+                const LockNote('The exact spot unlocks after your seat is confirmed.'),
+              ],
+              if (b.status == 'confirmed') ...[
+                const SizedBox(height: 16),
+                switch (phase) {
+                  TripPhase.heading => FilledButton.icon(
                     onPressed: () => context.push(Routes.pickup(id)),
                     icon: const Icon(Icons.near_me_outlined),
                     label: const Text('Track owner'),
                   ),
-                TripPhase.inProgress => FilledButton.icon(
+                  TripPhase.inProgress => FilledButton.icon(
                     onPressed: () => context.push(Routes.liveTrip(id)),
                     icon: const Icon(Icons.route_outlined),
                     label: const Text('Follow live trip'),
                   ),
-                _ => Text(
+                  _ => Text(
                     'You can track $owner here once they are on the way to the pickup.',
                     textAlign: TextAlign.center,
                     style: t.bodySmall?.copyWith(color: AppColors.muted),
                   ),
-              },
-            ],
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: () => context.push(Routes.chatForRide(b.ride.id)),
-              icon: const Icon(Icons.chat_bubble_outline),
-              label: const Text('Message driver'),
-            ),
-            if (b.canRate) ...[
-              const SizedBox(height: 10),
-              FilledButton(
-                onPressed: () async {
-                  if (await showRatingSheet(context, bookingId: b.id, who: b.ride.driverName)) _refresh(ref);
                 },
-                child: Text('Rate ${b.ride.driverName}'),
-              ),
-            ] else if (b.myStars != null) ...[
-              const SizedBox(height: 12),
-              Text('You rated ${b.myStars} ★', textAlign: TextAlign.center, style: t.bodyMedium?.copyWith(color: AppColors.muted)),
-            ],
-            if (b.isLive && phase != TripPhase.inProgress) ...[
+              ],
               const SizedBox(height: 10),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
-                onPressed: () async {
-                  final ok = await confirm(
-                    context,
-                    title: 'Cancel this booking?',
-                    body: b.feePaid
-                        ? 'Full refund of the booking fee 5 hours or more before departure; 50% after that for confirmed seats.'
-                        : 'Your seat will be released and $owner will be told.',
-                    action: 'Cancel booking',
-                    cancel: 'Keep booking',
-                  );
-                  if (ok && context.mounted && await runAction(context, () => ref.read(ridesRepoProvider).cancelBooking(id))) {
-                    _refresh(ref);
-                  }
-                },
-                child: const Text('Cancel booking'),
+              OutlinedButton.icon(
+                onPressed: () => context.push(Routes.chatForRide(b.ride.id)),
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: const Text('Message driver'),
               ),
+              if (b.canRate) ...[
+                const SizedBox(height: 10),
+                FilledButton(
+                  onPressed: () async {
+                    if (await showRatingSheet(context, bookingId: b.id, who: b.ride.driverName)) _refresh(ref);
+                  },
+                  child: Text('Rate ${b.ride.driverName}'),
+                ),
+              ] else if (b.myStars != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'You rated ${b.myStars} ★',
+                  textAlign: TextAlign.center,
+                  style: t.bodyMedium?.copyWith(color: AppColors.muted),
+                ),
+              ],
+              if (b.isLive && phase != TripPhase.inProgress) ...[
+                const SizedBox(height: 10),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
+                  onPressed: () async {
+                    final ok = await confirm(
+                      context,
+                      title: 'Cancel this booking?',
+                      body: b.feePaid
+                          ? 'Full refund of the booking fee 5 hours or more before departure; 50% after that for confirmed seats.'
+                          : 'Your seat will be released and $owner will be told.',
+                      action: 'Cancel booking',
+                      cancel: 'Keep booking',
+                    );
+                    if (ok && context.mounted && await runAction(context, () => ref.read(ridesRepoProvider).cancelBooking(id))) {
+                      _refresh(ref);
+                    }
+                  },
+                  child: const Text('Cancel booking'),
+                ),
+              ],
             ],
-          ]),
+          ),
         );
       }),
     );
@@ -135,27 +146,30 @@ class _Spots extends StatelessWidget {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('PICKUP SPOT', style: label),
-          const SizedBox(height: 10),
-          TripMap(polyline: null, pickup: pickup, drop: drop, height: 160),
-          const SizedBox(height: 12),
-          Text(pickup.name, style: t.titleMedium),
-          if (pickup.address.isNotEmpty) Text(pickup.address, style: t.bodySmall),
-          if (pickup.note != null && pickup.note!.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text('“${pickup.note}”', style: t.bodySmall?.copyWith(color: AppColors.muted)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('PICKUP SPOT', style: label),
+            const SizedBox(height: 10),
+            TripMap(polyline: null, pickup: pickup, drop: drop, height: 160),
+            const SizedBox(height: 12),
+            Text(pickup.name, style: t.titleMedium),
+            if (pickup.address.isNotEmpty) Text(pickup.address, style: t.bodySmall),
+            if (pickup.note != null && pickup.note!.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text('“${pickup.note}”', style: t.bodySmall?.copyWith(color: AppColors.muted)),
+            ],
+            const SizedBox(height: 8),
+            OpenInMapsButton(point: pickup),
+            if (drop != null) ...[
+              const Divider(height: 24),
+              Text('DROP', style: label),
+              const SizedBox(height: 6),
+              Text(drop!.name, style: t.titleSmall),
+              if (drop!.address.isNotEmpty) Text(drop!.address, style: t.bodySmall),
+            ],
           ],
-          const SizedBox(height: 8),
-          OpenInMapsButton(point: pickup),
-          if (drop != null) ...[
-            const Divider(height: 24),
-            Text('DROP', style: label),
-            const SizedBox(height: 6),
-            Text(drop!.name, style: t.titleSmall),
-            if (drop!.address.isNotEmpty) Text(drop!.address, style: t.bodySmall),
-          ],
-        ]),
+        ),
       ),
     );
   }

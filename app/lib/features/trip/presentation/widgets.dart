@@ -12,11 +12,16 @@ class LockNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Icon(Icons.lock_outline, size: 16, color: AppColors.muted),
-      const SizedBox(width: 8),
-      Expanded(child: Text(text, style: t.bodySmall?.copyWith(color: AppColors.muted))),
-    ]);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.lock_outline, size: 16, color: AppColors.muted),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(text, style: t.bodySmall?.copyWith(color: AppColors.muted)),
+        ),
+      ],
+    );
   }
 }
 
@@ -27,16 +32,16 @@ class OpenInMapsButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextButton.icon(
-        style: TextButton.styleFrom(padding: EdgeInsets.zero),
-        onPressed: () async {
-          final ok = await launchUrl(point.mapsUrl, mode: LaunchMode.externalApplication).catchError((_) => false);
-          if (!ok && context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't open a maps app.")));
-          }
-        },
-        icon: const Icon(Icons.map_outlined, size: 18),
-        label: const Text('Open in Maps'),
-      );
+    style: TextButton.styleFrom(padding: EdgeInsets.zero),
+    onPressed: () async {
+      final ok = await launchUrl(point.mapsUrl, mode: LaunchMode.externalApplication).catchError((_) => false);
+      if (!ok && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't open a maps app.")));
+      }
+    },
+    icon: const Icon(Icons.map_outlined, size: 18),
+    label: const Text('Open in Maps'),
+  );
 }
 
 /// "7 min" / "1 h 5 min" from seconds.
