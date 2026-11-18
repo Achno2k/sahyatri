@@ -114,7 +114,7 @@ type Booking struct {
 	FeeTotalPaise     int32        `json:"fee_total_paise"`
 	Currency          string       `json:"currency"`
 	Status            string       `json:"status"`
-	HoldExpiresAt     time.Time    `json:"hold_expires_at"`
+	HoldExpiresAt     *time.Time   `json:"hold_expires_at"`
 	ApprovalExpiresAt *time.Time   `json:"approval_expires_at"`
 	CancelledBy       *string      `json:"cancelled_by"`
 	CancelReason      *string      `json:"cancel_reason"`

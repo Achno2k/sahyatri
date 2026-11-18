@@ -191,7 +191,7 @@ type GetBookingViewsRow struct {
 	FeeTotalPaise        int32
 	Currency             string
 	Status               BookingStatus
-	HoldExpiresAt        time.Time
+	HoldExpiresAt        *time.Time
 	ApprovalExpiresAt    *time.Time
 	CancelledBy          NullBookingActor
 	CancelReason         *string
@@ -410,7 +410,7 @@ type InsertBookingParams struct {
 	Seats          int32
 	SeatPricePaise int32
 	FeeTotalPaise  int32
-	HoldExpiresAt  time.Time
+	HoldExpiresAt  *time.Time
 	IdempotencyKey string
 	RequestHash    string
 }

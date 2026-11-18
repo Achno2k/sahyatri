@@ -25,15 +25,43 @@ var (
 	errInvalidState = httpx.E(http.StatusConflict, "invalid_state", "This ride can no longer be edited.")
 )
 
-type service struct {
-	repo      Repo
-	places    places.Service
-	photoBase string
-	now       func() time.Time
+// Quotes reads stored route options (places.Service).
+type Quotes interface {
+	Quote(ctx context.Context, id uuid.UUID) (places.Quote, error)
 }
 
-func NewService(repo Repo, p places.Service, photoBase string) Service {
-	return &service{repo: repo, places: p, photoBase: photoBase, now: time.Now}
+type service struct {
+	repo       Repo
+	quotes     Quotes
+	photoBase  string
+	feeEnabled bool
+	now        func() time.Time
+}
+
+// NewService: feeEnabled is config BOOKING_FEE_ENABLED; off publishes rides with fee_paise 0.
+func NewService(repo Repo, quotes Quotes, photoBase string, feeEnabled bool) Service {
+	return &service{repo: repo, quotes: quotes, photoBase: photoBase, feeEnabled: feeEnabled, now: time.Now}
+}
+
+// maxQuoteDriftM: a route option's ends must be this close to the published pickup and drop.
+const maxQuoteDriftM = 50
+
+var errBadRoute = httpx.Invalid("route_id", "unknown or expired route; request routes again for this pickup and drop")
+
+// quote returns the caller's unexpired route option whose ends match pickup and drop.
+func (s *service) quote(ctx context.Context, userID uuid.UUID, in CreateRequest) (places.Quote, error) {
+	q, err := s.quotes.Quote(ctx, in.RouteID)
+	if db.IsNoRows(err) {
+		return q, errBadRoute
+	}
+	if err != nil {
+		return q, err
+	}
+	if q.UserID != userID || !s.now().Before(q.ExpiresAt) ||
+		places.DistanceM(q.From, in.Pickup.latLng()) > maxQuoteDriftM || places.DistanceM(q.To, in.Drop.latLng()) > maxQuoteDriftM {
+		return q, errBadRoute
+	}
+	return q, nil
 }
 
 // FeePaise is the per-seat platform fee by route distance.
@@ -58,10 +86,15 @@ func (s *service) Create(ctx context.Context, userID uuid.UUID, in CreateRequest
 		return Ride{}, httpx.Invalid("depart_at", "must be in the future")
 	}
 	origin, dest := in.Origin.point(), in.Destination.point()
-	route, err := s.places.Route(ctx, places.LatLng{Lat: origin.Lat, Lng: origin.Lng}, places.LatLng{Lat: dest.Lat, Lng: dest.Lng})
+	route, err := s.quote(ctx, userID, in)
 	if err != nil {
 		return Ride{}, err
 	}
+	fee := 0
+	if s.feeEnabled {
+		fee = FeePaise(route.DistanceM)
+	}
+	pick, drop := in.Pickup, in.Drop
 	id := uuid.Must(uuid.NewV7())
 	err = s.repo.Tx(ctx, func(tx Repo) error {
 		v, err := lockOwnVehicle(ctx, tx, in.VehicleID, userID, in.SeatsTotal)
@@ -74,8 +107,11 @@ func (s *service) Create(ctx context.Context, userID uuid.UUID, in CreateRequest
 			OriginName: origin.Name, OriginLat: origin.Lat, OriginLng: origin.Lng,
 			DestName: dest.Name, DestLat: dest.Lat, DestLng: dest.Lng,
 			DepartAt: in.DepartAt.UTC(), DistanceM: int32(route.DistanceM), DurationS: int32(route.DurationS),
-			RoutePolyline: route.Polyline, SeatsTotal: int32(in.SeatsTotal), PricePaise: int32(*in.PricePaise),
-			FeePaise: int32(FeePaise(route.DistanceM)), BookingMode: dbq.BookingMode(in.BookingMode), Note: in.Note,
+			RoutePolyline: route.Polyline, RouteSummary: route.Summary, RouteHasTolls: route.HasTolls,
+			PickupName: pick.Name, PickupAddress: *pick.Address, PickupLat: *pick.Lat, PickupLng: *pick.Lng, PickupNote: pick.Note,
+			DropName: drop.Name, DropAddress: *drop.Address, DropLat: *drop.Lat, DropLng: *drop.Lng, DropNote: drop.Note,
+			SeatsTotal: int32(in.SeatsTotal), PricePaise: int32(*in.PricePaise),
+			FeePaise: int32(fee), BookingMode: dbq.BookingMode(in.BookingMode), Note: in.Note,
 		}
 		stops := make([]Stop, len(in.Stops))
 		for i, st := range in.Stops {
@@ -133,11 +169,17 @@ func (s *service) Get(ctx context.Context, userID, rideID uuid.UUID) (Ride, erro
 		return Ride{}, err
 	}
 	isDriver := sum.DriverID == userID
+	// Exact points: the driver, or a caller whose latest booking here is confirmed or completed.
+	seesPoints := isDriver || mine != nil && (mine.Status == dbq.BookingStatusConfirmed || mine.Status == dbq.BookingStatusCompleted)
 	out := Ride{
 		Summary:         ToSummary(sum, s.photoBase, isDriver || mine != nil && mine.Status == dbq.BookingStatusConfirmed, s.now()),
 		DistanceM:       int(det.DistanceM),
 		DurationS:       int(sum.DurationS),
 		RoutePolyline:   det.RoutePolyline,
+		RouteSummary:    det.RouteSummary,
+		RouteHasTolls:   det.RouteHasTolls,
+		HeadingAt:       utc(det.HeadingAt),
+		StartedAt:       utc(det.StartedAt),
 		Note:            det.Note,
 		Stops:           make([]Stop, len(stops)),
 		IsDriver:        isDriver,
@@ -148,6 +190,12 @@ func (s *service) Get(ctx context.Context, userID, rideID uuid.UUID) (Ride, erro
 	}
 	for i, st := range stops {
 		out.Stops[i] = Stop{Name: st.Name, Lat: st.Lat, Lng: st.Lng, ArriveAt: utc(st.ArriveAt)}
+	}
+	if seesPoints && det.PickupName != nil {
+		out.Pickup = &MeetingPoint{*det.PickupName, deref(det.PickupAddress), det.PickupLat, det.PickupLng, det.PickupNote}
+	}
+	if seesPoints && det.DropName != nil {
+		out.Drop = &MeetingPoint{*det.DropName, deref(det.DropAddress), det.DropLat, det.DropLng, det.DropNote}
 	}
 	if mine != nil {
 		out.MyBooking = &BookingRef{ID: mine.ID, Status: string(mine.Status), Seats: int(mine.Seats)}
@@ -256,6 +304,13 @@ func (s *service) Update(ctx context.Context, userID, rideID uuid.UUID, in Patch
 		return Ride{}, err
 	}
 	return s.Get(ctx, userID, rideID)
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 // utc keeps API timestamps in UTC whatever the DB session time zone is.

@@ -5,7 +5,8 @@ SELECT r.id, r.driver_id, u.name AS driver_name, u.photo_key AS driver_photo_key
   r.vehicle_make, r.vehicle_model, r.vehicle_color, r.vehicle_plate,
   r.origin_name, ST_Y(r.origin_point::geometry)::float8 AS origin_lat, ST_X(r.origin_point::geometry)::float8 AS origin_lng,
   r.dest_name, ST_Y(r.dest_point::geometry)::float8 AS dest_lat, ST_X(r.dest_point::geometry)::float8 AS dest_lng,
-  r.depart_at, r.duration_s, r.seats_total, r.seats_left, r.price_paise, r.fee_paise, r.currency, r.booking_mode, r.status
+  r.depart_at, r.duration_s, r.seats_total, r.seats_left, r.price_paise, r.fee_paise, r.currency, r.booking_mode, r.status,
+  r.heading_at
 FROM rides r JOIN users u ON u.id = r.driver_id
 WHERE r.status = 'scheduled'
   AND r.depart_at >= @day_start AND r.depart_at < @day_end AND r.depart_at > now()

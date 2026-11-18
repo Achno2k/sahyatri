@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"unicode/utf8"
 
+	"github.com/Achno2k/sahyatri/backend/internal/platform/authn"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/httpx"
 )
 
@@ -34,6 +35,18 @@ func (h handler) route(r *http.Request) (httpx.Response, error) {
 		return httpx.Response{}, err
 	}
 	return httpx.OK(route), nil
+}
+
+func (h handler) routeOptions(r *http.Request) (httpx.Response, error) {
+	var in RouteRequest
+	if err := httpx.Decode(r, &in); err != nil {
+		return httpx.Response{}, err
+	}
+	items, err := h.s.RouteOptions(r.Context(), authn.User(r).UserID, in.From.point(), in.To.point())
+	if err != nil {
+		return httpx.Response{}, err
+	}
+	return httpx.OK(routeOptionsResponse{Items: items}), nil
 }
 
 // QueryLatLng reads a required lat/lng pair from the query string, recording failures in v.

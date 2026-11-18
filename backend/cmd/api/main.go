@@ -15,6 +15,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Achno2k/sahyatri/backend/internal/appconfig"
 	"github.com/Achno2k/sahyatri/backend/internal/auth"
 	"github.com/Achno2k/sahyatri/backend/internal/bookings"
 	"github.com/Achno2k/sahyatri/backend/internal/chat"
@@ -99,11 +100,11 @@ func run() error {
 func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *jobs.Worker) http.Handler {
 	tokens := authn.NewTokens(cfg.JWTSecret)
 	_ = worker
-	if os.Getenv("PLACES_DEV_MODE") == "false" {
+	if !cfg.PlacesDevMode {
 		log.Warn("PLACES_DEV_MODE=false but only the dev places provider exists; using it")
 	}
-	placesSvc := places.NewDev(places.NewDevRepo())
-	ridesSvc := rides.NewService(rides.NewRepo(pool), placesSvc, cfg.PhotoBaseURL)
+	placesSvc := places.NewService(places.NewDev(places.NewDevRepo()), places.NewQuoteRepo(pool))
+	ridesSvc := rides.NewService(rides.NewRepo(pool), placesSvc, cfg.PhotoBaseURL, cfg.BookingFeeEnabled)
 	searchSvc := search.NewService(search.NewRepo(pool), cfg.PhotoBaseURL)
 
 	r := chi.NewRouter()
@@ -157,6 +158,7 @@ func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *
 	}
 
 	r.Route("/v1", func(v1 chi.Router) {
+		appconfig.Mount(v1, appconfig.Config{BookingFeeEnabled: cfg.BookingFeeEnabled})
 		payments.Mount(v1, payments.NewHandler(paymentSvc))
 		v1.Group(func(authed chi.Router) {
 			authed.Use(tokens.Middleware)

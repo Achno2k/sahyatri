@@ -553,7 +553,7 @@ type Booking struct {
 	FeeTotalPaise     int32
 	Currency          string
 	Status            BookingStatus
-	HoldExpiresAt     time.Time
+	HoldExpiresAt     *time.Time
 	ApprovalExpiresAt *time.Time
 	CancelledBy       NullBookingActor
 	CancelReason      *string
@@ -564,6 +564,16 @@ type Booking struct {
 	ClosedAt          *time.Time
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
+}
+
+type BookingLive struct {
+	BookingID  uuid.UUID
+	Point      interface{}
+	AccuracyM  *float32
+	SpeedMps   *float32
+	HeadingDeg *float32
+	RecordedAt time.Time
+	UpdatedAt  time.Time
 }
 
 type Conversation struct {
@@ -702,6 +712,28 @@ type Ride struct {
 	CompletedAt   *time.Time
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
+	PickupName    *string
+	PickupAddress *string
+	PickupPoint   interface{}
+	PickupNote    *string
+	DropName      *string
+	DropAddress   *string
+	DropPoint     interface{}
+	DropNote      *string
+	RouteSummary  *string
+	RouteHasTolls *bool
+	HeadingAt     *time.Time
+	StartedAt     *time.Time
+}
+
+type RideLive struct {
+	RideID     uuid.UUID
+	Point      interface{}
+	AccuracyM  *float32
+	SpeedMps   *float32
+	HeadingDeg *float32
+	RecordedAt time.Time
+	UpdatedAt  time.Time
 }
 
 type RideStop struct {
@@ -713,6 +745,28 @@ type RideStop struct {
 	ArriveAt  *time.Time
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+type RideTrail struct {
+	ID         int64
+	RideID     uuid.UUID
+	Point      interface{}
+	RecordedAt time.Time
+	CreatedAt  time.Time
+}
+
+type RouteQuote struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	FromPoint interface{}
+	ToPoint   interface{}
+	DistanceM int32
+	DurationS int32
+	Polyline  string
+	Summary   string
+	HasTolls  *bool
+	ExpiresAt time.Time
+	CreatedAt time.Time
 }
 
 type Session struct {

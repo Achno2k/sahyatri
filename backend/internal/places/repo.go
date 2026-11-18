@@ -1,5 +1,52 @@
 package places
 
+import (
+	"context"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/Achno2k/sahyatri/backend/internal/platform/db/dbq"
+)
+
+// QuoteRepo stores route options (route_quotes).
+type QuoteRepo interface {
+	Insert(ctx context.Context, q Quote) error
+	// Get returns pgx.ErrNoRows for an unknown id.
+	Get(ctx context.Context, id uuid.UUID) (Quote, error)
+	DeleteExpired(ctx context.Context, before time.Time) error
+}
+
+type pgQuoteRepo struct{ q *dbq.Queries }
+
+func NewQuoteRepo(pool *pgxpool.Pool) QuoteRepo { return pgQuoteRepo{dbq.New(pool)} }
+
+func (r pgQuoteRepo) Insert(ctx context.Context, q Quote) error {
+	return r.q.PlacesInsertRouteQuote(ctx, dbq.PlacesInsertRouteQuoteParams{
+		ID: q.ID, UserID: q.UserID, FromLat: q.From.Lat, FromLng: q.From.Lng, ToLat: q.To.Lat, ToLng: q.To.Lng,
+		DistanceM: int32(q.DistanceM), DurationS: int32(q.DurationS), Polyline: q.Polyline, Summary: q.Summary,
+		HasTolls: q.HasTolls, ExpiresAt: q.ExpiresAt,
+	})
+}
+
+func (r pgQuoteRepo) Get(ctx context.Context, id uuid.UUID) (Quote, error) {
+	row, err := r.q.PlacesGetRouteQuote(ctx, id)
+	if err != nil {
+		return Quote{}, err
+	}
+	return Quote{
+		ID: row.ID, UserID: row.UserID, From: LatLng{row.FromLat, row.FromLng}, To: LatLng{row.ToLat, row.ToLng},
+		ExpiresAt: row.ExpiresAt,
+		RouteAlt: RouteAlt{DistanceM: int(row.DistanceM), DurationS: int(row.DurationS), Summary: row.Summary,
+			HasTolls: row.HasTolls, Polyline: row.Polyline},
+	}, nil
+}
+
+func (r pgQuoteRepo) DeleteExpired(ctx context.Context, before time.Time) error {
+	return r.q.PlacesDeleteExpiredRouteQuotes(ctx, before)
+}
+
 // Repo is the place data source. The dev implementation is a built-in list of Indian cities.
 type Repo interface {
 	Cities() []Place

@@ -3,25 +3,98 @@ package places
 import (
 	"context"
 	"math"
+	"net/http"
 	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/Achno2k/sahyatri/backend/internal/platform/httpx"
 )
 
-// Service suggests places and computes routes. Rides call Route server side on publish.
+// Provider is the maps backend: the dev fixtures or Google.
+type Provider interface {
+	Autocomplete(ctx context.Context, q string) ([]Place, error)
+	// Route is the phase 1 single route (GET /places/route).
+	Route(ctx context.Context, from, to LatLng) (Route, error)
+	// Routes returns 1 to 3 alternatives, the recommended one first.
+	Routes(ctx context.Context, from, to LatLng) ([]RouteAlt, error)
+}
+
+// Service is the places API. Rides read stored route options through Quote.
 type Service interface {
 	Autocomplete(ctx context.Context, q string) ([]Place, error)
 	Route(ctx context.Context, from, to LatLng) (Route, error)
+	// RouteOptions computes alternatives and stores each for the caller for QuoteTTL.
+	RouteOptions(ctx context.Context, userID uuid.UUID, from, to LatLng) ([]RouteOption, error)
+	// Quote returns a stored option; pgx.ErrNoRows when unknown. Callers check owner and expiry.
+	Quote(ctx context.Context, id uuid.UUID) (Quote, error)
 }
 
-// shortcut: dev provider only (PLACES_DEV_MODE); add the Google Places/Routes impl before launch.
-type devService struct{ repo Repo }
+// QuoteTTL is how long a route option can be published with.
+const QuoteTTL = 2 * time.Hour
 
-// NewDev returns the dev provider: built-in cities, straight line x 1.3 at 60 km/h.
-func NewDev(repo Repo) Service { return devService{repo} }
+// ErrUnavailable is a provider failure or timeout.
+var ErrUnavailable = httpx.E(http.StatusBadGateway, "places_unavailable", "Maps are unavailable right now. Try again.")
+
+type service struct {
+	p      Provider
+	quotes QuoteRepo
+	now    func() time.Time
+}
+
+func NewService(p Provider, quotes QuoteRepo) Service {
+	return &service{p: p, quotes: quotes, now: time.Now}
+}
+
+func (s *service) Autocomplete(ctx context.Context, q string) ([]Place, error) {
+	return s.p.Autocomplete(ctx, q)
+}
+
+func (s *service) Route(ctx context.Context, from, to LatLng) (Route, error) {
+	return s.p.Route(ctx, from, to)
+}
+
+func (s *service) RouteOptions(ctx context.Context, userID uuid.UUID, from, to LatLng) ([]RouteOption, error) {
+	alts, err := s.p.Routes(ctx, from, to)
+	if err != nil {
+		return nil, err
+	}
+	if len(alts) == 0 {
+		return nil, ErrUnavailable
+	}
+	if len(alts) > 3 {
+		alts = alts[:3]
+	}
+	now := s.now()
+	if err := s.quotes.DeleteExpired(ctx, now); err != nil {
+		return nil, err
+	}
+	out := make([]RouteOption, len(alts))
+	for i, a := range alts {
+		q := Quote{ID: uuid.Must(uuid.NewV7()), UserID: userID, From: from, To: to, ExpiresAt: now.Add(QuoteTTL), RouteAlt: a}
+		if err := s.quotes.Insert(ctx, q); err != nil {
+			return nil, err
+		}
+		out[i] = RouteOption{RouteID: q.ID, RouteAlt: a}
+	}
+	return out, nil
+}
+
+func (s *service) Quote(ctx context.Context, id uuid.UUID) (Quote, error) {
+	return s.quotes.Get(ctx, id)
+}
+
+// shortcut: Google provider pending; dev provider only for now.
+type devProvider struct{ repo Repo }
+
+// NewDev returns the dev provider: built-in cities, straight line x 1.3 at 60 km/h, 3 fixed route variants.
+func NewDev(repo Repo) Provider { return devProvider{repo} }
 
 const maxSuggestions = 10
 
 // Autocomplete returns prefix matches first, then substring matches, case-insensitive, max 10.
-func (s devService) Autocomplete(_ context.Context, q string) ([]Place, error) {
+func (s devProvider) Autocomplete(_ context.Context, q string) ([]Place, error) {
 	q = strings.ToLower(strings.TrimSpace(q))
 	var prefix, sub []Place
 	for _, c := range s.repo.Cities() {
@@ -43,13 +116,52 @@ func (s devService) Autocomplete(_ context.Context, q string) ([]Place, error) {
 	return out, nil
 }
 
-func (devService) Route(_ context.Context, from, to LatLng) (Route, error) {
+func (devProvider) Route(_ context.Context, from, to LatLng) (Route, error) {
 	d := int(math.Round(DistanceM(from, to) * 1.3))
 	return Route{
 		DistanceM: d,
 		DurationS: int(math.Round(float64(d) / (60_000.0 / 3600))), // 60 km/h
 		Polyline:  EncodePolyline([]LatLng{from, to}),
 	}, nil
+}
+
+// devVariants: path detour (fraction of the straight line, sideways at the midpoint), road factor, speed.
+var devVariants = []struct {
+	detour, factor, kmh float64
+	summary             string
+	tolls               *bool
+}{
+	{0, 1.3, 60, "via NH 48", ptr(true)},
+	{0.15, 1.3, 55, "via State Highway 27", ptr(false)},
+	{-0.2, 1.35, 50, "via old town road", nil},
+}
+
+func ptr[T any](v T) *T { return &v }
+
+// Routes returns 3 deterministic variants: the direct line first, then two detours either side.
+func (devProvider) Routes(_ context.Context, from, to LatLng) ([]RouteAlt, error) {
+	out := make([]RouteAlt, len(devVariants))
+	for i, v := range devVariants {
+		path := []LatLng{from, to}
+		if v.detour != 0 {
+			// Midpoint pushed sideways by detour x the from-to vector, rotated 90 degrees.
+			mid := LatLng{Lat: (from.Lat+to.Lat)/2 - v.detour*(to.Lng-from.Lng), Lng: (from.Lng+to.Lng)/2 + v.detour*(to.Lat-from.Lat)}
+			path = []LatLng{from, mid, to}
+		}
+		var line float64
+		for j := 1; j < len(path); j++ {
+			line += DistanceM(path[j-1], path[j])
+		}
+		d := int(math.Round(line * v.factor))
+		out[i] = RouteAlt{
+			DistanceM: d,
+			DurationS: int(math.Round(float64(d) / (v.kmh * 1000 / 3600))),
+			Summary:   v.summary,
+			HasTolls:  v.tolls,
+			Polyline:  EncodePolyline(path),
+		}
+	}
+	return out, nil
 }
 
 // DistanceM is the straight-line distance in metres.

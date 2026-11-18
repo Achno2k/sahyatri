@@ -49,25 +49,60 @@ func (q *Queries) RidesBookingCounts(ctx context.Context, rideIds []uuid.UUID) (
 }
 
 const ridesGetDetail = `-- name: RidesGetDetail :one
-SELECT distance_m, route_polyline, note, cancelled_at, completed_at, created_at FROM rides WHERE id = $1
+SELECT distance_m, route_polyline, route_summary, route_has_tolls,
+  pickup_name, pickup_address, COALESCE(ST_Y(pickup_point::geometry), 0)::float8 AS pickup_lat,
+  COALESCE(ST_X(pickup_point::geometry), 0)::float8 AS pickup_lng, pickup_note,
+  drop_name, drop_address, COALESCE(ST_Y(drop_point::geometry), 0)::float8 AS drop_lat,
+  COALESCE(ST_X(drop_point::geometry), 0)::float8 AS drop_lng, drop_note,
+  note, heading_at, started_at, cancelled_at, completed_at, created_at
+FROM rides WHERE id = $1
 `
 
 type RidesGetDetailRow struct {
 	DistanceM     int32
 	RoutePolyline string
+	RouteSummary  *string
+	RouteHasTolls *bool
+	PickupName    *string
+	PickupAddress *string
+	PickupLat     float64
+	PickupLng     float64
+	PickupNote    *string
+	DropName      *string
+	DropAddress   *string
+	DropLat       float64
+	DropLng       float64
+	DropNote      *string
 	Note          *string
+	HeadingAt     *time.Time
+	StartedAt     *time.Time
 	CancelledAt   *time.Time
 	CompletedAt   *time.Time
 	CreatedAt     time.Time
 }
 
+// Pickup/drop lat/lng are 0 when the point is null (phase 1 rides); pickup_name tells them apart.
 func (q *Queries) RidesGetDetail(ctx context.Context, id uuid.UUID) (RidesGetDetailRow, error) {
 	row := q.db.QueryRow(ctx, ridesGetDetail, id)
 	var i RidesGetDetailRow
 	err := row.Scan(
 		&i.DistanceM,
 		&i.RoutePolyline,
+		&i.RouteSummary,
+		&i.RouteHasTolls,
+		&i.PickupName,
+		&i.PickupAddress,
+		&i.PickupLat,
+		&i.PickupLng,
+		&i.PickupNote,
+		&i.DropName,
+		&i.DropAddress,
+		&i.DropLat,
+		&i.DropLng,
+		&i.DropNote,
 		&i.Note,
+		&i.HeadingAt,
+		&i.StartedAt,
 		&i.CancelledAt,
 		&i.CompletedAt,
 		&i.CreatedAt,
@@ -81,7 +116,8 @@ SELECT r.id, r.driver_id, u.name AS driver_name, u.photo_key AS driver_photo_key
   r.vehicle_make, r.vehicle_model, r.vehicle_color, r.vehicle_plate,
   r.origin_name, ST_Y(r.origin_point::geometry)::float8 AS origin_lat, ST_X(r.origin_point::geometry)::float8 AS origin_lng,
   r.dest_name, ST_Y(r.dest_point::geometry)::float8 AS dest_lat, ST_X(r.dest_point::geometry)::float8 AS dest_lng,
-  r.depart_at, r.duration_s, r.seats_total, r.seats_left, r.price_paise, r.fee_paise, r.currency, r.booking_mode, r.status
+  r.depart_at, r.duration_s, r.seats_total, r.seats_left, r.price_paise, r.fee_paise, r.currency, r.booking_mode, r.status,
+  r.heading_at
 FROM rides r JOIN users u ON u.id = r.driver_id
 WHERE r.id = $1
 `
@@ -112,6 +148,7 @@ type RidesGetSummaryRow struct {
 	Currency          string
 	BookingMode       BookingMode
 	Status            RideStatus
+	HeadingAt         *time.Time
 }
 
 // Same select list as RidesListByDriver and SearchRides, so their row types convert to each other.
@@ -144,6 +181,7 @@ func (q *Queries) RidesGetSummary(ctx context.Context, id uuid.UUID) (RidesGetSu
 		&i.Currency,
 		&i.BookingMode,
 		&i.Status,
+		&i.HeadingAt,
 	)
 	return i, err
 }
@@ -165,13 +203,20 @@ const ridesInsert = `-- name: RidesInsert :exec
 INSERT INTO rides (
   id, driver_id, vehicle_id, vehicle_make, vehicle_model, vehicle_color, vehicle_plate,
   origin_name, origin_point, dest_name, dest_point, depart_at, distance_m, duration_s, route_polyline,
+  route_summary, route_has_tolls,
+  pickup_name, pickup_address, pickup_point, pickup_note, drop_name, drop_address, drop_point, drop_note,
   seats_total, seats_left, price_paise, fee_paise, booking_mode, note
 ) VALUES (
   $1, $2, $3, $4, $5, $6, $7,
   $8, ST_SetSRID(ST_MakePoint($9::float8, $10::float8), 4326)::geography,
   $11, ST_SetSRID(ST_MakePoint($12::float8, $13::float8), 4326)::geography,
   $14, $15, $16, $17,
-  $18, $18, $19, $20, $21, $22
+  $18::text, $19::boolean,
+  $20::text, $21::text,
+  ST_SetSRID(ST_MakePoint($22::float8, $23::float8), 4326)::geography, $24::text,
+  $25::text, $26::text,
+  ST_SetSRID(ST_MakePoint($27::float8, $28::float8), 4326)::geography, $29::text,
+  $30, $30, $31, $32, $33, $34
 )
 `
 
@@ -193,6 +238,18 @@ type RidesInsertParams struct {
 	DistanceM     int32
 	DurationS     int32
 	RoutePolyline string
+	RouteSummary  string
+	RouteHasTolls *bool
+	PickupName    string
+	PickupAddress string
+	PickupLng     float64
+	PickupLat     float64
+	PickupNote    *string
+	DropName      string
+	DropAddress   string
+	DropLng       float64
+	DropLat       float64
+	DropNote      *string
 	SeatsTotal    int32
 	PricePaise    int32
 	FeePaise      int32
@@ -219,6 +276,18 @@ func (q *Queries) RidesInsert(ctx context.Context, arg RidesInsertParams) error 
 		arg.DistanceM,
 		arg.DurationS,
 		arg.RoutePolyline,
+		arg.RouteSummary,
+		arg.RouteHasTolls,
+		arg.PickupName,
+		arg.PickupAddress,
+		arg.PickupLng,
+		arg.PickupLat,
+		arg.PickupNote,
+		arg.DropName,
+		arg.DropAddress,
+		arg.DropLng,
+		arg.DropLat,
+		arg.DropNote,
 		arg.SeatsTotal,
 		arg.PricePaise,
 		arg.FeePaise,
@@ -262,7 +331,8 @@ SELECT r.id, r.driver_id, u.name AS driver_name, u.photo_key AS driver_photo_key
   r.vehicle_make, r.vehicle_model, r.vehicle_color, r.vehicle_plate,
   r.origin_name, ST_Y(r.origin_point::geometry)::float8 AS origin_lat, ST_X(r.origin_point::geometry)::float8 AS origin_lng,
   r.dest_name, ST_Y(r.dest_point::geometry)::float8 AS dest_lat, ST_X(r.dest_point::geometry)::float8 AS dest_lng,
-  r.depart_at, r.duration_s, r.seats_total, r.seats_left, r.price_paise, r.fee_paise, r.currency, r.booking_mode, r.status
+  r.depart_at, r.duration_s, r.seats_total, r.seats_left, r.price_paise, r.fee_paise, r.currency, r.booking_mode, r.status,
+  r.heading_at
 FROM rides r JOIN users u ON u.id = r.driver_id
 WHERE r.driver_id = $1 AND r.status::text = ANY ($2::text[])
 ORDER BY CASE WHEN $3::bool THEN r.depart_at END ASC, r.depart_at DESC, r.id
@@ -301,6 +371,7 @@ type RidesListByDriverRow struct {
 	Currency          string
 	BookingMode       BookingMode
 	Status            RideStatus
+	HeadingAt         *time.Time
 }
 
 // shortcut: capped at 200 with no cursor (the API has none); add keyset paging if drivers exceed it.
@@ -339,6 +410,7 @@ func (q *Queries) RidesListByDriver(ctx context.Context, arg RidesListByDriverPa
 			&i.Currency,
 			&i.BookingMode,
 			&i.Status,
+			&i.HeadingAt,
 		); err != nil {
 			return nil, err
 		}

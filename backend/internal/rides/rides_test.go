@@ -113,9 +113,34 @@ var (
 	mumbai = pt("Mumbai", 19.0760, 72.8777)
 )
 
+// setup runs with the booking fee on (phase 1 expectations); fee-off tests build their own service.
 func setup(t *testing.T) (*pgxpool.Pool, Service) {
 	pool := testdb.New(t)
-	return pool, NewService(NewRepo(pool), places.NewDev(places.NewDevRepo()), "https://cdn.test")
+	return pool, NewService(NewRepo(pool), placesSvc(pool), "https://cdn.test", true)
+}
+
+func placesSvc(pool *pgxpool.Pool) places.Service {
+	return places.NewService(places.NewDev(places.NewDevRepo()), places.NewQuoteRepo(pool))
+}
+
+func mp(name string, lat, lng float64) *MeetingPointIn {
+	addr := name + " road"
+	return &MeetingPointIn{Name: name, Address: &addr, Lat: &lat, Lng: &lng}
+}
+
+// routed fills pickup and drop (default: on the origin and destination) and a fresh route_id for user.
+func routed(t *testing.T, pool *pgxpool.Pool, user uuid.UUID, in CreateRequest) CreateRequest {
+	t.Helper()
+	if in.Pickup == nil {
+		in.Pickup = mp("Pickup "+in.Origin.Name, *in.Origin.Lat, *in.Origin.Lng)
+	}
+	if in.Drop == nil {
+		in.Drop = mp("Drop "+in.Destination.Name, *in.Destination.Lat, *in.Destination.Lng)
+	}
+	opts, err := placesSvc(pool).RouteOptions(context.Background(), user, in.Pickup.latLng(), in.Drop.latLng())
+	must(t, err)
+	in.RouteID = opts[0].RouteID
+	return in
 }
 
 func TestPublish(t *testing.T) {
@@ -125,8 +150,8 @@ func TestPublish(t *testing.T) {
 	other := newUser(t, pool, true)
 	car := newVehicle(t, pool, driver, 4)
 	depart := time.Now().Add(48 * time.Hour).Truncate(time.Second)
-	in := CreateRequest{VehicleID: car, Origin: pune, Destination: mumbai, DepartAt: depart, SeatsTotal: 3,
-		PricePaise: price(50000), BookingMode: "instant", Stops: []StopIn{{PointIn: pt("Lonavala", 18.7546, 73.4062)}}}
+	in := routed(t, pool, driver, CreateRequest{VehicleID: car, Origin: pune, Destination: mumbai, DepartAt: depart, SeatsTotal: 3,
+		PricePaise: price(50000), BookingMode: "instant", Stops: []StopIn{{PointIn: pt("Lonavala", 18.7546, 73.4062)}}})
 	must(t, in.Validate())
 
 	ride, err := s.Create(ctx, driver, in)
@@ -216,7 +241,7 @@ func TestValidateCreate(t *testing.T) {
 	if !errors.As(in.Validate(), &e) {
 		t.Fatal("want validation error")
 	}
-	for _, f := range []string{"vehicle_id", "origin", "origin.name", "depart_at", "seats_total", "price_paise", "booking_mode", "stops"} {
+	for _, f := range []string{"vehicle_id", "origin", "origin.name", "pickup", "drop", "route_id", "depart_at", "seats_total", "price_paise", "booking_mode", "stops"} {
 		if e.Fields[f] == "" {
 			t.Errorf("no error for %s: %v", f, e.Fields)
 		}
@@ -229,7 +254,10 @@ func TestDecodeRequired(t *testing.T) {
 		return httpx.Decode(r, dst)
 	}
 	ok := `{"vehicle_id":"0190a000-0000-7000-8000-0000000000aa","origin":{"name":"Pune","lat":18.52,"lng":73.85},
-		"destination":{"name":"Mumbai","lat":19.07,"lng":72.87},"depart_at":"2030-01-01T00:00:00Z","seats_total":1,
+		"destination":{"name":"Mumbai","lat":19.07,"lng":72.87},
+		"pickup":{"name":"Shivajinagar","address":"FC Road","lat":18.53,"lng":73.85,"note":null},
+		"drop":{"name":"Dadar","address":"","lat":19.02,"lng":72.84},
+		"route_id":"0190a000-0000-7000-8000-0000000000bb","depart_at":"2030-01-01T00:00:00Z","seats_total":1,
 		"price_paise":0,"booking_mode":"instant","stops":[{"name":"Lonavala","lat":18.75,"lng":73.4}]}`
 	must(t, decode(&CreateRequest{}, ok))
 	for name, c := range map[string]struct{ old, new, field string }{
@@ -255,6 +283,7 @@ func TestDecodeRequired(t *testing.T) {
 	near := strings.Replace(ok, `"lat":19.07,"lng":72.87`, `"lat":18.58,"lng":73.85`, 1) // ~6.7 km
 	wantErr(t, decode(&CreateRequest{}, near), "validation_error", "destination")
 	far := strings.Replace(ok, `"lat":19.07,"lng":72.87`, `"lat":18.64,"lng":73.85`, 1) // ~13 km
+	far = strings.Replace(far, `"lat":19.02,"lng":72.84`, `"lat":18.64,"lng":73.86`, 1) // drop follows the destination
 	must(t, decode(&CreateRequest{}, far))
 
 	// PATCH takes no endpoints: strict decoding refuses them.
@@ -272,8 +301,8 @@ func TestPatch(t *testing.T) {
 	passenger := newUser(t, pool, true)
 	car := newVehicle(t, pool, driver, 4)
 	depart := time.Now().Add(48 * time.Hour).Truncate(time.Second)
-	ride, err := s.Create(ctx, driver, CreateRequest{VehicleID: car, Origin: pune, Destination: mumbai, DepartAt: depart,
-		SeatsTotal: 2, PricePaise: price(50000), BookingMode: "instant"})
+	ride, err := s.Create(ctx, driver, routed(t, pool, driver, CreateRequest{VehicleID: car, Origin: pune, Destination: mumbai, DepartAt: depart,
+		SeatsTotal: 2, PricePaise: price(50000), BookingMode: "instant"}))
 	must(t, err)
 
 	patch := func(user uuid.UUID, body string) (Ride, error) {
@@ -365,8 +394,8 @@ func TestListMine(t *testing.T) {
 	car := newVehicle(t, pool, driver, 4)
 	ids := make([]uuid.UUID, 4)
 	for i := range ids {
-		r, err := s.Create(ctx, driver, CreateRequest{VehicleID: car, Origin: pune, Destination: mumbai,
-			DepartAt: time.Now().Add(time.Duration(10-i) * time.Hour), SeatsTotal: 1, PricePaise: price(0), BookingMode: "instant"})
+		r, err := s.Create(ctx, driver, routed(t, pool, driver, CreateRequest{VehicleID: car, Origin: pune, Destination: mumbai,
+			DepartAt: time.Now().Add(time.Duration(10-i) * time.Hour), SeatsTotal: 1, PricePaise: price(0), BookingMode: "instant"}))
 		must(t, err)
 		ids[i] = r.ID
 	}

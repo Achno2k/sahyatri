@@ -129,10 +129,11 @@ func (s *Svc) Request(ctx context.Context, caller, rideID uuid.UUID, idemKey str
 			return errSeatsUnavailable
 		}
 
+		hold := earliest(now.Add(holdTTL), closeAt)
 		b, err := q.InsertBooking(ctx, dbq.InsertBookingParams{
 			ID: uuid.Must(uuid.NewV7()), RideID: rideID, PassengerID: caller, Seats: int32(seats),
 			SeatPricePaise: r.PricePaise, FeeTotalPaise: r.FeePaise * int32(seats),
-			HoldExpiresAt: earliest(now.Add(holdTTL), closeAt), IdempotencyKey: idemKey, RequestHash: hash,
+			HoldExpiresAt: &hold, IdempotencyKey: idemKey, RequestHash: hash,
 		})
 		if err != nil {
 			return err
@@ -146,7 +147,7 @@ func (s *Svc) Request(ctx context.Context, caller, rideID uuid.UUID, idemKey str
 			return err
 		}
 		id, created = b.ID, true
-		return jobs.Enqueue(ctx, tx, JobExpireCheckout, bookingPayload{b.ID}, b.HoldExpiresAt)
+		return jobs.Enqueue(ctx, tx, JobExpireCheckout, bookingPayload{b.ID}, hold)
 	})
 	if err != nil {
 		return Booking{}, false, err
@@ -271,7 +272,7 @@ func (s *Svc) Capture(ctx context.Context, bookingID uuid.UUID, p payments.Payme
 		}
 
 		switch {
-		case b.Status == dbq.BookingStatusAwaitingPayment && r.Status == dbq.RideStatusScheduled && now.Before(b.HoldExpiresAt):
+		case b.Status == dbq.BookingStatusAwaitingPayment && r.Status == dbq.RideStatusScheduled && b.HoldExpiresAt != nil && now.Before(*b.HoldExpiresAt):
 			if r.BookingMode == dbq.BookingModeInstant {
 				return q.SetBookingPaid(ctx, dbq.SetBookingPaidParams{ID: b.ID, Status: dbq.BookingStatusConfirmed, At: now, ConfirmedAt: &now})
 			}
@@ -480,7 +481,7 @@ func (s *Svc) ExpireCheckout(ctx context.Context, payload json.RawMessage) error
 		if b.Status != dbq.BookingStatusAwaitingPayment {
 			return nil
 		}
-		if s.now().Before(b.HoldExpiresAt) {
+		if b.HoldExpiresAt != nil && s.now().Before(*b.HoldExpiresAt) {
 			return errNotDue
 		}
 		return s.close(ctx, q, b, dbq.BookingStatusExpired, dbq.NullBookingActor{}, nil)

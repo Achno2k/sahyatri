@@ -10,12 +10,19 @@ FROM vehicles WHERE id = $1 FOR UPDATE;
 INSERT INTO rides (
   id, driver_id, vehicle_id, vehicle_make, vehicle_model, vehicle_color, vehicle_plate,
   origin_name, origin_point, dest_name, dest_point, depart_at, distance_m, duration_s, route_polyline,
+  route_summary, route_has_tolls,
+  pickup_name, pickup_address, pickup_point, pickup_note, drop_name, drop_address, drop_point, drop_note,
   seats_total, seats_left, price_paise, fee_paise, booking_mode, note
 ) VALUES (
   @id, @driver_id, @vehicle_id, @vehicle_make, @vehicle_model, @vehicle_color, @vehicle_plate,
   @origin_name, ST_SetSRID(ST_MakePoint(@origin_lng::float8, @origin_lat::float8), 4326)::geography,
   @dest_name, ST_SetSRID(ST_MakePoint(@dest_lng::float8, @dest_lat::float8), 4326)::geography,
   @depart_at, @distance_m, @duration_s, @route_polyline,
+  @route_summary::text, sqlc.narg(route_has_tolls)::boolean,
+  @pickup_name::text, @pickup_address::text,
+  ST_SetSRID(ST_MakePoint(@pickup_lng::float8, @pickup_lat::float8), 4326)::geography, sqlc.narg(pickup_note)::text,
+  @drop_name::text, @drop_address::text,
+  ST_SetSRID(ST_MakePoint(@drop_lng::float8, @drop_lat::float8), 4326)::geography, sqlc.narg(drop_note)::text,
   @seats_total, @seats_total, @price_paise, @fee_paise, @booking_mode, @note
 );
 
@@ -53,12 +60,20 @@ SELECT r.id, r.driver_id, u.name AS driver_name, u.photo_key AS driver_photo_key
   r.vehicle_make, r.vehicle_model, r.vehicle_color, r.vehicle_plate,
   r.origin_name, ST_Y(r.origin_point::geometry)::float8 AS origin_lat, ST_X(r.origin_point::geometry)::float8 AS origin_lng,
   r.dest_name, ST_Y(r.dest_point::geometry)::float8 AS dest_lat, ST_X(r.dest_point::geometry)::float8 AS dest_lng,
-  r.depart_at, r.duration_s, r.seats_total, r.seats_left, r.price_paise, r.fee_paise, r.currency, r.booking_mode, r.status
+  r.depart_at, r.duration_s, r.seats_total, r.seats_left, r.price_paise, r.fee_paise, r.currency, r.booking_mode, r.status,
+  r.heading_at
 FROM rides r JOIN users u ON u.id = r.driver_id
 WHERE r.id = $1;
 
 -- name: RidesGetDetail :one
-SELECT distance_m, route_polyline, note, cancelled_at, completed_at, created_at FROM rides WHERE id = $1;
+-- Pickup/drop lat/lng are 0 when the point is null (phase 1 rides); pickup_name tells them apart.
+SELECT distance_m, route_polyline, route_summary, route_has_tolls,
+  pickup_name, pickup_address, COALESCE(ST_Y(pickup_point::geometry), 0)::float8 AS pickup_lat,
+  COALESCE(ST_X(pickup_point::geometry), 0)::float8 AS pickup_lng, pickup_note,
+  drop_name, drop_address, COALESCE(ST_Y(drop_point::geometry), 0)::float8 AS drop_lat,
+  COALESCE(ST_X(drop_point::geometry), 0)::float8 AS drop_lng, drop_note,
+  note, heading_at, started_at, cancelled_at, completed_at, created_at
+FROM rides WHERE id = $1;
 
 -- name: RidesListStops :many
 SELECT name, ST_Y(point::geometry)::float8 AS lat, ST_X(point::geometry)::float8 AS lng, arrive_at
@@ -71,7 +86,8 @@ SELECT r.id, r.driver_id, u.name AS driver_name, u.photo_key AS driver_photo_key
   r.vehicle_make, r.vehicle_model, r.vehicle_color, r.vehicle_plate,
   r.origin_name, ST_Y(r.origin_point::geometry)::float8 AS origin_lat, ST_X(r.origin_point::geometry)::float8 AS origin_lng,
   r.dest_name, ST_Y(r.dest_point::geometry)::float8 AS dest_lat, ST_X(r.dest_point::geometry)::float8 AS dest_lng,
-  r.depart_at, r.duration_s, r.seats_total, r.seats_left, r.price_paise, r.fee_paise, r.currency, r.booking_mode, r.status
+  r.depart_at, r.duration_s, r.seats_total, r.seats_left, r.price_paise, r.fee_paise, r.currency, r.booking_mode, r.status,
+  r.heading_at
 FROM rides r JOIN users u ON u.id = r.driver_id
 WHERE r.driver_id = @driver_id AND r.status::text = ANY (@statuses::text[])
 ORDER BY CASE WHEN @oldest_first::bool THEN r.depart_at END ASC, r.depart_at DESC, r.id

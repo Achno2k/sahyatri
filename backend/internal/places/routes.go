@@ -12,4 +12,5 @@ func Mount(r chi.Router, s Service) {
 	h := handler{s}
 	r.Get("/places/autocomplete", httpx.Handle(h.autocomplete))
 	r.Get("/places/route", httpx.Handle(h.route))
+	r.Post("/places/route", httpx.Handle(h.routeOptions))
 }
