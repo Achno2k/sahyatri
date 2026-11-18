@@ -56,6 +56,13 @@ class GeoBounds {
   final double south, west, north, east;
 
   bool contains(GeoPoint p) => p.lat >= south && p.lat <= north && p.lng >= west && p.lng <= east;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GeoBounds && other.south == south && other.west == west && other.north == north && other.east == east;
+
+  @override
+  int get hashCode => Object.hash(south, west, north, east);
 }
 
 /// Smallest box holding every point; null when empty.

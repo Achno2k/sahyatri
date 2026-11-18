@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -43,7 +45,8 @@ class GeoFix {
 enum LocPermission { denied, deniedForever, whileInUse, always, serviceOff }
 
 abstract class LocationService {
-  /// Asks for location permission (Always when [always]) and reports what the user granted.
+  /// Asks for location permission and reports what the user granted. [always]: iOS also asks
+  /// for Always; Android never asks for background location (foreground service instead).
   Future<LocPermission> request({required bool always});
 
   /// One fix, or null when unavailable (no permission, service off, timeout).
@@ -62,6 +65,29 @@ LocPermission _map(LocationPermission p) => switch (p) {
       LocationPermission.denied || LocationPermission.unableToDetermine => LocPermission.denied,
     };
 
+/// iOS only, called with While Using granted: shows the system "Change to Always Allow" prompt
+/// (`requestAlwaysAuthorization`, native in AppDelegate). iOS shows it at most once; after that,
+/// or when the user keeps While Using, this returns [LocPermission.whileInUse]. No answer within
+/// [timeout] or no handler also counts as While Using. [openLocationSettings] is the way back.
+Future<LocPermission> requestIosAlwaysUpgrade({Duration timeout = const Duration(seconds: 60)}) async {
+  try {
+    final r = await const MethodChannel('sahyatri/location')
+        .invokeMethod<String>('requestAlways')
+        .timeout(timeout, onTimeout: () => null);
+    return switch (r) {
+      'always' => LocPermission.always,
+      'denied' => LocPermission.denied,
+      'deniedForever' => LocPermission.deniedForever,
+      _ => LocPermission.whileInUse,
+    };
+  } catch (_) {
+    return LocPermission.whileInUse;
+  }
+}
+
+/// App settings, where the user can switch location to Always.
+Future<bool> openLocationSettings() => Geolocator.openAppSettings();
+
 class GeolocatorLocationService implements LocationService {
   @override
   Future<LocPermission> request({required bool always}) async {
@@ -70,9 +96,11 @@ class GeolocatorLocationService implements LocationService {
     if (p == LocationPermission.denied || p == LocationPermission.unableToDetermine) {
       p = await Geolocator.requestPermission();
     }
-    // Upgrading to Always is a second prompt (iOS) or the settings page (Android 11+).
-    if (always && p == LocationPermission.whileInUse) {
-      p = await Geolocator.requestPermission();
+    // iOS: geolocator never asks again once While Using is granted, so the Always upgrade prompt is
+    // asked natively. Android stays at While Using: the owner tracker's location-type foreground
+    // service keeps fixes coming with the screen off, so no background location is requested.
+    if (always && p == LocationPermission.whileInUse && defaultTargetPlatform == TargetPlatform.iOS) {
+      return requestIosAlwaysUpgrade();
     }
     return _map(p);
   }
