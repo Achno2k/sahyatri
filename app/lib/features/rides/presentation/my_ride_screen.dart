@@ -9,6 +9,7 @@ import '../../../core/routes.dart';
 import '../../../core/theme.dart';
 import '../../inbox/data/chat_repository.dart';
 import '../../profile/presentation/profile_screen.dart' show SectionLabel, confirm;
+import '../../trip/data/trip_models.dart' show TripPhase;
 import '../data/rides_repo.dart';
 import 'widgets.dart';
 
@@ -77,6 +78,18 @@ class MyRideScreen extends ConsumerWidget {
                 ]),
               ),
             ),
+            if (open) ...[
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () => context.push(Routes.ownerTrip(id)),
+                icon: const Icon(Icons.navigation_outlined),
+                label: Text(switch (ride.tripPhase) {
+                  TripPhase.heading => 'Open trip · on the way',
+                  TripPhase.inProgress => 'Open trip · in progress',
+                  _ => 'Open trip',
+                }),
+              ),
+            ],
             const SizedBox(height: 16),
             const SectionLabel('PASSENGERS'),
             const SizedBox(height: 8),
