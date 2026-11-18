@@ -13,22 +13,31 @@ class GeoFix {
 
   factory GeoFix.fromPosition(Position p) => GeoFix(
         point: GeoPoint(p.latitude, p.longitude),
-        accuracy: p.accuracy,
+        accuracy: p.accuracy < 0 ? null : p.accuracy,
         // Platforms report "unknown" as negative (iOS) or 0 with no accuracy.
         speed: p.speed < 0 ? null : p.speed,
-        heading: p.heading < 0 ? null : p.heading,
+        heading: p.heading < 0 || p.heading > 360 ? null : p.heading,
         recordedAt: p.timestamp,
       );
 
-  /// Body shape for `POST /rides/{id}/location {points:[…]}`.
+  /// OpenAPI `LocationPoint` (`POST /rides/{id}/location {points:[…]}`).
   Map<String, Object?> toJson() => {
         'lat': point.lat,
         'lng': point.lng,
-        'accuracy': ?accuracy,
-        'speed': ?speed,
-        'heading': ?heading,
+        'accuracy_m': ?accuracy,
+        'speed_mps': ?speed,
+        'heading_deg': ?heading,
         'recorded_at': recordedAt.toUtc().toIso8601String(),
       };
+
+  /// OpenAPI `LivePoint` / `LocationPoint`.
+  factory GeoFix.fromJson(Map<String, dynamic> j) => GeoFix(
+        point: GeoPoint((j['lat'] as num).toDouble(), (j['lng'] as num).toDouble()),
+        accuracy: (j['accuracy_m'] as num?)?.toDouble(),
+        speed: (j['speed_mps'] as num?)?.toDouble(),
+        heading: (j['heading_deg'] as num?)?.toDouble(),
+        recordedAt: DateTime.parse(j['recorded_at'] as String),
+      );
 }
 
 enum LocPermission { denied, deniedForever, whileInUse, always, serviceOff }

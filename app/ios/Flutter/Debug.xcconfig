@@ -1,2 +1,4 @@
 #include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"
 #include "Generated.xcconfig"
+// Maps SDK key, git-ignored: copy Maps.xcconfig.example to Maps.xcconfig.
+#include? "Maps.xcconfig"

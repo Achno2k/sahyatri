@@ -1,0 +1,2 @@
+// Copy to Maps.xcconfig (git-ignored) and set the iOS Maps SDK key. Build with --dart-define=MAPS_ENABLED=true.
+MAPS_API_KEY=

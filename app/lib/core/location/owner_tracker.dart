@@ -26,7 +26,7 @@ class OwnerTracker {
     this.maxBatch = 20,
     this.maxBuffer = 500,
   })  : _requestAlways = requestAlways,
-        _fixes = fixes ?? _backgroundFixes;
+        _fixes = fixes ?? backgroundFixes;
 
   final Future<LocPermission> Function() _requestAlways;
   final Stream<GeoFix> Function() _fixes;
@@ -102,7 +102,8 @@ class OwnerTracker {
     }
   }
 
-  static Stream<GeoFix> _backgroundFixes() {
+  /// Background-capable geolocator stream (foreground service on Android, background updates on iOS).
+  static Stream<GeoFix> backgroundFixes() {
     final LocationSettings settings = switch (defaultTargetPlatform) {
       TargetPlatform.android => AndroidSettings(
           accuracy: LocationAccuracy.high,
@@ -130,9 +131,15 @@ class OwnerTracker {
   }
 }
 
+/// Where the tracker's fixes come from; tests override with a fake stream.
+final ownerFixSourceProvider = Provider<Stream<GeoFix> Function()>((ref) => OwnerTracker.backgroundFixes);
+
 /// App-wide tracker. Stops itself when the session ends (sign-out or expiry).
 final ownerTrackerProvider = Provider<OwnerTracker>((ref) {
-  final t = OwnerTracker(requestAlways: () => ref.read(locationServiceProvider).request(always: true));
+  final t = OwnerTracker(
+    requestAlways: () => ref.read(locationServiceProvider).request(always: true),
+    fixes: ref.read(ownerFixSourceProvider),
+  );
   ref.listen<AuthStatus>(sessionProvider, (_, next) {
     if (next == AuthStatus.signedOut) t.stop();
   });
