@@ -1769,7 +1769,12 @@ components:
           properties:
             distance_m: { type: integer }
             duration_s: { type: integer }
-            route_polyline: { type: string, description: 'Chosen route line (pickup to drop), Google encoded' }
+            route_polyline:
+              type: string
+              description: |
+                Chosen route line (pickup to drop), Google encoded. Callers who cannot see pickup/drop (pickup is null)
+                get the line with its first and last 1.5 km cut off, so it never reveals the exact points.
+                The driver and confirmed or completed passengers get the full line.
             route_summary: { type: string, nullable: true, description: 'Chosen route "via" text; null for phase 1 rides' }
             route_has_tolls: { type: boolean, nullable: true }
             pickup:
