@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/foundation.dart';
@@ -454,6 +455,37 @@ void main() {
     });
   });
 
+  group('OwnerTracker rejected batches (deep review 1)', () {
+    test('a 422 batch is dropped and later fixes go out; 0,0 fixes are never queued', () {
+      fakeAsync((fa) {
+        final src = StreamController<GeoFix>.broadcast();
+        final t = OwnerTracker(requestAlways: () async => LocPermission.always, fixes: () => src.stream, maxBatch: 3);
+        final sent = <List<GeoFix>>[];
+        var attempts = 0;
+        t.start('r1', (id, b) async {
+          attempts++;
+          if (attempts == 1) throw const ApiError(status: 422, code: 'validation', message: 'bad point');
+          sent.add(b);
+        });
+        fa.flushMicrotasks();
+        for (var i = 0; i < 3; i++) {
+          src.add(fix(i));
+        }
+        fa.flushMicrotasks();
+        expect(attempts, 1); // rejected
+        src.add(GeoFix(point: const GeoPoint(0, 0), recordedAt: DateTime.utc(2026, 11, 19, 10)));
+        for (var i = 3; i < 6; i++) {
+          src.add(fix(i));
+        }
+        fa.elapse(const Duration(seconds: 5)); // min gap, not a backoff
+        expect(sent, hasLength(1));
+        expect(sent.single.map((f) => f.recordedAt.second), [3, 4, 5]); // old batch dropped, no 0,0
+        expect(t.activeRideId, 'r1');
+        t.stop();
+      });
+    });
+  });
+
   group('iOS Always upgrade (review 3)', () {
     const native = MethodChannel('sahyatri/location');
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -506,13 +538,32 @@ void main() {
       expect(await requestIosAlwaysUpgrade(timeout: const Duration(milliseconds: 20)), LocPermission.whileInUse);
     });
 
-    test('Android keeps the geolocator background request', () async {
+    test('Android never asks for background location: While Using is final, one prompt only', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       var nativeAsked = false;
       messenger.setMockMethodCallHandler(native, (c) async => nativeAsked = true);
+      // Already While Using: no prompt at all (before: a second requestPermission = background ask).
+      expect(await GeolocatorLocationService().request(always: true), LocPermission.whileInUse);
+      expect(geoCalls, isNot(contains('requestPermission')));
+      // Fresh install: exactly one prompt (foreground), granted While Using.
+      geoCalls.clear();
+      var prompts = 0;
+      messenger.setMockMethodCallHandler(const MethodChannel('flutter.baseflow.com/geolocator'), (c) async {
+        geoCalls.add(c.method);
+        if (c.method == 'isLocationServiceEnabled') return true;
+        if (c.method == 'checkPermission') return 0;
+        if (c.method == 'requestPermission') return ++prompts == 1 ? 2 : 3; // a 2nd ask would say always
+        return null;
+      });
       expect(await GeolocatorLocationService().request(always: true), LocPermission.whileInUse);
       expect(geoCalls.where((m) => m == 'requestPermission'), hasLength(1));
       expect(nativeAsked, isFalse);
+    });
+
+    test('Android manifest does not declare background location', () {
+      final m = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      expect(m, isNot(contains('ACCESS_BACKGROUND_LOCATION')));
+      expect(m, contains('android.permission.FOREGROUND_SERVICE_LOCATION'));
     });
 
     test('tracker reports the While Using refusal through permission', () async {
