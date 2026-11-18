@@ -1025,7 +1025,7 @@ paths:
         and is sent to the driver and confirmed passengers as a `ride_location` event. The server keeps a trail of about
         one point per 30 s, deleted 24 h after the ride ends.
         Rejected with 422: lat/lng out of range or exactly 0,0, recorded_at more than 60 s in the future.
-        Points recorded before heading_at or more than 10 min before the ride's latest point are dropped (not an error).
+        Points recorded more than 60 s before heading_at (clock-skew grace) or more than 10 min before the ride's latest point are dropped (not an error).
         Limit: 12 posts per minute per ride (429 rate_limited with Retry-After). Batch up to 20 points.
       parameters: [{ $ref: '#/components/parameters/Id' }]
       requestBody:
