@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../trip/data/trip_models.dart' show MeetPoint, TripPhase;
 
 /// openapi `RideSummary` (and the `Ride` fields the driver screen uses).
 class RideSummary {
@@ -20,7 +21,8 @@ class RideSummary {
         vehicle = _vehicle(j['vehicle'] as Map),
         note = j['note'] as String?,
         pendingRequests = j['pending_requests'] as int?,
-        confirmedSeats = j['confirmed_seats'] as int?;
+        confirmedSeats = j['confirmed_seats'] as int?,
+        tripPhase = TripPhase.parse(j['trip_phase']);
 
   /// Raw fields, for shared widgets that read the API shape (RouteTimeline).
   final Map<String, dynamic> json;
@@ -41,6 +43,7 @@ class RideSummary {
   /// Driver only (GET /me/rides, /rides/{id}); null elsewhere and on APIs without these fields.
   final int? pendingRequests;
   final int? confirmedSeats;
+  final TripPhase tripPhase;
 
   static String _vehicle(Map v) => [
         '${v['make']} ${v['model']} · ${v['color']}',
@@ -61,7 +64,9 @@ class Booking {
         status = j['status'] as String,
         canRate = j['can_rate'] as bool? ?? false,
         myStars = (j['my_rating'] as Map?)?['stars'] as int?,
-        refundPaise = (j['refund'] as Map?)?['amount_paise'] as int?;
+        refundPaise = (j['refund'] as Map?)?['amount_paise'] as int?,
+        pickup = MeetPoint.maybe(j['pickup']),
+        drop = MeetPoint.maybe(j['drop']);
 
   final String id;
   final RideSummary ride;
@@ -76,6 +81,13 @@ class Booking {
   /// Stars the caller gave on this booking (`my_rating`), null when not rated.
   final int? myStars;
   final int? refundPaise;
+
+  /// Exact points: for the passenger only while confirmed or completed.
+  final MeetPoint? pickup;
+  final MeetPoint? drop;
+
+  /// Booked with the fee on (an amount was charged in app).
+  bool get feePaid => feeTotalPaise > 0;
 
   /// Passenger can still cancel.
   bool get isLive => const {'awaiting_payment', 'pending_approval', 'confirmed'}.contains(status);

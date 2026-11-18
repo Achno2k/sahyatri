@@ -12,6 +12,9 @@ import '../../../core/routes.dart';
 import '../../../core/theme.dart';
 import '../application/booking_api.dart';
 import '../../../core/widgets/ink_header.dart';
+import '../../trip/data/trip_repo.dart' show feeEnabledProvider;
+import '../../trip/data/trip_models.dart' show MeetPoint;
+import '../../trip/presentation/trip_map.dart';
 import 'ride_card.dart';
 import 'seat_stepper.dart';
 
@@ -87,6 +90,16 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
     ref.invalidate(rideProvider(ride['id'] as String)); // my_booking / seats_left may have changed
   }
 
+  /// Fee on: the pay step. Fee off (no checkout): straight to the booking.
+  Future<void> _openBooking(Json booking) async {
+    if (booking['status'] == 'awaiting_payment') return _openPay(booking['id'] as String);
+    await context.push(Routes.booking(booking['id'] as String));
+    ref.invalidate(rideProvider(ride['id'] as String));
+  }
+
+  /// Fee switch (GET /config) and a fee on this ride.
+  bool get _feeOn => (ref.watch(feeEnabledProvider).value ?? false) && (ride['fee_paise'] as int? ?? 0) > 0;
+
   Future<void> _request() async {
     setState(() {
       _busy = true;
@@ -96,7 +109,7 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
       final booking = await requestSeats(ref.read(apiClientProvider), ride['id'] as String, _seats, _key);
       if (!mounted) return;
       _key = const Uuid().v4();
-      await _openPay(booking['id'] as String);
+      await _openBooking(booking);
     } on ApiException catch (e) {
       if (!mounted) return;
       if (e is ApiError) _key = const Uuid().v4(); // server answered: the next tap is a new request
@@ -123,6 +136,8 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
     final origin = (ride['origin'] as Json)['name'] as String;
     final destination = (ride['destination'] as Json)['name'] as String;
     final label = t.labelSmall?.copyWith(letterSpacing: 1.4, color: AppColors.muted);
+    final feeOn = _feeOn;
+    final pickup = MeetPoint.maybe(ride['pickup']); // only for the driver or a confirmed passenger
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -186,8 +201,33 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('ROUTE', style: label),
+                      const SizedBox(height: 12),
+                      TripMap(
+                        polyline: ride['route_polyline'] as String?,
+                        origin: geoOf(ride['origin']),
+                        destination: geoOf(ride['destination']),
+                        pickup: pickup,
+                        drop: MeetPoint.maybe(ride['drop']),
+                        height: 180,
+                      ),
                       const SizedBox(height: 14),
                       RouteTimeline(ride: ride),
+                      const SizedBox(height: 12),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(pickup == null ? Icons.lock_outline : Icons.place_outlined, size: 16, color: AppColors.muted),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              pickup == null
+                                  ? 'The exact spot unlocks after your seat is confirmed.'
+                                  : 'Pickup: ${pickup.name}',
+                              style: t.bodySmall?.copyWith(color: AppColors.muted),
+                            ),
+                          ),
+                        ],
+                      ),
                       if (note != null && note.isNotEmpty) ...[
                         const Divider(height: 28),
                         Text('NOTE FROM THE DRIVER', style: label),
@@ -217,9 +257,12 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
                           Text(modeLabel(ride), style: t.titleSmall?.copyWith(color: AppColors.brandDark)),
                           const SizedBox(height: 2),
                           Text(
-                            instant
-                                ? 'Your seat is confirmed as soon as you pay the booking fee.'
-                                : 'You pay the booking fee now; it is refunded if they decline.',
+                            switch ((instant, feeOn)) {
+                              (true, true) => 'Your seat is confirmed as soon as you pay the booking fee.',
+                              (false, true) => 'You pay the booking fee now; it is refunded if they decline.',
+                              (true, false) => 'Your seat is confirmed as soon as you book. Pay the car owner directly.',
+                              (false, false) => 'The car owner accepts or declines your request. Pay them directly.',
+                            },
                             style: t.bodySmall?.copyWith(color: AppColors.ink),
                           ),
                         ],
@@ -269,7 +312,7 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
             color: AppColors.card,
             border: Border(top: BorderSide(color: AppColors.line)),
           ),
-          child: _action(t, price, fee),
+          child: _action(t, price, feeOn ? fee : 0),
         ),
       ],
     );
@@ -323,7 +366,7 @@ class _RideDetailState extends ConsumerState<_RideDetail> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(rupees(price * _seats), style: t.headlineSmall),
-                Text('+ ${rupees(fee * _seats)} fee now', style: t.bodySmall),
+                if (fee > 0) Text('+ ${rupees(fee * _seats)} fee now', style: t.bodySmall),
               ],
             ),
             const SizedBox(width: 16),

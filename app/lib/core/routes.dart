@@ -21,6 +21,15 @@ abstract final class Routes {
   /// Passenger's booking detail (rides feature).
   static String booking(String id) => '$rides/booking/$id';
 
+  /// Passenger's pickup screen: owner's car on the way, own position shared while open (trip feature).
+  static String pickup(String bookingId) => '${booking(bookingId)}/pickup';
+
+  /// Passenger's live trip screen (trip feature).
+  static String liveTrip(String bookingId) => '${booking(bookingId)}/live';
+
+  /// Passenger's arrived screen, then rating (trip feature).
+  static String arrived(String bookingId) => '${booking(bookingId)}/arrived';
+
   /// Driver's view of one published ride with its requests (rides feature).
   static String myRide(String id) => '$rides/ride/$id';
 

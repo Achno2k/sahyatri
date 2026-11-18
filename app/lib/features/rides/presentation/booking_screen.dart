@@ -6,10 +6,14 @@ import '../../../core/format.dart';
 import '../../../core/routes.dart';
 import '../../../core/theme.dart';
 import '../../profile/presentation/profile_screen.dart' show confirm;
+import '../../trip/data/trip_models.dart' show MeetPoint, TripPhase;
+import '../../trip/presentation/trip_map.dart';
+import '../../trip/presentation/widgets.dart';
 import '../data/rides_repo.dart';
 import 'widgets.dart';
 
-/// Routes.booking(id): the passenger's booking.
+/// Routes.booking(id): the passenger's booking. Once confirmed: exact pickup spot, Open in Maps,
+/// Track owner while the owner is heading, live trip once started.
 class BookingScreen extends ConsumerWidget {
   const BookingScreen({super.key, required this.id});
   final String id;
@@ -25,6 +29,9 @@ class BookingScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Your booking')),
       body: asyncBody(ref.watch(bookingProvider(id)), () => _refresh(ref), (b) {
+        final exact = b.pickup != null && (b.status == 'confirmed' || b.status == 'completed');
+        final phase = b.ride.tripPhase;
+        final owner = b.ride.driverName;
         return RefreshIndicator(
           onRefresh: () async => _refresh(ref),
           child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -37,12 +44,39 @@ class BookingScreen extends ConsumerWidget {
                   StatusChip(b.status),
                   const SizedBox(height: 10),
                   Text('${b.seats} seat${b.seats == 1 ? '' : 's'} · ${rupees(b.seatPricePaise)} per seat, paid to the driver'),
-                  Text('Booking fee paid in app: ${rupees(b.feeTotalPaise)}'),
+                  if (b.feePaid) Text('Booking fee paid in app: ${rupees(b.feeTotalPaise)}'),
                   if (b.refundPaise != null) Text('Refund: ${rupees(b.refundPaise!)}', style: t.bodyMedium?.copyWith(color: AppColors.success)),
                 ]),
               ),
             ),
-            const SizedBox(height: 16),
+            if (exact) ...[
+              const SizedBox(height: 12),
+              _Spots(pickup: b.pickup!, drop: b.drop),
+            ] else if (b.status == 'pending_approval') ...[
+              const SizedBox(height: 12),
+              const LockNote('The exact spot unlocks after your seat is confirmed.'),
+            ],
+            if (b.status == 'confirmed') ...[
+              const SizedBox(height: 16),
+              switch (phase) {
+                TripPhase.heading => FilledButton.icon(
+                    onPressed: () => context.push(Routes.pickup(id)),
+                    icon: const Icon(Icons.near_me_outlined),
+                    label: const Text('Track owner'),
+                  ),
+                TripPhase.inProgress => FilledButton.icon(
+                    onPressed: () => context.push(Routes.liveTrip(id)),
+                    icon: const Icon(Icons.route_outlined),
+                    label: const Text('Follow live trip'),
+                  ),
+                _ => Text(
+                    'You can track $owner here once they are on the way to the pickup.',
+                    textAlign: TextAlign.center,
+                    style: t.bodySmall?.copyWith(color: AppColors.muted),
+                  ),
+              },
+            ],
+            const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: () => context.push(Routes.chatForRide(b.ride.id)),
               icon: const Icon(Icons.chat_bubble_outline),
@@ -60,7 +94,7 @@ class BookingScreen extends ConsumerWidget {
               const SizedBox(height: 12),
               Text('You rated ${b.myStars} ★', textAlign: TextAlign.center, style: t.bodyMedium?.copyWith(color: AppColors.muted)),
             ],
-            if (b.isLive) ...[
+            if (b.isLive && phase != TripPhase.inProgress) ...[
               const SizedBox(height: 10),
               OutlinedButton(
                 style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
@@ -68,7 +102,9 @@ class BookingScreen extends ConsumerWidget {
                   final ok = await confirm(
                     context,
                     title: 'Cancel this booking?',
-                    body: 'Full refund of the booking fee 5 hours or more before departure; 50% after that for confirmed seats.',
+                    body: b.feePaid
+                        ? 'Full refund of the booking fee 5 hours or more before departure; 50% after that for confirmed seats.'
+                        : 'Your seat will be released and $owner will be told.',
                     action: 'Cancel booking',
                     cancel: 'Keep booking',
                   );
@@ -82,6 +118,45 @@ class BookingScreen extends ConsumerWidget {
           ]),
         );
       }),
+    );
+  }
+}
+
+/// Exact pickup (and drop) with a small map and Open in Maps.
+class _Spots extends StatelessWidget {
+  const _Spots({required this.pickup, this.drop});
+  final MeetPoint pickup;
+  final MeetPoint? drop;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final label = t.labelSmall?.copyWith(letterSpacing: 1.4, color: AppColors.muted);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('PICKUP SPOT', style: label),
+          const SizedBox(height: 10),
+          TripMap(polyline: null, pickup: pickup, drop: drop, height: 160),
+          const SizedBox(height: 12),
+          Text(pickup.name, style: t.titleMedium),
+          if (pickup.address.isNotEmpty) Text(pickup.address, style: t.bodySmall),
+          if (pickup.note != null && pickup.note!.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text('“${pickup.note}”', style: t.bodySmall?.copyWith(color: AppColors.muted)),
+          ],
+          const SizedBox(height: 8),
+          OpenInMapsButton(point: pickup),
+          if (drop != null) ...[
+            const Divider(height: 24),
+            Text('DROP', style: label),
+            const SizedBox(height: 6),
+            Text(drop!.name, style: t.titleSmall),
+            if (drop!.address.isNotEmpty) Text(drop!.address, style: t.bodySmall),
+          ],
+        ]),
+      ),
     );
   }
 }
