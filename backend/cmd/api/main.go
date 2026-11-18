@@ -31,6 +31,7 @@ import (
 	"github.com/Achno2k/sahyatri/backend/internal/ratings"
 	"github.com/Achno2k/sahyatri/backend/internal/rides"
 	"github.com/Achno2k/sahyatri/backend/internal/search"
+	"github.com/Achno2k/sahyatri/backend/internal/trip"
 	"github.com/Achno2k/sahyatri/backend/internal/users"
 	"github.com/Achno2k/sahyatri/backend/internal/vehicles"
 )
@@ -158,6 +159,15 @@ func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *
 		log.Error("payments: reconcile seed", slog.String("err", err.Error()))
 	}
 
+	// trip (be-live)
+	chatSvc := chat.NewService(chat.NewRepo(pool), hub, photos)
+	tripRepo := trip.NewRepo(pool)
+	tripSvc := trip.NewService(tripRepo, ridesSvc, chatSvc, hub, photos)
+	trip.Register(worker, tripSvc)
+	if err := trip.StartPurge(context.Background(), tripRepo); err != nil {
+		log.Error("trip: purge seed", slog.String("err", err.Error()))
+	}
+
 	r.Route("/v1", func(v1 chi.Router) {
 		appconfig.Mount(v1, appconfig.Config{BookingFeeEnabled: cfg.BookingFeeEnabled})
 		payments.Mount(v1, payments.NewHandler(paymentSvc))
@@ -169,7 +179,8 @@ func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *
 			places.Mount(authed, placesSvc)
 			rides.Mount(authed, ridesSvc, users.OnboardedFunc(pool))
 			search.Mount(authed, searchSvc)
-			chat.Mount(v1, authed, chat.NewService(chat.NewRepo(pool), hub, photos), hub, tokens, users.OnboardedFunc(pool))
+			chat.Mount(v1, authed, chatSvc, hub, tokens, users.OnboardedFunc(pool))
+			trip.Mount(authed, tripSvc)
 			ratings.Mount(authed, worker, ratings.NewService(ratings.NewRepo(pool)))
 			bookings.Mount(authed, bookings.NewHandler(bookingSvc),
 				authn.RequireOnboarded(users.OnboardedFunc(pool)), os.Getenv("DEV_ENDPOINTS") == "true")
