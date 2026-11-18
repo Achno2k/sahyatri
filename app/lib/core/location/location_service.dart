@@ -45,7 +45,8 @@ class GeoFix {
 enum LocPermission { denied, deniedForever, whileInUse, always, serviceOff }
 
 abstract class LocationService {
-  /// Asks for location permission (Always when [always]) and reports what the user granted.
+  /// Asks for location permission and reports what the user granted. [always]: iOS also asks
+  /// for Always; Android never asks for background location (foreground service instead).
   Future<LocPermission> request({required bool always});
 
   /// One fix, or null when unavailable (no permission, service off, timeout).
@@ -95,11 +96,11 @@ class GeolocatorLocationService implements LocationService {
     if (p == LocationPermission.denied || p == LocationPermission.unableToDetermine) {
       p = await Geolocator.requestPermission();
     }
-    if (always && p == LocationPermission.whileInUse) {
-      // iOS: geolocator never asks again once While Using is granted, so the upgrade prompt is
-      // asked natively. Android: background location (dialog on 10, settings page on 11+).
-      if (defaultTargetPlatform == TargetPlatform.iOS) return requestIosAlwaysUpgrade();
-      p = await Geolocator.requestPermission();
+    // iOS: geolocator never asks again once While Using is granted, so the Always upgrade prompt is
+    // asked natively. Android stays at While Using: the owner tracker's location-type foreground
+    // service keeps fixes coming with the screen off, so no background location is requested.
+    if (always && p == LocationPermission.whileInUse && defaultTargetPlatform == TargetPlatform.iOS) {
+      return requestIosAlwaysUpgrade();
     }
     return _map(p);
   }

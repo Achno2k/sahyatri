@@ -24,7 +24,8 @@ class RetryLater implements Exception {
 }
 
 /// Owner's location from "Heading to pickup" to "End trip", screen on or off.
-/// Android: geolocator foreground service with a persistent notification.
+/// Android: geolocator foreground service (type location) with a persistent notification, While
+/// Using permission only (no ACCESS_BACKGROUND_LOCATION).
 /// iOS: background location updates (UIBackgroundModes location), Always permission asked.
 /// Fixes are buffered and uploaded every [flushEvery], or as soon as [maxBatch] are waiting, but
 /// never more often than [minGap] (the server allows 12 posts a minute). A failed upload keeps the
@@ -128,6 +129,7 @@ class OwnerTracker {
   }
 
   void _onFix(GeoFix f) {
+    if (f.point.lat == 0 && f.point.lng == 0) return; // no-fix placeholder; the server rejects it
     _buffer.add(f);
     if (_buffer.length > maxBuffer) _buffer.removeRange(0, _buffer.length - maxBuffer);
     if (_buffer.length >= maxBatch) _flush();
@@ -169,14 +171,26 @@ class OwnerTracker {
     } on TrackingEnded {
       if (gen == _gen) await stop();
     } catch (e) {
-      // Offline, rate limited or server error: keep the fixes and wait before the next try.
       if (gen != _gen) return;
+      if (_rejected(e)) {
+        // The server will never take this batch (e.g. 422 for one bad point): drop it, carry on.
+        _buffer.removeWhere((f) => batch.any((b) => identical(b, f)));
+        _failures = 0;
+        _schedule(flushEvery, hold: minGap);
+        return;
+      }
+      // Offline, rate limited or server error: keep the fixes and wait before the next try.
       final wait = _backoff(e);
       _schedule(wait, hold: wait);
     } finally {
       if (gen == _gen) _flushing = false;
     }
   }
+
+  /// A 4xx that retrying cannot fix. 401 (session ends, sign-out stops us), 408, 409 and 429 are
+  /// retried; 409 tracking_off arrives as [TrackingEnded].
+  static bool _rejected(Object e) =>
+      e is ApiError && e.status >= 400 && e.status < 500 && !const {401, 408, 409, 429}.contains(e.status);
 
   Duration _backoff(Object e) {
     _failures++;

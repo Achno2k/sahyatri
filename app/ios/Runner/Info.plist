@@ -78,7 +78,7 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Sahyatri connects to the development server on your local network.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Sahyatri uses your location to show pickup points near you and, on your pickup screen, to let your ride owner see you are close.</string>
+	<string>Sahyatri uses your location to show pickup points near you, to let your ride owner see you on the pickup screen, and, when you drive, to share where you are with confirmed passengers from "Heading to pickup" until you end the trip.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>When you are the ride owner, Sahyatri shares your location with confirmed passengers from "Heading to pickup" until you end the trip, even with the screen off.</string>
 	<key>UIBackgroundModes</key>
