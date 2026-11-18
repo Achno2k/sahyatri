@@ -36,7 +36,8 @@ class BookingScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Your booking')),
       body: asyncBody(booking, () => _refresh(ref), (b) {
-        final exact = b.pickup != null && (b.status == 'confirmed' || b.status == 'completed');
+        // Not while reloading: the old answer may be a booking that has since been cancelled.
+        final exact = !booking.isLoading && b.pickup != null && (b.status == 'confirmed' || b.status == 'completed');
         final phase = b.ride.tripPhase;
         final owner = b.ride.driverName;
         return RefreshIndicator(

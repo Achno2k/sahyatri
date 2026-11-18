@@ -44,6 +44,17 @@ class SlowPermission extends FakeLocation {
   Future<LocPermission> request({required bool always}) => answer.future;
 }
 
+/// Answers [permission] and counts the asks.
+class CountingLocation extends FakeLocation {
+  CountingLocation(LocPermission p) : super(permission: p);
+  int asks = 0;
+  @override
+  Future<LocPermission> request({required bool always}) async {
+    asks++;
+    return permission;
+  }
+}
+
 /// The real app, then `go(path)` (tab branches as on a phone).
 Future<ProviderContainer> goTrip(WidgetTester tester, FakeApi api, String path, {List<FakeSocket>? sockets, FakeLocation? location}) async {
   tester.view.physicalSize = const Size(800, 2400);
@@ -123,6 +134,53 @@ void main() {
       await tester.pumpAndSettle();
       expect(location.listening, isFalse);
     });
+  });
+
+  testWidgets('pickup: a denial is not asked again on resume; "Share my location" asks', (tester) async {
+    final location = CountingLocation(LocPermission.denied);
+    await goTrip(tester, api(), pickupPath, location: location);
+    expect(location.asks, 1);
+    for (var i = 0; i < 2; i++) {
+      // Android: the permission dialog makes the app inactive; closing it resumes it.
+      lifecycle(tester, [AppLifecycleState.inactive, AppLifecycleState.resumed]);
+      await tester.pumpAndSettle();
+    }
+    expect(location.asks, 1);
+    expect(location.listening, isFalse);
+
+    location.permission = LocPermission.whileInUse;
+    await tester.tap(find.text('Share my location'));
+    await tester.pumpAndSettle();
+    expect(location.asks, 2);
+    expect(location.listening, isTrue);
+    expect(find.text('Share my location'), findsNothing);
+  });
+
+  testWidgets('pickup: trip start arriving during the first live load is not lost', (tester) async {
+    var n = 0;
+    var phase = 'heading';
+    final first = Completer<(int, Object?)>();
+    final location = FakeLocation();
+    final sockets = <FakeSocket>[];
+    final a = api(
+      phase: () => phase,
+      extra: {
+        'GET /rides/r1/live': (_) => ++n == 1 ? first.future : (200, liveJson(phase: phase, point: true)),
+      },
+    );
+    await goTrip(tester, a, '/rides/booking/b1', sockets: sockets, location: location);
+    await tester.tap(find.text('Track owner'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    phase = 'in_progress';
+    sockets.last.push(rideTrip('in_progress'));
+    await tester.pump();
+    first.complete((200, liveJson(phase: 'heading', point: true))); // served just before the start
+    await tester.pumpAndSettle();
+    expect(find.text('Live · on route with Arjun Mehta'), findsOneWidget);
+    location.push(18.56, 73.80);
+    await tester.pumpAndSettle();
+    expect(a.count('POST /bookings/b1/location'), 0);
   });
 
   group('exact spots go once access is lost', () {
@@ -278,6 +336,36 @@ void main() {
     await tester.pumpAndSettle();
     map = tester.widget<TripMap>(find.byType(TripMap));
     expect((map.polyline, map.pickup, map.drop), (trimmed, null, null)); // drawn as sent, nothing joined
+  });
+
+  testWidgets('booking: after cancel, the exact spot is gone while the reload is pending', (tester) async {
+    var status = 'confirmed';
+    final reload = Completer<(int, Object?)>();
+    final a = api(
+      status: () => status,
+      phase: () => 'not_started',
+      extra: {
+        'GET /bookings/b1': (_) => status == 'cancelled' ? reload.future : (200, bookingJson(status: status)),
+        'POST /bookings/b1/cancel': (_) {
+          status = 'cancelled';
+          return (200, bookingJson(status: status));
+        },
+      },
+    );
+    await goTrip(tester, a, '/rides/booking/b1');
+    expect(find.text('PICKUP SPOT'), findsOneWidget);
+    await tester.tap(find.text('Cancel booking'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Cancel booking'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(status, 'cancelled');
+    expect(find.text('PICKUP SPOT'), findsNothing);
+    expect(find.text('Open in Maps'), findsNothing);
+    reload.complete((200, bookingJson(status: 'cancelled')));
+    await tester.pumpAndSettle();
+    expect(find.text('PICKUP SPOT'), findsNothing);
+    expect(find.text('Cancelled'), findsOneWidget);
   });
 
   testWidgets('booking left open: owner heads to pickup → Track owner appears; stops listening when closed', (tester) async {

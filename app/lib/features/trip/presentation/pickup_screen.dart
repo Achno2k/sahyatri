@@ -53,6 +53,7 @@ class _PickupState extends ConsumerState<_Pickup> {
   TripSignal? _sending;
   bool _left = false;
   bool _requesting = false;
+  bool _asked = false; // the permission prompt shows at most once a visit; after a denial only the button asks
 
   /// App in front (resumed).
   bool _foreground = switch (WidgetsBinding.instance.lifecycleState) {
@@ -120,8 +121,14 @@ class _PickupState extends ConsumerState<_Pickup> {
 
   void _syncSharing() => _canShare ? unawaited(_startSharing()) : _stopSharing();
 
-  Future<void> _startSharing() async {
+  bool get _granted => _permission == LocPermission.whileInUse || _permission == LocPermission.always;
+
+  /// [ask]: the passenger tapped "Share my location" (may prompt again after a denial).
+  Future<void> _startSharing({bool ask = false}) async {
     if (_sub != null || _requesting || !_canShare) return;
+    // A denial closes the OS dialog with a resume: never re-prompt on our own.
+    if (_asked && !_granted && !ask) return;
+    _asked = true;
     final loc = ref.read(locationServiceProvider);
     _requesting = true;
     final p = await loc.request(always: false).catchError((_) => LocPermission.denied);
@@ -257,6 +264,8 @@ class _PickupState extends ConsumerState<_Pickup> {
                 style: t.bodySmall?.copyWith(color: AppColors.muted),
                 textAlign: TextAlign.center,
               ),
+              if (_permission != null && !_granted && _sharing)
+                TextButton(onPressed: () => _startSharing(ask: true), child: const Text('Share my location')),
             ],
           ),
         ),

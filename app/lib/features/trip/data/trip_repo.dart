@@ -77,7 +77,13 @@ final liveTripProvider = StreamProvider.autoDispose.family<LiveSnapshot, String>
   final subs = [
     socket.events.listen((j) {
       final e = TripEvent.parse(j);
-      if (e == null || e.rideId != rideId || snap == null || out.isClosed) return;
+      if (e == null || e.rideId != rideId || out.isClosed) return;
+      if (snap == null) {
+        // First load (or a reload after access was lost) in flight: its answer may predate this
+        // phase change, so load again (the bumped gen drops the older answer).
+        if (e is RideTripChanged) unawaited(load());
+        return;
+      }
       if (e is RideTripChanged && e.phase == TripPhase.cancelled) {
         lost(cancelled: true);
         return;
