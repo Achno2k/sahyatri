@@ -127,7 +127,7 @@ class _PickupState extends ConsumerState<_Pickup> {
   Future<void> _startSharing({bool ask = false}) async {
     if (_sub != null || _requesting || !_canShare) return;
     // A denial closes the OS dialog with a resume: never re-prompt on our own.
-    if (_asked && !_granted && !ask) return;
+    if (_asked && !_granted && !ask && _permission != LocPermission.deniedForever) return;
     _asked = true;
     final loc = ref.read(locationServiceProvider);
     _requesting = true;
@@ -265,7 +265,12 @@ class _PickupState extends ConsumerState<_Pickup> {
                 textAlign: TextAlign.center,
               ),
               if (_permission != null && !_granted && _sharing)
-                TextButton(onPressed: () => _startSharing(ask: true), child: const Text('Share my location')),
+                TextButton(
+                  onPressed: _permission == LocPermission.deniedForever
+                      ? () => unawaited(openLocationSettings())
+                      : () => _startSharing(ask: true),
+                  child: Text(_permission == LocPermission.deniedForever ? 'Open settings to share location' : 'Share my location'),
+                ),
             ],
           ),
         ),
@@ -274,7 +279,8 @@ class _PickupState extends ConsumerState<_Pickup> {
   }
 
   String _locationNote(String owner) => switch (_permission) {
-    LocPermission.denied || LocPermission.deniedForever => 'Location is off for Sahyatri, so $owner can\'t see where you are.',
+    LocPermission.deniedForever => 'Location is blocked for Sahyatri. Allow it in settings so $owner can see where you are.',
+    LocPermission.denied => 'Location is off for Sahyatri, so $owner can\'t see where you are.',
     LocPermission.serviceOff => 'Turn on location so $owner can see where you are.',
     _ => 'Your location is shared with $owner only while this screen is open.',
   };

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sahyatri/core/location/location_service.dart';
@@ -154,6 +155,31 @@ void main() {
     expect(location.asks, 2);
     expect(location.listening, isTrue);
     expect(find.text('Share my location'), findsNothing);
+  });
+
+  testWidgets('pickup: location denied forever, the button opens the app settings', (tester) async {
+    final calls = <String>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    const channels = ['flutter.baseflow.com/geolocator', 'flutter.baseflow.com/geolocator_apple'];
+    for (final n in channels) {
+      messenger.setMockMethodCallHandler(MethodChannel(n), (c) async {
+        calls.add(c.method);
+        return true;
+      });
+    }
+    addTearDown(() {
+      for (final n in channels) {
+        messenger.setMockMethodCallHandler(MethodChannel(n), null);
+      }
+    });
+    final location = CountingLocation(LocPermission.deniedForever);
+    await goTrip(tester, api(), pickupPath, location: location);
+    expect(find.textContaining('Allow it in settings'), findsOneWidget);
+    expect(find.text('Share my location'), findsNothing);
+    await tester.tap(find.text('Open settings to share location'));
+    await tester.pumpAndSettle();
+    expect(calls, contains('openAppSettings'));
+    expect(location.asks, 1); // no new permission prompt
   });
 
   testWidgets('pickup: trip start arriving during the first live load is not lost', (tester) async {

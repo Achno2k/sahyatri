@@ -11,7 +11,7 @@ import '../../../core/routes.dart';
 import '../../../core/theme.dart';
 import '../../inbox/data/chat_repository.dart';
 import '../../profile/presentation/profile_screen.dart' show SectionLabel, confirm;
-import '../../trip/data/trip_repo.dart' show TripPhase, tripChangesProvider;
+import '../../trip/data/trip_repo.dart' show TripPhase, feeEnabledProvider, tripChangesProvider;
 import '../../trip/presentation/owner_tracking.dart';
 import '../data/rides_repo.dart';
 import 'widgets.dart';
@@ -133,10 +133,14 @@ class MyRideScreen extends ConsumerWidget {
               OutlinedButton(
                 style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
                 onPressed: () async {
+                  final fee = await ref.read(feeEnabledProvider.future);
+                  if (!context.mounted) return;
                   final ok = await confirm(
                     context,
                     title: 'Cancel this ride?',
-                    body: 'Every passenger gets a full refund of their booking fee.',
+                    body: fee
+                        ? 'Every passenger gets a full refund of their booking fee.'
+                        : 'Passengers will be told and their seats released.',
                     action: 'Cancel ride',
                     cancel: 'Keep ride',
                   );

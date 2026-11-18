@@ -313,6 +313,31 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  for (final fee in [false, true]) {
+    testWidgets('owner: Cancel ride dialog ${fee ? 'keeps' : 'drops'} the refund copy with the fee switch ${fee ? 'on' : 'off'}', (tester) async {
+      final api = FakeApi({
+        ...base(() => 'heading'),
+        'GET /config': (_) => (200, {'booking_fee_enabled': fee}),
+      });
+      final o = await pumpOwner(tester, api, path: null);
+      o.c.read(routerProvider).go('/rides/ride/r1');
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Cancel ride');
+      expect(find.text('Cancel this ride?'), findsOneWidget);
+      if (fee) {
+        expect(find.text('Every passenger gets a full refund of their booking fee.'), findsOneWidget);
+      } else {
+        expect(find.textContaining(RegExp(r'\bfee\b|refund', caseSensitive: false)), findsNothing);
+        expect(find.text('Passengers will be told and their seats released.'), findsOneWidget);
+      }
+      await tester.tap(find.text('Keep ride'));
+      await tester.pumpAndSettle();
+      unawaited(o.tracker.stop());
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets('owner trip: ride ended over /ws with no trip or ride screen open stops the tracker', (tester) async {
     final o = await pumpOwner(tester, FakeApi(base(() => 'heading')));
     expect(o.tracker.activeRideId, 'r1');
