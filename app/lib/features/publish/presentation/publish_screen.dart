@@ -445,7 +445,13 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
     final list = routes.valueOrNull ?? const <RouteOption>[];
     if (_routeIdx >= list.length) _routeIdx = 0;
     return [
-      RouteMapSlot(routes: list, selected: _routeIdx, onSelect: (i) => _edit(['route_id'], () => _routeIdx = i)),
+      RouteMapSlot(
+        routes: list,
+        selected: _routeIdx,
+        pickup: _pickup!,
+        drop: _drop!,
+        onSelect: (i) => _edit(['route_id'], () => _routeIdx = i),
+      ),
       const SizedBox(height: 16),
       const StepTitle('Which route will you take?'),
       const SizedBox(height: 14),

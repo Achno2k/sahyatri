@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/map/app_map.dart';
+import '../../../core/map/geo.dart';
 import '../../../core/places/place.dart';
 import '../../../core/theme.dart';
 
@@ -111,26 +113,47 @@ class ChoiceTile extends StatelessWidget {
   }
 }
 
-/// Where the map goes: AppMap (feat/fe-trip-maploc) replaces this box once merged.
-/// Shows the route alternatives with [selected] highlighted; tapping a route picks it.
+/// Route alternatives on the map with [selected] drawn on top, pickup and drop marked; tapping a line picks it.
 class RouteMapSlot extends StatelessWidget {
-  const RouteMapSlot({super.key, required this.routes, required this.selected, required this.onSelect, this.height = 190});
+  const RouteMapSlot({
+    super.key,
+    required this.routes,
+    required this.selected,
+    required this.onSelect,
+    required this.pickup,
+    required this.drop,
+    this.height = 190,
+  });
   final List<RouteOption> routes;
   final int selected;
   final ValueChanged<int> onSelect;
+  final NearbySpot pickup;
+  final NearbySpot drop;
   final double height;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) {
+    // Unselected first so the chosen line is painted last, on top.
+    final order = [for (var i = 0; i < routes.length; i++) if (i != selected) i, if (selected < routes.length) selected];
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: AppMap(
         height: height,
-        decoration: BoxDecoration(color: AppColors.lineSoft, borderRadius: BorderRadius.circular(18)),
-        alignment: Alignment.center,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.map_outlined, color: AppColors.muted),
-          const SizedBox(height: 6),
-          Text('Map preview', style: Theme.of(context).textTheme.bodySmall),
-        ]),
-      );
+        routes: [
+          for (final i in order)
+            MapRoute(id: routes[i].routeId, points: decodePolyline(routes[i].polyline), selected: i == selected),
+        ],
+        markers: [
+          MapMarker(id: 'pickup', point: GeoPoint(pickup.lat, pickup.lng), kind: MapMarkerKind.pickup, label: pickup.name),
+          MapMarker(id: 'drop', point: GeoPoint(drop.lat, drop.lng), kind: MapMarkerKind.drop, label: drop.name),
+        ],
+        onRouteTap: (id) {
+          final i = routes.indexWhere((r) => r.routeId == id);
+          if (i >= 0) onSelect(i);
+        },
+      ),
+    );
+  }
 }
 
 /// Loading, error with retry, or empty states for a list that comes from the API.

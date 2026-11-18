@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sahyatri/core/api/token_store.dart';
+import 'package:sahyatri/core/map/app_map.dart';
 import 'package:sahyatri/core/widgets/place_field.dart';
 
 import '../../support/app_harness.dart';
@@ -173,6 +174,9 @@ void main() {
     expect(find.text('160 km · via NH48'), findsOneWidget);
     expect(find.text('Map preview'), findsOneWidget);
     await tapVisible(tester, find.text('160 km · via NH48'));
+    final map = tester.widget<AppMap>(find.byType(AppMap));
+    expect(map.routes.map((r) => (r.id, r.selected)), [(routeA, false), (routeB, true)]); // chosen line drawn last
+    expect(map.markers.map((m) => m.kind), [MapMarkerKind.pickup, MapMarkerKind.drop]);
     for (var i = 0; i < 4; i++) {
       await next(tester); // route, date, time, seats
     }
