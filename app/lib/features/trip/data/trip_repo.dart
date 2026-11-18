@@ -88,16 +88,20 @@ class TripRepo {
   Future<void> end(String rideId) => _api.post('/rides/$rideId/end');
 
   /// Up to 20 background fixes. 409 `tracking_off` means stop tracking. Usable as the tracker's FixUploader.
-  Future<void> uploadFixes(String rideId, List<GeoFix> fixes) =>
-      _api.post('/rides/$rideId/location', data: {'points': [for (final f in fixes) fixToPoint(f)]});
+  Future<void> uploadFixes(String rideId, List<GeoFix> fixes) => _api.post(
+    '/rides/$rideId/location',
+    data: {
+      'points': [for (final f in fixes) fixToPoint(f)],
+    },
+  );
 }
 
 /// openapi `LocationPoint` body for one fix.
 Map<String, Object?> fixToPoint(GeoFix f) => {
-      'lat': f.point.lat,
-      'lng': f.point.lng,
-      'accuracy_m': f.accuracy,
-      'speed_mps': f.speed,
-      'heading_deg': f.heading,
-      'recorded_at': f.recordedAt.toUtc().toIso8601String(),
-    };
+  'lat': f.point.lat,
+  'lng': f.point.lng,
+  'accuracy_m': f.accuracy,
+  'speed_mps': f.speed,
+  'heading_deg': f.heading,
+  'recorded_at': f.recordedAt.toUtc().toIso8601String(),
+};

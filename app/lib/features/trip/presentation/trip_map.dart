@@ -40,7 +40,10 @@ class TripMap extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: DecoratedBox(
-        decoration: BoxDecoration(border: Border.all(color: AppColors.line), borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(
+          border: Border.all(color: AppColors.line),
+          borderRadius: BorderRadius.circular(14),
+        ),
         child: AppMap(
           height: height,
           followPoint: follow,
@@ -65,5 +68,6 @@ class TripMap extends StatelessWidget {
   }
 }
 
-GeoPoint? geoOf(Object? placeJson) =>
-    placeJson is Map && placeJson['lat'] is num ? GeoPoint((placeJson['lat'] as num).toDouble(), (placeJson['lng'] as num).toDouble()) : null;
+GeoPoint? geoOf(Object? placeJson) => placeJson is Map && placeJson['lat'] is num
+    ? GeoPoint((placeJson['lat'] as num).toDouble(), (placeJson['lng'] as num).toDouble())
+    : null;
