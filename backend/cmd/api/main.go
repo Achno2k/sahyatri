@@ -100,10 +100,11 @@ func run() error {
 func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *jobs.Worker) http.Handler {
 	tokens := authn.NewTokens(cfg.JWTSecret)
 	_ = worker
+	var placesProvider places.Provider = places.NewDev(places.NewDevRepo())
 	if !cfg.PlacesDevMode {
-		log.Warn("PLACES_DEV_MODE=false but only the dev places provider exists; using it")
+		placesProvider = places.NewGoogle(cfg.GoogleMapsAPIKey, log)
 	}
-	placesSvc := places.NewService(places.NewDev(places.NewDevRepo()), places.NewQuoteRepo(pool))
+	placesSvc := places.NewService(placesProvider, places.NewQuoteRepo(pool))
 	ridesSvc := rides.NewService(rides.NewRepo(pool), placesSvc, cfg.PhotoBaseURL, cfg.BookingFeeEnabled)
 	searchSvc := search.NewService(search.NewRepo(pool), cfg.PhotoBaseURL)
 

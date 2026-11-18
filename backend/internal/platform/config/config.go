@@ -69,6 +69,9 @@ func Load() (Config, error) {
 	if len(c.JWTSecret) < 32 {
 		errs = append(errs, errors.New("JWT_SECRET must be at least 32 bytes"))
 	}
+	if !c.PlacesDevMode && c.GoogleMapsAPIKey == "" {
+		errs = append(errs, errors.New("PLACES_DEV_MODE=false needs GOOGLE_MAPS_API_KEY"))
+	}
 	if len(c.OTPHMACKey) < 32 {
 		errs = append(errs, errors.New("OTP_HMAC_KEY must be at least 32 bytes"))
 	}

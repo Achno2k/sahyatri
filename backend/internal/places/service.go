@@ -111,7 +111,6 @@ func (s *service) Quote(ctx context.Context, id uuid.UUID) (Quote, error) {
 	return s.quotes.Get(ctx, id)
 }
 
-// shortcut: Google provider pending; dev provider only for now.
 type devProvider struct{ repo Repo }
 
 // NewDev returns the dev provider: built-in cities, straight line x 1.3 at 60 km/h, 3 fixed route variants.
