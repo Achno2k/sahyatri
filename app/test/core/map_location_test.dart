@@ -1,9 +1,12 @@
 import 'dart:async';
 
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sahyatri/core/api/api_exception.dart';
 import 'package:sahyatri/core/auth/session.dart';
 import 'package:sahyatri/core/location/location_service.dart';
 import 'package:sahyatri/core/location/owner_tracker.dart';
@@ -19,6 +22,17 @@ class _FakeLocation implements LocationService {
   LocPermission perm;
   @override
   Future<LocPermission> request({required bool always}) async => perm;
+  @override
+  Future<GeoFix?> current() async => null;
+  @override
+  Stream<GeoFix> watch() => const Stream.empty();
+}
+
+class _SlowLocation implements LocationService {
+  _SlowLocation(this.answer);
+  final Future<LocPermission> answer;
+  @override
+  Future<LocPermission> request({required bool always}) => answer;
   @override
   Future<GeoFix?> current() async => null;
   @override
@@ -272,6 +286,300 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(t.activeRideId, isNull);
       expect(src.hasListener, isFalse);
+    });
+  });
+
+  group('OwnerTracker start/stop races (review 1)', () {
+    // Each fixes() call gets its own controller, so leaked listeners are visible.
+    late List<StreamController<GeoFix>> streams;
+    late Completer<LocPermission> perm;
+    setUp(() {
+      streams = [];
+      perm = Completer<LocPermission>();
+    });
+    OwnerTracker tracker() => OwnerTracker(
+          requestAlways: () => perm.future,
+          fixes: () {
+            final c = StreamController<GeoFix>();
+            streams.add(c);
+            return c.stream;
+          },
+        );
+    int listening() => streams.where((c) => c.hasListener).length;
+
+    test('two overlapping starts: only the last runs, one listener, stop leaves none', () async {
+      final t = tracker();
+      final a = t.start('r1', (id, b) async {});
+      final b = t.start('r2', (id, b) async {});
+      perm.complete(LocPermission.always);
+      expect(await a, isFalse);
+      expect(await b, isTrue);
+      expect(t.activeRideId, 'r2');
+      expect(listening(), 1);
+      await t.stop();
+      expect(listening(), 0);
+    });
+
+    test('same ride started twice while the first is pending: both true, one listener', () async {
+      final t = tracker();
+      final a = t.start('r1', (id, b) async {});
+      final b = t.start('r1', (id, b) async {});
+      perm.complete(LocPermission.always);
+      expect(await a, isTrue);
+      expect(await b, isTrue);
+      expect(listening(), 1);
+      await t.stop();
+      expect(listening(), 0);
+    });
+
+    test('start immediately followed by stop never begins tracking', () async {
+      final t = tracker();
+      final a = t.start('r1', (id, b) async {});
+      final s = t.stop();
+      perm.complete(LocPermission.always);
+      await s;
+      expect(await a, isFalse);
+      expect(t.activeRideId, isNull);
+      expect(streams, isEmpty);
+    });
+
+    test('stop after the permission await but before tracking: nothing runs', () async {
+      final t = tracker();
+      perm.complete(LocPermission.always);
+      final a = t.start('r1', (id, b) async {});
+      await t.stop();
+      expect(await a, isFalse);
+      expect(listening(), 0);
+    });
+
+    test('sign-out while start is waiting for permission: tracking never begins', () async {
+      final c = ProviderContainer(overrides: [
+        sessionProvider.overrideWith(_FakeSession.new),
+        locationServiceProvider.overrideWithValue(_SlowLocation(perm.future)),
+        trackingNotificationProvider.overrideWithValue(() async => true),
+        ownerFixSourceProvider.overrideWithValue(() {
+          final s = StreamController<GeoFix>();
+          streams.add(s);
+          return s.stream;
+        }),
+      ]);
+      addTearDown(c.dispose);
+      c.read(sessionProvider);
+      final t = c.read(ownerTrackerProvider);
+      final a = t.start('r1', (id, b) async {});
+      (c.read(sessionProvider.notifier) as _FakeSession).endSession();
+      await Future<void>.delayed(Duration.zero);
+      perm.complete(LocPermission.always);
+      expect(await a, isFalse);
+      expect(t.activeRideId, isNull);
+      expect(listening(), 0);
+    });
+  });
+
+  group('OwnerTracker upload pacing (review 2)', () {
+    late StreamController<GeoFix> src;
+    setUp(() => src = StreamController<GeoFix>.broadcast());
+    OwnerTracker tracker() => OwnerTracker(requestAlways: () async => LocPermission.always, fixes: () => src.stream);
+
+    /// Feeds one fix per [every] for [span] and returns the fake-clock times of upload attempts.
+    List<Duration> run(FixUploader Function(List<Duration> at, FakeAsync fa) uploader,
+        {Duration every = const Duration(milliseconds: 500), Duration span = const Duration(minutes: 3)}) {
+      final at = <Duration>[];
+      fakeAsync((fa) {
+        final t = tracker();
+        t.start('r1', uploader(at, fa));
+        fa.flushMicrotasks();
+        var i = 0;
+        while (fa.elapsed < span) {
+          src.add(fix(i++ % 60));
+          fa.elapse(every);
+        }
+        t.stop();
+      });
+      return at;
+    }
+
+    void expectGapsAtLeast(List<Duration> at, Duration gap) {
+      for (var i = 1; i < at.length; i++) {
+        expect(at[i] - at[i - 1], greaterThanOrEqualTo(gap), reason: 'attempts $at');
+      }
+    }
+
+    test('fast fixes with uploads succeeding: full batches go out at most every 5 s (12/min)', () {
+      // 10 fixes/s for 3 min: a full batch on almost every fix, so only the gap limits posts.
+      final at = run((at, fa) => (id, b) async {
+            at.add(fa.elapsed);
+            expect(b.length, lessThanOrEqualTo(20));
+          }, every: const Duration(milliseconds: 100));
+      expectGapsAtLeast(at, const Duration(seconds: 5));
+      expect(at.length, inInclusiveRange(34, 36)); // ~12/min, not hundreds
+    });
+
+    test('full buffer while offline: no retry on every fix, backoff doubles 15/30/60/120 s', () {
+      final at = run((at, fa) => (id, b) async {
+            at.add(fa.elapsed);
+            throw const NetworkError();
+          }, span: const Duration(minutes: 5));
+      expect(at.length, lessThanOrEqualTo(6), reason: 'attempts $at');
+      final gaps = [for (var i = 1; i < at.length; i++) (at[i] - at[i - 1]).inSeconds];
+      expect(gaps.take(4), [15, 30, 60, 120]);
+    });
+
+    test('429 waits a minute; RetryLater waits what it says', () {
+      final rl = run((at, fa) => (id, b) async {
+            at.add(fa.elapsed);
+            throw const ApiError(status: 429, code: 'rate_limited', message: 'slow down');
+          });
+      expectGapsAtLeast(rl, const Duration(seconds: 60));
+      final ra = run((at, fa) => (id, b) async {
+            at.add(fa.elapsed);
+            throw const RetryLater(Duration(seconds: 42));
+          });
+      expect({for (var i = 1; i < ra.length; i++) (ra[i] - ra[i - 1]).inSeconds}, {42});
+    });
+
+    test('recovers after errors: kept fixes go out and pacing returns to normal', () {
+      var fail = true;
+      final sent = <GeoFix>[];
+      final at = run((at, fa) => (id, b) async {
+            at.add(fa.elapsed);
+            if (fail) {
+              if (at.length == 3) fail = false;
+              throw const NetworkError();
+            }
+            sent.addAll(b);
+          });
+      expect(sent, isNotEmpty);
+      expectGapsAtLeast(at, const Duration(seconds: 5));
+    });
+  });
+
+  group('iOS Always upgrade (review 3)', () {
+    const native = MethodChannel('sahyatri/location');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    late List<String> geoCalls;
+    late int status; // geolocator: 0 denied, 1 deniedForever, 2 whileInUse, 3 always
+
+    setUp(() {
+      geoCalls = [];
+      status = 2;
+      Future<Object?> geo(MethodCall c) async {
+        geoCalls.add(c.method);
+        return switch (c.method) {
+          'isLocationServiceEnabled' => true,
+          'checkPermission' || 'requestPermission' => status,
+          _ => null,
+        };
+      }
+
+      for (final name in ['flutter.baseflow.com/geolocator', 'flutter.baseflow.com/geolocator_apple']) {
+        messenger.setMockMethodCallHandler(MethodChannel(name), geo);
+      }
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    });
+    tearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      for (final name in ['flutter.baseflow.com/geolocator', 'flutter.baseflow.com/geolocator_apple', 'sahyatri/location']) {
+        messenger.setMockMethodCallHandler(MethodChannel(name), null);
+      }
+    });
+
+    test('While Using -> native Always prompt -> granted', () async {
+      final asked = <String>[];
+      messenger.setMockMethodCallHandler(native, (c) async {
+        asked.add(c.method);
+        return 'always';
+      });
+      expect(await GeolocatorLocationService().request(always: true), LocPermission.always);
+      expect(asked, ['requestAlways']);
+      expect(geoCalls, isNot(contains('requestPermission'))); // geolocator would no-op here
+    });
+
+    test('While Using -> user keeps While Using: reported as whileInUse, not always', () async {
+      messenger.setMockMethodCallHandler(native, (c) async => 'whileInUse');
+      expect(await GeolocatorLocationService().request(always: true), LocPermission.whileInUse);
+    });
+
+    test('no native handler or no answer: whileInUse, bounded', () async {
+      expect(await requestIosAlwaysUpgrade(), LocPermission.whileInUse); // MissingPluginException
+      messenger.setMockMethodCallHandler(native, (c) => Completer<Object?>().future);
+      expect(await requestIosAlwaysUpgrade(timeout: const Duration(milliseconds: 20)), LocPermission.whileInUse);
+    });
+
+    test('Android keeps the geolocator background request', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      var nativeAsked = false;
+      messenger.setMockMethodCallHandler(native, (c) async => nativeAsked = true);
+      expect(await GeolocatorLocationService().request(always: true), LocPermission.whileInUse);
+      expect(geoCalls.where((m) => m == 'requestPermission'), hasLength(1));
+      expect(nativeAsked, isFalse);
+    });
+
+    test('tracker reports the While Using refusal through permission', () async {
+      final t = OwnerTracker(requestAlways: () async => LocPermission.whileInUse, fixes: () => const Stream.empty());
+      expect(await t.start('r1', (id, b) async {}), isTrue);
+      expect(t.permission, LocPermission.whileInUse);
+      await t.stop();
+    });
+  });
+
+  group('tracking notification ask (item 5)', () {
+    const channel = MethodChannel('sahyatri/notifications');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    tearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      messenger.setMockMethodCallHandler(channel, null);
+    });
+
+    test('channel that never answers: start still completes after the bound, tracking runs', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      messenger.setMockMethodCallHandler(channel, (c) => Completer<Object?>().future);
+      fakeAsync((fa) {
+        final src = StreamController<GeoFix>.broadcast();
+        final c = ProviderContainer(overrides: [
+          sessionProvider.overrideWith(_FakeSession.new),
+          locationServiceProvider.overrideWithValue(_FakeLocation(LocPermission.always)),
+          ownerFixSourceProvider.overrideWithValue(() => src.stream),
+        ]);
+        bool? ok;
+        c.read(ownerTrackerProvider).start('r1', (id, b) async {}).then((v) => ok = v);
+        fa.elapse(const Duration(seconds: 29));
+        expect(ok, isNull);
+        fa.elapse(const Duration(seconds: 2));
+        expect(ok, isTrue);
+        expect(src.hasListener, isTrue);
+        c.dispose();
+        fa.flushMicrotasks();
+      });
+    });
+
+    test('the ask is injectable: override runs instead of the channel', () async {
+      var asked = 0;
+      final src = StreamController<GeoFix>.broadcast();
+      final c = ProviderContainer(overrides: [
+        sessionProvider.overrideWith(_FakeSession.new),
+        locationServiceProvider.overrideWithValue(_FakeLocation(LocPermission.whileInUse)),
+        ownerFixSourceProvider.overrideWithValue(() => src.stream),
+        trackingNotificationProvider.overrideWithValue(() async {
+          asked++;
+          return false;
+        }),
+      ]);
+      addTearDown(c.dispose);
+      expect(await c.read(ownerTrackerProvider).start('r1', (id, b) async {}), isTrue);
+      expect(asked, 1);
+    });
+
+    test('not asked when location is refused', () async {
+      var asked = 0;
+      final c = ProviderContainer(overrides: [
+        sessionProvider.overrideWith(_FakeSession.new),
+        locationServiceProvider.overrideWithValue(_FakeLocation(LocPermission.denied)),
+        trackingNotificationProvider.overrideWithValue(() async => ++asked > 0),
+      ]);
+      addTearDown(c.dispose);
+      expect(await c.read(ownerTrackerProvider).start('r1', (id, b) async {}), isFalse);
+      expect(asked, 0);
     });
   });
 }
