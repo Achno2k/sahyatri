@@ -13,7 +13,7 @@ func TestSwitches(t *testing.T) {
 		{"", "", "", false, true},
 		{"TRUE", "", "k", false, false}, // only "true" turns the fee on; a key without the flag means Google
 		{"true", "true", "k", true, true},
-		{"1", "false", "", false, false},
+		{"1", "false", "k", false, false},
 	} {
 		t.Setenv("BOOKING_FEE_ENABLED", c.fee)
 		t.Setenv("PLACES_DEV_MODE", c.dev)
@@ -25,5 +25,11 @@ func TestSwitches(t *testing.T) {
 		if cfg.BookingFeeEnabled != c.wantFee || cfg.PlacesDevMode != c.wantDev {
 			t.Errorf("%+v: fee %v dev %v", c, cfg.BookingFeeEnabled, cfg.PlacesDevMode)
 		}
+	}
+	// Google without a key fails at startup instead of 502 on every call.
+	t.Setenv("PLACES_DEV_MODE", "false")
+	t.Setenv("GOOGLE_MAPS_API_KEY", "")
+	if _, err := Load(); err == nil {
+		t.Fatal("PLACES_DEV_MODE=false without a key must fail")
 	}
 }

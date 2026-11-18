@@ -111,7 +111,6 @@ func (s *service) Quote(ctx context.Context, id uuid.UUID) (Quote, error) {
 	return s.quotes.Get(ctx, id)
 }
 
-// shortcut: Google provider pending; dev provider only for now.
 type devProvider struct{ repo Repo }
 
 // NewDev returns the dev provider: built-in cities, straight line x 1.3 at 60 km/h, 3 fixed route variants.
@@ -262,4 +261,93 @@ func encodeValue(b *strings.Builder, v int) {
 		u >>= 5
 	}
 	b.WriteByte(byte(u + 63))
+}
+
+// DecodePolyline parses Google's encoded polyline format (precision 1e5). A malformed tail is ignored.
+func DecodePolyline(s string) []LatLng {
+	var out []LatLng
+	var lat, lng int
+	i := 0
+	next := func() (int, bool) {
+		var v, shift int
+		for i < len(s) {
+			b := int(s[i]) - 63
+			i++
+			v |= (b & 0x1f) << shift
+			shift += 5
+			if b < 0x20 {
+				if v&1 != 0 {
+					return ^(v >> 1), true
+				}
+				return v >> 1, true
+			}
+		}
+		return 0, false
+	}
+	for i < len(s) {
+		dLat, ok1 := next()
+		dLng, ok2 := next()
+		if !ok1 || !ok2 {
+			break
+		}
+		lat, lng = lat+dLat, lng+dLng
+		out = append(out, LatLng{Lat: float64(lat) / 1e5, Lng: float64(lng) / 1e5})
+	}
+	return out
+}
+
+// lerp is the point fraction f from a to b, going the short way across the 180th meridian.
+func lerp(a, b LatLng, f float64) LatLng {
+	dLng := b.Lng - a.Lng
+	if dLng > 180 {
+		dLng -= 360
+	} else if dLng < -180 {
+		dLng += 360
+	}
+	lng := a.Lng + f*dLng
+	if lng > 180 {
+		lng -= 360
+	} else if lng < -180 {
+		lng += 360
+	}
+	return LatLng{Lat: a.Lat + f*(b.Lat-a.Lat), Lng: lng}
+}
+
+// TrimPolyline cuts m metres (measured along the line) off both ends of an encoded polyline and
+// re-encodes the rest. A line no longer than 2m becomes "" (nothing left that hides both ends).
+func TrimPolyline(line string, m float64) string {
+	pts := DecodePolyline(line)
+	if len(pts) < 2 {
+		return ""
+	}
+	cum := make([]float64, len(pts)) // distance along the line to each vertex
+	for i := 1; i < len(pts); i++ {
+		cum[i] = cum[i-1] + DistanceM(pts[i-1], pts[i])
+	}
+	total := cum[len(cum)-1]
+	if total <= 2*m {
+		return ""
+	}
+	start, end := m, total-m
+	// at returns the point d metres along the line.
+	at := func(d float64) LatLng {
+		for i := 1; i < len(pts); i++ {
+			if d <= cum[i] {
+				seg := cum[i] - cum[i-1]
+				f := 0.0
+				if seg > 0 {
+					f = (d - cum[i-1]) / seg
+				}
+				return lerp(pts[i-1], pts[i], f)
+			}
+		}
+		return pts[len(pts)-1]
+	}
+	out := []LatLng{at(start)}
+	for i := 1; i < len(pts)-1; i++ {
+		if cum[i] > start && cum[i] < end {
+			out = append(out, pts[i])
+		}
+	}
+	return EncodePolyline(append(out, at(end)))
 }
