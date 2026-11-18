@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -131,13 +132,29 @@ class OwnerTracker {
   }
 }
 
+/// Android 13+: asks for POST_NOTIFICATIONS so the persistent "sharing your location"
+/// notification is visible. No-op elsewhere (and in tests).
+Future<void> requestTrackingNotification() async {
+  if (defaultTargetPlatform != TargetPlatform.android) return;
+  try {
+    await const MethodChannel('sahyatri/notifications').invokeMethod<bool>('request');
+  } catch (_) {
+    // Missing on older builds / tests: the service still runs, only the notification is hidden.
+  }
+}
+
 /// Where the tracker's fixes come from; tests override with a fake stream.
 final ownerFixSourceProvider = Provider<Stream<GeoFix> Function()>((ref) => OwnerTracker.backgroundFixes);
 
 /// App-wide tracker. Stops itself when the session ends (sign-out or expiry).
 final ownerTrackerProvider = Provider<OwnerTracker>((ref) {
   final t = OwnerTracker(
-    requestAlways: () => ref.read(locationServiceProvider).request(always: true),
+    requestAlways: () async {
+      final p = await ref.read(locationServiceProvider).request(always: true);
+      // Before the service starts, or its notification stays hidden. Denied still tracks.
+      if (p == LocPermission.always || p == LocPermission.whileInUse) await requestTrackingNotification();
+      return p;
+    },
     fixes: ref.read(ownerFixSourceProvider),
   );
   ref.listen<AuthStatus>(sessionProvider, (_, next) {
