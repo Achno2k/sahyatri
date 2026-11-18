@@ -42,7 +42,11 @@ void main() {
   });
 
   testWidgets('booking: fee-on booking keeps the fee line and refund copy', (tester) async {
-    final api = FakeApi({'GET /me': (_) => (200, meJson()), 'GET /bookings/b1': (_) => (200, bookingJson(fee: true))});
+    final api = FakeApi({
+      'GET /me': (_) => (200, meJson()),
+      'GET /config': (_) => (200, {'booking_fee_enabled': true}),
+      'GET /bookings/b1': (_) => (200, bookingJson(fee: true)),
+    });
     await pumpTrip(tester, api, '/rides/booking/b1');
     expect(find.text('Booking fee paid in app: ₹19'), findsOneWidget);
     await tester.tap(find.text('Cancel booking'));
