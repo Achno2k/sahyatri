@@ -153,6 +153,13 @@ func TestTrimPolyline(t *testing.T) {
 	if len(two) != 2 || DistanceM(a, two[0]) < 1490 || DistanceM(b, two[1]) < 1490 {
 		t.Fatalf("two points: %v", two)
 	}
+	// A line across the 180th meridian (22.2 km) keeps the short way: 19.2 km left, ends 1.5 km in.
+	east, west := LatLng{0, 179.9}, LatLng{0, -179.9}
+	wrap := DecodePolyline(TrimPolyline(EncodePolyline([]LatLng{east, west}), 1500))
+	if len(wrap) != 2 || math.Abs(length(wrap)-(DistanceM(east, west)-3000)) > 10 ||
+		math.Abs(DistanceM(east, wrap[0])-1500) > 10 || math.Abs(DistanceM(west, wrap[1])-1500) > 10 {
+		t.Fatalf("across 180: %v, %.0f m", wrap, length(wrap))
+	}
 	// Too short to hide both ends, or not a line: nothing.
 	if got := TrimPolyline(EncodePolyline([]LatLng{a, {18.55, 73.8446}}), 1500); got != "" { // ~2 km
 		t.Fatalf("short line: %q", got)

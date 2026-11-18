@@ -296,6 +296,23 @@ func DecodePolyline(s string) []LatLng {
 	return out
 }
 
+// lerp is the point fraction f from a to b, going the short way across the 180th meridian.
+func lerp(a, b LatLng, f float64) LatLng {
+	dLng := b.Lng - a.Lng
+	if dLng > 180 {
+		dLng -= 360
+	} else if dLng < -180 {
+		dLng += 360
+	}
+	lng := a.Lng + f*dLng
+	if lng > 180 {
+		lng -= 360
+	} else if lng < -180 {
+		lng += 360
+	}
+	return LatLng{Lat: a.Lat + f*(b.Lat-a.Lat), Lng: lng}
+}
+
 // TrimPolyline cuts m metres (measured along the line) off both ends of an encoded polyline and
 // re-encodes the rest. A line no longer than 2m becomes "" (nothing left that hides both ends).
 func TrimPolyline(line string, m float64) string {
@@ -321,7 +338,7 @@ func TrimPolyline(line string, m float64) string {
 				if seg > 0 {
 					f = (d - cum[i-1]) / seg
 				}
-				return LatLng{Lat: pts[i-1].Lat + f*(pts[i].Lat-pts[i-1].Lat), Lng: pts[i-1].Lng + f*(pts[i].Lng-pts[i-1].Lng)}
+				return lerp(pts[i-1], pts[i], f)
 			}
 		}
 		return pts[len(pts)-1]
