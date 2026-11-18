@@ -22,6 +22,14 @@ class MapRoute {
   final bool selected;
 }
 
+/// Everything the camera (or placeholder) must keep in view: all route points, all markers and the
+/// follow point. Route lines may be trimmed (area view), so markers are never assumed to sit on them.
+List<GeoPoint> mapFitPoints(List<MapRoute> routes, List<MapMarker> markers, [GeoPoint? followPoint]) => [
+      for (final r in routes) ...r.points,
+      for (final m in markers) m.point,
+      ?followPoint,
+    ];
+
 /// The one map widget. Real Google map when [mapsEnabled], else [MapPlaceholder]: a schematic
 /// drawing of the same routes and markers. Never needs a key to render.
 class AppMap extends StatelessWidget {

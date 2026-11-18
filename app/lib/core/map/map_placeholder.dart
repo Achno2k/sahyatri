@@ -20,11 +20,7 @@ class MapPlaceholder extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, c) {
       final size = Size(c.maxWidth.isFinite ? c.maxWidth : 360, c.maxHeight.isFinite ? c.maxHeight : 220);
-      final proj = _Projection.fit(size, [
-        for (final r in routes) ...r.points,
-        for (final m in markers) m.point,
-        ?followPoint,
-      ]);
+      final proj = SchematicProjection.fit(size, mapFitPoints(routes, markers, followPoint));
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapUp: onRouteTap == null
@@ -56,7 +52,7 @@ class MapPlaceholder extends StatelessWidget {
   }
 
   /// Nearest route within 24 px of [p]; selected routes win ties.
-  String? _routeAt(Offset p, _Projection proj) {
+  String? _routeAt(Offset p, SchematicProjection proj) {
     String? best;
     var bestD = 24.0;
     for (final r in routes) {
@@ -81,29 +77,25 @@ class MapPlaceholder extends StatelessWidget {
   }
 }
 
-/// Equirectangular fit of a set of points into [size] with padding.
-class _Projection {
-  _Projection(this.size, this.minLng, this.maxLat, this.kx, this.scale, this.offset);
+/// Equirectangular fit of a set of points into [size], [pad] px from every edge.
+class SchematicProjection {
+  SchematicProjection._(this.size, this.minLng, this.maxLat, this.kx, this.scale, this.offset);
 
-  factory _Projection.fit(Size size, List<GeoPoint> pts) {
-    if (pts.isEmpty) return _Projection(size, 0, 0, 1, 1, Offset.zero);
-    var minLat = pts.first.lat, maxLat = minLat, minLng = pts.first.lng, maxLng = minLng;
-    for (final p in pts) {
-      minLat = math.min(minLat, p.lat);
-      maxLat = math.max(maxLat, p.lat);
-      minLng = math.min(minLng, p.lng);
-      maxLng = math.max(maxLng, p.lng);
-    }
+  static const pad = 32.0;
+
+  factory SchematicProjection.fit(Size size, List<GeoPoint> pts) {
+    final b = boundsOf(pts);
+    if (b == null) return SchematicProjection._(size, 0, 0, 1, 1, Offset.zero);
+    final minLat = b.south, maxLat = b.north, minLng = b.west, maxLng = b.east;
     final kx = math.cos((minLat + maxLat) / 2 * math.pi / 180);
     final spanX = (maxLng - minLng) * kx, spanY = maxLat - minLat;
-    const pad = 32.0;
     final w = math.max(1.0, size.width - 2 * pad), h = math.max(1.0, size.height - 2 * pad);
     final scale = (spanX == 0 && spanY == 0)
         ? 1.0
         : math.min(spanX == 0 ? double.infinity : w / spanX, spanY == 0 ? double.infinity : h / spanY);
     // Centre the drawing in the box.
     final offset = Offset((size.width - spanX * scale) / 2, (size.height - spanY * scale) / 2);
-    return _Projection(size, minLng, maxLat, kx, scale, offset);
+    return SchematicProjection._(size, minLng, maxLat, kx, scale, offset);
   }
 
   final Size size;
@@ -118,7 +110,7 @@ class _SchematicPainter extends CustomPainter {
 
   final List<MapRoute> routes;
   final List<MapMarker> markers;
-  final _Projection proj;
+  final SchematicProjection proj;
 
   static const _meBlue = Color(0xFF2F6FDE);
 

@@ -50,3 +50,25 @@ double distanceMeters(GeoPoint a, GeoPoint b) {
       math.cos(rad(a.lat)) * math.cos(rad(b.lat)) * math.pow(math.sin(dLng / 2), 2);
   return 2 * r * math.asin(math.min(1, math.sqrt(h)));
 }
+
+class GeoBounds {
+  const GeoBounds({required this.south, required this.west, required this.north, required this.east});
+  final double south, west, north, east;
+
+  bool contains(GeoPoint p) => p.lat >= south && p.lat <= north && p.lng >= west && p.lng <= east;
+}
+
+/// Smallest box holding every point; null when empty.
+GeoBounds? boundsOf(Iterable<GeoPoint> points) {
+  final it = points.iterator;
+  if (!it.moveNext()) return null;
+  var s = it.current.lat, n = s, w = it.current.lng, e = w;
+  while (it.moveNext()) {
+    final p = it.current;
+    if (p.lat < s) s = p.lat;
+    if (p.lat > n) n = p.lat;
+    if (p.lng < w) w = p.lng;
+    if (p.lng > e) e = p.lng;
+  }
+  return GeoBounds(south: s, west: w, north: n, east: e);
+}
