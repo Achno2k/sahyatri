@@ -7,6 +7,7 @@ import '../../../core/routes.dart';
 import '../../../core/theme.dart';
 import '../../../core/widgets/ink_header.dart';
 import '../../search/presentation/ride_card.dart' show DriverAvatar, RouteTimeline;
+import '../../trip/data/trip_models.dart' show TripPhase;
 import '../data/rides_repo.dart';
 import 'widgets.dart';
 
@@ -93,7 +94,7 @@ class _DriverTab extends ConsumerWidget {
                 footer: _driverFooter(r),
                 trailing: _booked(r) > 0 ? '${rupees(r.pricePaise * _booked(r))} to collect' : '${rupees(r.pricePaise)} / seat',
                 status: r.status,
-                onTap: () => context.push(Routes.myRide(r.id)),
+                onTap: () => context.push(_live(r) ? Routes.ownerTrip(r.id) : Routes.myRide(r.id)),
               ),
             if (rides.isEmpty && tab == 'upcoming') _Empty('No rides coming up.', action: 'Publish a ride', to: Routes.publish),
             if (rides.isEmpty && tab == 'past') const _Empty('No past rides yet.'),
@@ -232,7 +233,11 @@ class _Tile extends StatelessWidget {
 /// QA-13: confirmed seats and pending requests when the API sends them, else seats taken (holds included).
 int _booked(RideSummary r) => r.confirmedSeats ?? r.seatsTotal - r.seatsLeft;
 
+/// Owner is heading or driving: the tile opens the trip screen.
+bool _live(RideSummary r) => r.tripPhase == TripPhase.heading || r.tripPhase == TripPhase.inProgress;
+
 String _driverFooter(RideSummary r) {
+  if (_live(r)) return r.tripPhase == TripPhase.heading ? 'On the way to pickup · open trip' : 'Trip in progress · open trip';
   final booked = '${_booked(r)}/${r.seatsTotal} seats booked';
   final pending = r.pendingRequests ?? 0;
   return pending > 0 ? '$booked · $pending pending' : booked;
