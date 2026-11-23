@@ -84,6 +84,7 @@ FakeApi bookingApi({String mode = 'instant', bool isDriver = false, Map<String, 
   var status = 'awaiting_payment';
   return FakeApi({
     'GET /me': (_) => (200, meJson()),
+    'GET /config': (_) => (200, {'booking_fee_enabled': true}), // fee-on flow
     'GET /rides/r1': (_) => (200, ride(mode: mode, isDriver: isDriver)),
     'POST /rides/r1/bookings': (_) => (201, booking('awaiting_payment', mode: mode)),
     'GET /bookings/b1': (_) => (200, booking(status, mode: mode)),

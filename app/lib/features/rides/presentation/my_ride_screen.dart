@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,8 @@ import '../../../core/routes.dart';
 import '../../../core/theme.dart';
 import '../../inbox/data/chat_repository.dart';
 import '../../profile/presentation/profile_screen.dart' show SectionLabel, confirm;
+import '../../trip/data/trip_repo.dart' show TripPhase, feeEnabledProvider, tripChangesProvider;
+import '../../trip/presentation/owner_tracking.dart';
 import '../data/rides_repo.dart';
 import 'widgets.dart';
 
@@ -50,6 +54,11 @@ class MyRideScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final repo = ref.read(ridesRepoProvider);
+    // The ride is over: stop sharing location even though the trip screen is closed.
+    final tracking = ref.read(ownerTrackingProvider);
+    void stopTracking() => unawaited(tracking.stop(id));
+    // Trip phase changes (heading, start, end, cancel, auto-complete) and /ws reconnects.
+    ref.listen(tripChangesProvider(id), (_, _) => _refresh(ref));
     Future<void> act(Future<void> Function() call) async {
       if (await runAction(context, call)) _refresh(ref);
     }
@@ -77,6 +86,18 @@ class MyRideScreen extends ConsumerWidget {
                 ]),
               ),
             ),
+            if (open) ...[
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () => context.push(Routes.ownerTrip(id)),
+                icon: const Icon(Icons.navigation_outlined),
+                label: Text(switch (ride.tripPhase) {
+                  TripPhase.heading => 'Open trip · on the way',
+                  TripPhase.inProgress => 'Open trip · in progress',
+                  _ => 'Open trip',
+                }),
+              ),
+            ],
             const SizedBox(height: 16),
             const SectionLabel('PASSENGERS'),
             const SizedBox(height: 8),
@@ -101,7 +122,10 @@ class MyRideScreen extends ConsumerWidget {
               const SizedBox(height: 20),
               if (!kReleaseMode) ...[
                 OutlinedButton(
-                  onPressed: () => act(() => repo.completeRideDev(id)),
+                  onPressed: () => act(() async {
+                    await repo.completeRideDev(id);
+                    stopTracking();
+                  }),
                   child: const Text('Mark completed (test)'),
                 ),
                 const SizedBox(height: 10),
@@ -109,14 +133,23 @@ class MyRideScreen extends ConsumerWidget {
               OutlinedButton(
                 style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
                 onPressed: () async {
+                  final fee = await ref.read(feeEnabledProvider.future);
+                  if (!context.mounted) return;
                   final ok = await confirm(
                     context,
                     title: 'Cancel this ride?',
-                    body: 'Every passenger gets a full refund of their booking fee.',
+                    body: fee
+                        ? 'Every passenger gets a full refund of their booking fee.'
+                        : 'Passengers will be told and their seats released.',
                     action: 'Cancel ride',
                     cancel: 'Keep ride',
                   );
-                  if (ok) await act(() => repo.cancelRide(id));
+                  if (ok) {
+                    await act(() async {
+                      await repo.cancelRide(id);
+                      stopTracking();
+                    });
+                  }
                 },
                 child: const Text('Cancel ride'),
               ),
