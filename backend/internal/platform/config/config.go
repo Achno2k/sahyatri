@@ -26,6 +26,9 @@ type Config struct {
 	PhotoBaseURL string // public base URL photos are served from; photo_url = base + "/" + key
 
 	GoogleMapsAPIKey string // server-side key for places autocomplete and routes (never sent to the app)
+	PlacesDevMode    bool   // dev places provider (fixtures); default true when GoogleMapsAPIKey is empty
+
+	BookingFeeEnabled bool // platform booking fee and checkout; only "true" turns it on
 
 	RazorpayKeyID         string
 	RazorpayKeySecret     string
@@ -51,18 +54,23 @@ func Load() (Config, error) {
 		S3Endpoint:            os.Getenv("S3_ENDPOINT"),
 		PhotoBaseURL:          strings.TrimRight(os.Getenv("PHOTO_BASE_URL"), "/"),
 		GoogleMapsAPIKey:      os.Getenv("GOOGLE_MAPS_API_KEY"),
+		BookingFeeEnabled:     os.Getenv("BOOKING_FEE_ENABLED") == "true",
 		RazorpayKeyID:         os.Getenv("RAZORPAY_KEY_ID"),
 		RazorpayKeySecret:     os.Getenv("RAZORPAY_KEY_SECRET"),
 		RazorpayWebhookSecret: os.Getenv("RAZORPAY_WEBHOOK_SECRET"),
 		FCMCredentialsFile:    os.Getenv("FCM_CREDENTIALS_FILE"),
 		WorkerEnabled:         env("WORKER_ENABLED", "true") == "true",
 	}
+	c.PlacesDevMode = placesDevMode(os.Getenv("PLACES_DEV_MODE"), c.GoogleMapsAPIKey)
 	var errs []error
 	if c.DatabaseURL == "" {
 		errs = append(errs, errors.New("DATABASE_URL is required"))
 	}
 	if len(c.JWTSecret) < 32 {
 		errs = append(errs, errors.New("JWT_SECRET must be at least 32 bytes"))
+	}
+	if !c.PlacesDevMode && c.GoogleMapsAPIKey == "" {
+		errs = append(errs, errors.New("PLACES_DEV_MODE=false needs GOOGLE_MAPS_API_KEY"))
 	}
 	if len(c.OTPHMACKey) < 32 {
 		errs = append(errs, errors.New("OTP_HMAC_KEY must be at least 32 bytes"))
@@ -71,6 +79,17 @@ func Load() (Config, error) {
 		return c, fmt.Errorf("config: %w", err)
 	}
 	return c, nil
+}
+
+// placesDevMode: an explicit "true"/"false" wins; unset means dev mode unless a maps key is set.
+func placesDevMode(v, key string) bool {
+	switch v {
+	case "true":
+		return true
+	case "false":
+		return false
+	}
+	return key == ""
 }
 
 func env(key, def string) string {

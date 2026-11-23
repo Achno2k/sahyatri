@@ -13,16 +13,16 @@ import (
 func TestUpDownUp(t *testing.T) {
 	url := testdb.URL(t)
 	testdb.Migrate(t, url, "up", 0)
-	if n := tableCount(t, url); n != 17 {
-		t.Fatalf("after up: %d app tables, want 17", n)
+	if n := tableCount(t, url); n != 21 {
+		t.Fatalf("after up: %d app tables, want 21", n)
 	}
 	testdb.Migrate(t, url, "down-to", 0)
 	if n := tableCount(t, url); n != 0 {
 		t.Fatalf("after down: %d app tables left", n)
 	}
 	testdb.Migrate(t, url, "up", 0)
-	if n := tableCount(t, url); n != 17 {
-		t.Fatalf("after second up: %d app tables, want 17", n)
+	if n := tableCount(t, url); n != 21 {
+		t.Fatalf("after second up: %d app tables, want 21", n)
 	}
 }
 

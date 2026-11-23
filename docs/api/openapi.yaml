@@ -1,9 +1,19 @@
 openapi: 3.0.3
 info:
   title: Sahyatri API
-  version: "1.0.0"
+  version: "1.1.0"
   description: |
-    Phase 1 API. All paths under /v1. JSON only, snake_case fields.
+    Phase 1 API plus phase 2a (fee switch, pickup and drop points, route choice, live trip).
+    All paths under /v1. JSON only, snake_case fields.
+
+    Phase 2a in short:
+    - GET /config tells the app whether the booking fee is on (`booking_fee_enabled`). Off at launch:
+      no checkout, no payment order, no refunds; bookings go straight to pending_approval or confirmed.
+    - A ride has a public area (origin / destination) and an exact pickup and drop point. The exact points
+      are returned only to the driver and to passengers whose booking is confirmed or completed.
+    - Routes: POST /places/route returns up to 3 options, each with a route_id; POST /rides takes one route_id.
+    - Trip: driver calls heading -> start -> end. Driver posts location from heading until end; passengers see it
+      over the WebSocket and GET /rides/{id}/live.
     Timestamps are RFC 3339 UTC. Dates (dob) are YYYY-MM-DD. Money is integer paise.
     IDs are UUID v7 strings.
 
@@ -29,9 +39,26 @@ tags:
   - name: payments
   - name: chat
   - name: ratings
+  - name: trip
+  - name: config
   - name: dev
 
 paths:
+  /config:
+    get:
+      tags: [config]
+      summary: Server switches the app reads at start (no auth)
+      description: |
+        Read once at app start and again on resume. `booking_fee_enabled` false (launch setting):
+        hide checkout, fee lines and refund copy; bookings never carry a payment or refund.
+      security: []
+      responses:
+        '200':
+          description: Switches
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppConfig' }
+
   /auth/otp/send:
     post:
       tags: [auth]
@@ -426,10 +453,67 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
-  /places/route:
+  /places/nearby:
     get:
       tags: [places]
-      summary: 'Driving distance, duration and polyline between two points (dev mode: straight line x 1.3 at 60 km/h)'
+      summary: Meeting spots near a point (petrol pumps, metro and railway stations, bus stands), nearest first
+      description: |
+        Used at publish to pick the exact pickup point near the origin area and the drop point near the destination.
+        Real provider: Google Places (New) Nearby Search. Dev mode (PLACES_DEV_MODE=true): deterministic fixtures
+        around any point (same input, same output), at least 5 items within radius_m.
+      parameters:
+        - { name: lat, in: query, required: true, schema: { type: number, minimum: -90, maximum: 90 } }
+        - { name: lng, in: query, required: true, schema: { type: number, minimum: -180, maximum: 180 } }
+        - { name: radius_m, in: query, required: false, schema: { type: integer, minimum: 200, maximum: 10000, default: 3000 } }
+      responses:
+        '200':
+          description: Spots, nearest first, max 20
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/NearbyPlace' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '502':
+          description: places_unavailable (provider error or timeout; retry)
+          content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } }
+
+  /places/route:
+    post:
+      tags: [places]
+      summary: Up to 3 driving route options between the pickup point and the drop point
+      description: |
+        Real provider: Google Routes API with alternatives. Dev mode: always 3 deterministic variants.
+        Each option is stored on the server for 2 h under its `route_id`, tied to the caller and to the two points.
+        Publish sends only the chosen `route_id`; the server copies distance, duration and line from its own copy
+        and never trusts a client-sent line, distance or duration.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RouteRequest' }
+      responses:
+        '200':
+          description: Options, the provider's recommended route first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, minItems: 1, maxItems: 3, items: { $ref: '#/components/schemas/RouteOption' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '502':
+          description: places_unavailable (provider error, timeout, or no drivable route)
+          content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } }
+    get:
+      tags: [places]
+      deprecated: true
+      summary: 'Phase 1 single route (kept for old app builds; use POST). Dev mode: straight line x 1.3 at 60 km/h'
       parameters:
         - { name: from_lat, in: query, required: true, schema: { type: number } }
         - { name: from_lng, in: query, required: true, schema: { type: number } }
@@ -449,9 +533,13 @@ paths:
       tags: [rides]
       summary: Publish a ride (needs onboarding)
       description: |
-        The server computes distance_m, duration_s and route_polyline itself (same as /places/route)
-        and sets fee_paise per seat from distance: under 100 km 900, 100-300 km 1900, over 300 km 2900.
-        Checks: vehicle owned by caller and not deleted, seats_total <= vehicle passenger_seats, depart_at in the future.
+        distance_m, duration_s, route_polyline, route_summary and route_has_tolls come from the stored route option
+        `route_id` (POST /places/route). 422 on `route_id` when it is unknown, expired (2 h), made by another user,
+        or its points do not match `pickup` and `drop` (within 50 m).
+        fee_paise: 0 when the booking fee is off (GET /config). When on: per seat from distance, under 100 km 900,
+        100-300 km 1900, over 300 km 2900.
+        Checks: vehicle owned by caller and not deleted, seats_total <= vehicle passenger_seats, depart_at in the future,
+        pickup within 25 km of origin (422 on `pickup`), drop within 25 km of destination (422 on `drop`).
       requestBody:
         required: true
         content:
@@ -471,6 +559,9 @@ paths:
     get:
       tags: [rides]
       summary: Ride detail
+      description: |
+        `pickup` and `drop` (exact points) are non-null only for the driver and for a passenger whose latest booking
+        on this ride is confirmed or completed. Everyone else sees only the area (`origin`, `destination`).
       parameters: [{ $ref: '#/components/parameters/Id' }]
       responses:
         '200':
@@ -506,7 +597,7 @@ paths:
   /rides/{id}/cancel:
     post:
       tags: [rides]
-      summary: Cancel own ride (driver only). Closes every live booking with a full refund.
+      summary: Cancel own ride (driver only). Closes every live booking (full refund only when the fee is on). Stops tracking.
       parameters: [{ $ref: '#/components/parameters/Id' }]
       requestBody:
         required: false
@@ -563,10 +654,16 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
     post:
       tags: [bookings]
-      summary: Request seats (needs onboarding). Creates the booking in awaiting_payment and the payment order.
+      summary: Request seats (needs onboarding)
       description: |
-        Seats are held for 10 min (cut at departure for instant, at 5 h before departure for approval rides).
-        Approval rides cannot be requested within 5 h of departure. Max 2 unpaid holds per user.
+        Fee off (GET /config booking_fee_enabled=false, launch setting): the booking is created straight in
+        pending_approval (approval ride; approval_expires_at = earlier of request + 12 h and depart_at - 5 h) or
+        confirmed (instant ride). Seats are taken at once. No payment order, no hold (hold_expires_at null),
+        fee_total_paise 0, payment and refund null. No unpaid-holds limit.
+        Fee on: the booking is created in awaiting_payment with a payment order; seats are held for 10 min
+        (cut at departure for instant, at 5 h before departure for approval rides). Max 2 unpaid holds per user.
+        Both: approval rides cannot be requested within 5 h of departure (409 booking_closed); one live booking per
+        passenger per ride (409 already_booked); the ride is locked for edits once it has a live booking.
         Same Idempotency-Key + same body returns the same booking (200); different body: 409 idempotency_conflict.
       parameters:
         - { $ref: '#/components/parameters/Id' }
@@ -583,7 +680,7 @@ paths:
               additionalProperties: false
       responses:
         '201':
-          description: Booking awaiting payment; pay with `payment`
+          description: 'Fee off: pending_approval or confirmed. Fee on: awaiting_payment; pay with `payment`'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Booking' }
@@ -629,6 +726,7 @@ paths:
     get:
       tags: [bookings]
       summary: Booking detail (its passenger or the ride driver)
+      description: '`pickup` and `drop` are non-null for the driver, and for the passenger only while the booking is confirmed or completed.'
       parameters: [{ $ref: '#/components/parameters/Id' }]
       responses:
         '200':
@@ -674,7 +772,7 @@ paths:
   /bookings/{id}/decline:
     post:
       tags: [bookings]
-      summary: Driver declines a pending_approval booking (full refund)
+      summary: Driver declines a pending_approval booking (full refund when the fee is on)
       parameters: [{ $ref: '#/components/parameters/Id' }]
       responses:
         '200': { description: Declined, content: { application/json: { schema: { $ref: '#/components/schemas/Booking' } } } }
@@ -685,7 +783,7 @@ paths:
   /bookings/{id}/cancel:
     post:
       tags: [bookings]
-      summary: Passenger cancels (full refund 5 h or more before departure, 50% under 5 h for confirmed)
+      summary: 'Passenger cancels a live booking before the ride starts. Fee on only: full refund 5 h or more before departure, 50% under 5 h for confirmed'
       parameters: [{ $ref: '#/components/parameters/Id' }]
       requestBody:
         required: false
@@ -870,15 +968,172 @@ paths:
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
+  /rides/{id}/heading:
+    post:
+      tags: [trip]
+      summary: Driver is on the way to the pickup point. Turns tracking on.
+      description: |
+        Driver only. Ride must be scheduled and now >= depart_at - 30 min (else 409 too_early). Sets heading_at;
+        trip_phase becomes heading. A repeat call returns 200 with the ride unchanged.
+        Confirmed passengers get a push and a WebSocket `ride_trip` event.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Ride, content: { application/json: { schema: { $ref: '#/components/schemas/Ride' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /rides/{id}/start:
+    post:
+      tags: [trip]
+      summary: Driver starts the trip. Ride goes in_progress.
+      description: |
+        Driver only. Ride must be scheduled and now >= depart_at - 30 min (else 409 too_early), with at least one
+        confirmed booking (else 409 no_confirmed_bookings). Sets started_at (and heading_at if it was not set).
+        In the same transaction, bookings still in pending_approval or awaiting_payment on this ride expire,
+        as at departure (refunds only when the fee is on). Passenger location sharing stops.
+        Confirmed passengers get a push and a `ride_trip` event. A repeat call on an in_progress ride returns 200.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Ride, content: { application/json: { schema: { $ref: '#/components/schemas/Ride' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /rides/{id}/end:
+    post:
+      tags: [trip]
+      summary: Driver ends the trip. Ride and its confirmed bookings go completed; ratings open.
+      description: |
+        Driver only. Ride must be in_progress (else 409 invalid_state). Sets completed_at, stops tracking, and runs
+        the same completion as the complete_ride job (which stays as the fallback). Confirmed passengers get a push
+        and a `ride_trip` event. A repeat call on a completed ride returns 200.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Ride, content: { application/json: { schema: { $ref: '#/components/schemas/Ride' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /rides/{id}/location:
+    post:
+      tags: [trip]
+      summary: Driver posts a batch of location points (plain REST, works from a background task)
+      description: |
+        Driver only. Accepted while trip_phase is heading or in_progress, else 409 tracking_off (the app stops
+        its background task on this code). Points are sorted by recorded_at; the newest becomes the ride's latest point
+        and is sent to the driver and confirmed passengers as a `ride_location` event. The server keeps a trail of about
+        one point per 30 s, deleted 24 h after the ride ends.
+        Rejected with 422: lat/lng out of range or exactly 0,0, recorded_at more than 60 s in the future.
+        Points recorded more than 60 s before heading_at (clock-skew grace) or more than 10 min before the ride's latest point are dropped (not an error).
+        Limit: 12 posts per minute per ride (429 rate_limited with Retry-After). Batch up to 20 points.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [points]
+              properties:
+                points: { type: array, minItems: 1, maxItems: 20, items: { $ref: '#/components/schemas/LocationPoint' } }
+              additionalProperties: false
+      responses:
+        '200':
+          description: Stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accepted]
+                properties:
+                  accepted: { type: integer, description: 'Points kept (after dropping stale ones)' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /rides/{id}/live:
+    get:
+      tags: [trip]
+      summary: Live snapshot for a freshly opened trip screen
+      description: |
+        Driver and passengers with a confirmed booking on this ride only (also completed, so the Arrived screen
+        can load); anyone else 404. Then follow `ride_location` and `ride_trip` events on the WebSocket.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Snapshot, content: { application/json: { schema: { $ref: '#/components/schemas/LiveSnapshot' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /bookings/{id}/location:
+    post:
+      tags: [trip]
+      summary: Passenger shares their position with the driver (only while the pickup screen is open)
+      description: |
+        Booking passenger only. Booking must be confirmed and the ride's trip_phase heading, else 409 tracking_off.
+        Kept as the latest point only (no trail); sent to the driver as a `passenger_location` event and shown in
+        the driver's GET /rides/{id}/live. Same point checks as POST /rides/{id}/location.
+        Limit: 12 posts per minute per booking (429).
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LocationPoint' }
+      responses:
+        '204': { description: Stored }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /bookings/{id}/signal:
+    post:
+      tags: [trip]
+      summary: Passenger quick signal from the pickup screen ("I'm here" / "Running late")
+      description: |
+        Booking passenger only. Booking must be confirmed and the ride scheduled (heading or not yet), else
+        409 invalid_state. Sends a chat message from the passenger in the booking's conversation (created if
+        needed) with body "I'm here" (here) or "Running late" (late), plus a push to the driver.
+        Same chat limits and idempotency as POST /conversations/{id}/messages: a repeat client_msg_id returns
+        the stored message (200).
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, client_msg_id]
+              properties:
+                kind: { type: string, enum: [here, late] }
+                client_msg_id: { type: string, minLength: 1, maxLength: 64 }
+              additionalProperties: false
+      responses:
+        '201': { description: Sent, content: { application/json: { schema: { $ref: '#/components/schemas/Message' } } } }
+        '200': { description: Repeat, content: { application/json: { schema: { $ref: '#/components/schemas/Message' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
   /ws:
     get:
       tags: [chat]
-      summary: WebSocket for live chat messages
+      summary: WebSocket for live chat messages and live trip events
       description: |
         Connect with `?access_token=<jwt>` (or the Authorization header). The server closes the socket when the
-        token expires; reconnect with a fresh token and fetch missed messages with after_seq.
-        Server -> client frames (JSON text): {"type":"message","message": Message}. The client sends nothing;
-        it sends messages with POST /conversations/{id}/messages.
+        token expires; reconnect with a fresh token, fetch missed messages with after_seq and GET /rides/{id}/live.
+        The client sends nothing. Server -> client frames (JSON text), by `type`; ignore unknown types:
+        - message: WsMessage. To both sides of the conversation.
+        - ride_trip: WsRideTrip. trip_phase changed (heading, in_progress, completed, cancelled). To the driver and
+          passengers with a confirmed booking (on cancel: those whose booking it closed).
+        - ride_location: WsRideLocation. New latest driver point. To the driver and confirmed passengers.
+        - passenger_location: WsPassengerLocation. New latest passenger point. To the driver only.
       security: []
       parameters:
         - { name: access_token, in: query, required: false, schema: { type: string } }
@@ -982,6 +1237,8 @@ components:
         seats_unavailable, already_booked (live booking on this ride), own_ride (driver acting as passenger),
         too_many_holds (2 unpaid holds already), booking_closed (approval ride within 5 h, or departed),
         deadline_passed (hold or approval deadline passed), idempotency_conflict, already_rated, not_rateable.
+        Phase 2a: too_early (heading or start before depart_at - 30 min), no_confirmed_bookings (start with no
+        confirmed booking), tracking_off (location sent outside the allowed trip phase; stop sending).
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorEnvelope' }
@@ -1001,7 +1258,8 @@ components:
                 Stable machine code. Wave 1 codes: invalid_json, payload_too_large (413), validation_error, unauthorized,
                 forbidden, onboarding_required, not_found, method_not_allowed, rate_limited,
                 otp_invalid, otp_expired, phone_taken, invalid_id_token, invalid_refresh_token,
-                account_deleted, internal. Later codes: see responses Conflict, plus payment_invalid.
+                account_deleted, internal. Later codes: see responses Conflict, plus payment_invalid,
+                places_unavailable (502).
             message: { type: string, description: 'Human readable, English.' }
             fields:
               type: object
@@ -1226,6 +1484,182 @@ components:
         duration_s: { type: integer }
         polyline: { type: string, description: 'Google encoded polyline' }
 
+    AppConfig:
+      type: object
+      required: [booking_fee_enabled]
+      properties:
+        booking_fee_enabled: { type: boolean, description: 'Server env BOOKING_FEE_ENABLED, default false' }
+
+    NearbyPlace:
+      type: object
+      required: [place_id, name, address, kind, lat, lng, distance_m]
+      properties:
+        place_id: { type: string, description: 'Provider place ID (dev mode "dev_<n>"); informational only' }
+        name: { type: string, example: 'Indian Oil Petrol Pump, Baner Road' }
+        address: { type: string, description: 'Short address', example: 'Baner Road, Baner, Pune' }
+        kind: { type: string, enum: [petrol_pump, metro_station, railway_station, bus_stand, other] }
+        lat: { type: number }
+        lng: { type: number }
+        distance_m: { type: integer, description: 'Straight line from the query point' }
+
+    RouteRequest:
+      type: object
+      required: [from, to]
+      properties:
+        from: { allOf: [{ $ref: '#/components/schemas/LatLng' }], description: 'The pickup point' }
+        to: { allOf: [{ $ref: '#/components/schemas/LatLng' }], description: 'The drop point' }
+      additionalProperties: false
+
+    RouteOption:
+      type: object
+      required: [route_id, distance_m, duration_s, summary, has_tolls, polyline]
+      properties:
+        route_id: { type: string, format: uuid, description: 'Send as RideCreate.route_id. Valid 2 h, only for the caller.' }
+        distance_m: { type: integer }
+        duration_s: { type: integer }
+        summary: { type: string, description: 'Short "via" text, e.g. "via Mumbai-Pune Expressway"' }
+        has_tolls: { type: boolean, nullable: true, description: 'null when the provider does not say' }
+        polyline: { type: string, description: 'Google encoded polyline' }
+
+    MeetingPointInput:
+      type: object
+      required: [name, address, lat, lng]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        address: { type: string, maxLength: 300 }
+        lat: { type: number, minimum: -90, maximum: 90 }
+        lng: { type: number, minimum: -180, maximum: 180 }
+        note: { type: string, maxLength: 300, nullable: true, description: 'Owner note, e.g. "near the ATM"' }
+      additionalProperties: false
+
+    MeetingPoint:
+      type: object
+      description: Exact pickup or drop point. Only the driver and confirmed or completed passengers ever receive one.
+      required: [name, address, lat, lng, note]
+      properties:
+        name: { type: string }
+        address: { type: string }
+        lat: { type: number }
+        lng: { type: number }
+        note: { type: string, nullable: true }
+
+    TripPhase:
+      type: string
+      description: |
+        not_started: scheduled, driver not heading yet. heading: scheduled and driver on the way to pickup
+        (tracking on). in_progress, completed, cancelled: same as the ride status.
+      enum: [not_started, heading, in_progress, completed, cancelled]
+
+    LocationPoint:
+      type: object
+      required: [lat, lng, recorded_at]
+      properties:
+        lat: { type: number, minimum: -90, maximum: 90 }
+        lng: { type: number, minimum: -180, maximum: 180 }
+        accuracy_m: { type: number, minimum: 0, nullable: true }
+        speed_mps: { type: number, minimum: 0, nullable: true }
+        heading_deg: { type: number, minimum: 0, maximum: 360, nullable: true }
+        recorded_at: { type: string, format: date-time, description: 'Device time of the fix; max 60 s in the future' }
+      additionalProperties: false
+
+    LivePoint:
+      type: object
+      required: [lat, lng, accuracy_m, speed_mps, heading_deg, recorded_at]
+      properties:
+        lat: { type: number }
+        lng: { type: number }
+        accuracy_m: { type: number, nullable: true }
+        speed_mps: { type: number, nullable: true }
+        heading_deg: { type: number, nullable: true }
+        recorded_at: { type: string, format: date-time }
+
+    LivePassenger:
+      type: object
+      required: [booking_id, passenger, seats, point]
+      properties:
+        booking_id: { type: string, format: uuid }
+        passenger: { $ref: '#/components/schemas/UserSummary' }
+        seats: { type: integer }
+        point:
+          allOf: [{ $ref: '#/components/schemas/LivePoint' }]
+          nullable: true
+          description: 'Latest shared position; only while trip_phase is heading, else null'
+
+    LiveSnapshot:
+      type: object
+      required: [ride_id, status, trip_phase, depart_at, heading_at, started_at, completed_at, latest_point, eta_s, eta_to, route_polyline, origin, destination, pickup, drop, passengers]
+      properties:
+        ride_id: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/RideStatus' }
+        trip_phase: { $ref: '#/components/schemas/TripPhase' }
+        depart_at: { type: string, format: date-time }
+        heading_at: { type: string, format: date-time, nullable: true }
+        started_at: { type: string, format: date-time, nullable: true }
+        completed_at: { type: string, format: date-time, nullable: true }
+        latest_point:
+          allOf: [{ $ref: '#/components/schemas/LivePoint' }]
+          nullable: true
+          description: Driver's latest point; null before the first post
+        eta_s:
+          type: integer
+          nullable: true
+          description: |
+            Seconds to `eta_to`. heading: straight-line distance to pickup x 1.3 at the route's average speed.
+            in_progress: remaining distance along the route to drop at the route's average speed.
+            null without a latest point or outside heading / in_progress.
+        eta_to: { type: string, enum: [pickup, drop], nullable: true }
+        route_polyline: { type: string }
+        origin: { $ref: '#/components/schemas/PlacePoint' }
+        destination: { $ref: '#/components/schemas/PlacePoint' }
+        pickup:
+          allOf: [{ $ref: '#/components/schemas/MeetingPoint' }]
+          nullable: true
+          description: 'null only for rides published before phase 2a'
+        drop:
+          allOf: [{ $ref: '#/components/schemas/MeetingPoint' }]
+          nullable: true
+          description: 'null only for rides published before phase 2a'
+        passengers:
+          type: array
+          items: { $ref: '#/components/schemas/LivePassenger' }
+          description: 'Driver: confirmed (and completed) bookings. Passenger: always empty.'
+
+    WsMessage:
+      type: object
+      required: [type, message]
+      properties:
+        type: { type: string, enum: [message] }
+        message: { $ref: '#/components/schemas/Message' }
+
+    WsRideTrip:
+      type: object
+      required: [type, ride_id, trip_phase, at]
+      properties:
+        type: { type: string, enum: [ride_trip] }
+        ride_id: { type: string, format: uuid }
+        trip_phase: { $ref: '#/components/schemas/TripPhase' }
+        at: { type: string, format: date-time }
+
+    WsRideLocation:
+      type: object
+      required: [type, ride_id, point, eta_s, eta_to]
+      properties:
+        type: { type: string, enum: [ride_location] }
+        ride_id: { type: string, format: uuid }
+        point: { $ref: '#/components/schemas/LivePoint' }
+        eta_s: { type: integer, nullable: true }
+        eta_to: { type: string, enum: [pickup, drop], nullable: true }
+
+    WsPassengerLocation:
+      type: object
+      required: [type, ride_id, booking_id, passenger_id, point]
+      properties:
+        type: { type: string, enum: [passenger_location] }
+        ride_id: { type: string, format: uuid }
+        booking_id: { type: string, format: uuid }
+        passenger_id: { type: string, format: uuid }
+        point: { $ref: '#/components/schemas/LivePoint' }
+
     Stop:
       type: object
       required: [name, lat, lng]
@@ -1264,17 +1698,20 @@ components:
 
     RideCreate:
       type: object
-      required: [vehicle_id, origin, destination, depart_at, seats_total, price_paise, booking_mode]
+      required: [vehicle_id, origin, destination, pickup, drop, route_id, depart_at, seats_total, price_paise, booking_mode]
       properties:
         vehicle_id: { type: string, format: uuid }
-        origin: { $ref: '#/components/schemas/PlacePoint' }
-        destination: { allOf: [{ $ref: '#/components/schemas/PlacePoint' }], description: 'Must be at least 10 km (straight line) from origin, else 422 on `destination`.' }
+        origin: { allOf: [{ $ref: '#/components/schemas/PlacePoint' }], description: 'Public area (shown in search and detail)' }
+        destination: { allOf: [{ $ref: '#/components/schemas/PlacePoint' }], description: 'Public area. Must be at least 10 km (straight line) from origin, else 422 on `destination`.' }
+        pickup: { allOf: [{ $ref: '#/components/schemas/MeetingPointInput' }], description: 'Exact pickup point, within 25 km of origin' }
+        drop: { allOf: [{ $ref: '#/components/schemas/MeetingPointInput' }], description: 'Exact drop point, within 25 km of destination' }
+        route_id: { type: string, format: uuid, description: 'Chosen RouteOption.route_id from POST /places/route (from = pickup, to = drop)' }
         depart_at: { type: string, format: date-time }
         seats_total: { type: integer, minimum: 1, maximum: 6 }
         price_paise: { type: integer, minimum: 0, description: 'Per seat, paid to the driver after the ride' }
         booking_mode: { $ref: '#/components/schemas/BookingMode' }
         note: { type: string, maxLength: 1000, nullable: true }
-        stops: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/Stop' }, description: 'Display only' }
+        stops: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/Stop' }, description: 'Display only. Phase 2a app does not send it (no stopovers).' }
       additionalProperties: false
 
     RidePatch:
@@ -1291,7 +1728,7 @@ components:
 
     RideSummary:
       type: object
-      required: [id, driver, vehicle, origin, destination, depart_at, arrive_at, seats_total, seats_left, price_paise, fee_paise, currency, booking_mode, status, bookable_until, booking_open, pending_requests, confirmed_seats]
+      required: [id, driver, vehicle, origin, destination, depart_at, arrive_at, seats_total, seats_left, price_paise, fee_paise, currency, booking_mode, status, trip_phase, bookable_until, booking_open, pending_requests, confirmed_seats]
       properties:
         id: { type: string, format: uuid }
         driver: { $ref: '#/components/schemas/Driver' }
@@ -1303,10 +1740,11 @@ components:
         seats_total: { type: integer }
         seats_left: { type: integer }
         price_paise: { type: integer, description: 'Per seat' }
-        fee_paise: { type: integer, description: 'Platform booking fee per seat, paid in app' }
+        fee_paise: { type: integer, description: 'Platform booking fee per seat, paid in app. 0 when the fee is off.' }
         currency: { type: string, enum: [INR] }
         booking_mode: { $ref: '#/components/schemas/BookingMode' }
         status: { $ref: '#/components/schemas/RideStatus' }
+        trip_phase: { $ref: '#/components/schemas/TripPhase' }
         bookable_until:
           type: string
           format: date-time
@@ -1327,11 +1765,28 @@ components:
       allOf:
         - $ref: '#/components/schemas/RideSummary'
         - type: object
-          required: [distance_m, duration_s, route_polyline, note, stops, is_driver, has_live_bookings, my_booking, cancelled_at, completed_at, created_at]
+          required: [distance_m, duration_s, route_polyline, route_summary, route_has_tolls, pickup, drop, note, stops, is_driver, has_live_bookings, my_booking, heading_at, started_at, cancelled_at, completed_at, created_at]
           properties:
             distance_m: { type: integer }
             duration_s: { type: integer }
-            route_polyline: { type: string }
+            route_polyline:
+              type: string
+              description: |
+                Chosen route line (pickup to drop), Google encoded. Callers who cannot see pickup/drop (pickup is null)
+                get the line with its first and last 1.5 km cut off, so it never reveals the exact points.
+                The driver and confirmed or completed passengers get the full line.
+            route_summary: { type: string, nullable: true, description: 'Chosen route "via" text; null for phase 1 rides' }
+            route_has_tolls: { type: boolean, nullable: true }
+            pickup:
+              allOf: [{ $ref: '#/components/schemas/MeetingPoint' }]
+              nullable: true
+              description: 'Exact pickup point. Driver, or caller with a confirmed or completed booking on this ride; else null.'
+            drop:
+              allOf: [{ $ref: '#/components/schemas/MeetingPoint' }]
+              nullable: true
+              description: 'Exact drop point. Same rule as pickup.'
+            heading_at: { type: string, format: date-time, nullable: true }
+            started_at: { type: string, format: date-time, nullable: true }
             note: { type: string, nullable: true }
             stops: { type: array, items: { $ref: '#/components/schemas/Stop' } }
             is_driver: { type: boolean, description: 'Caller is this ride''s driver' }
@@ -1378,17 +1833,17 @@ components:
 
     Booking:
       type: object
-      required: [id, ride, passenger, seats, seat_price_paise, fee_total_paise, currency, status, hold_expires_at, approval_expires_at, cancelled_by, cancel_reason, paid_at, confirmed_at, closed_at, created_at, payment, refund, can_rate, my_rating]
+      required: [id, ride, passenger, seats, seat_price_paise, fee_total_paise, currency, status, hold_expires_at, approval_expires_at, cancelled_by, cancel_reason, paid_at, confirmed_at, closed_at, created_at, pickup, drop, payment, refund, can_rate, my_rating]
       properties:
         id: { type: string, format: uuid }
         ride: { $ref: '#/components/schemas/RideSummary' }
         passenger: { $ref: '#/components/schemas/Driver' }
         seats: { type: integer }
         seat_price_paise: { type: integer, description: 'Per seat, snapshot at request; paid to the driver directly' }
-        fee_total_paise: { type: integer, description: 'Exact amount charged in app' }
+        fee_total_paise: { type: integer, description: 'Exact amount charged in app. 0 when booked with the fee off.' }
         currency: { type: string, enum: [INR] }
         status: { $ref: '#/components/schemas/BookingStatus' }
-        hold_expires_at: { type: string, format: date-time, description: 'Pay before this' }
+        hold_expires_at: { type: string, format: date-time, nullable: true, description: 'Pay before this. null when booked with the fee off (no checkout).' }
         approval_expires_at: { type: string, format: date-time, nullable: true }
         cancelled_by: { type: string, enum: [passenger, driver], nullable: true }
         cancel_reason: { type: string, nullable: true }
@@ -1396,10 +1851,18 @@ components:
         confirmed_at: { type: string, format: date-time, nullable: true }
         closed_at: { type: string, format: date-time, nullable: true }
         created_at: { type: string, format: date-time }
+        pickup:
+          allOf: [{ $ref: '#/components/schemas/MeetingPoint' }]
+          nullable: true
+          description: 'Exact pickup point. For the driver always; for the passenger only while this booking is confirmed or completed.'
+        drop:
+          allOf: [{ $ref: '#/components/schemas/MeetingPoint' }]
+          nullable: true
+          description: 'Exact drop point. Same rule as pickup.'
         payment:
           allOf: [{ $ref: '#/components/schemas/PaymentInfo' }]
           nullable: true
-          description: Present for the passenger only
+          description: Present for the passenger only, and only when the booking was made with the fee on
         refund:
           allOf: [{ $ref: '#/components/schemas/RefundInfo' }]
           nullable: true

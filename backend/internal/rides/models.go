@@ -56,12 +56,38 @@ type Summary struct {
 	Currency    string     `json:"currency"`
 	BookingMode string     `json:"booking_mode"`
 	Status      string     `json:"status"`
+	TripPhase   string     `json:"trip_phase"`
 	// BookableUntil and BookingOpen come from the rule bookings.Request enforces.
 	BookableUntil time.Time `json:"bookable_until"`
 	BookingOpen   bool      `json:"booking_open"`
 	// Driver only (GET /me/rides, GET /rides/{id}); null elsewhere.
 	PendingRequests *int `json:"pending_requests"`
 	ConfirmedSeats  *int `json:"confirmed_seats"`
+}
+
+// Trip phases (TripPhase schema). Derived, never stored.
+const (
+	PhaseNotStarted = "not_started"
+	PhaseHeading    = "heading"
+	PhaseInProgress = "in_progress"
+	PhaseCompleted  = "completed"
+	PhaseCancelled  = "cancelled"
+)
+
+// TripPhase derives the phase: cancelled/completed/in_progress from status; scheduled with heading_at is heading.
+func TripPhase(status dbq.RideStatus, headingAt *time.Time) string {
+	switch status {
+	case dbq.RideStatusCancelled:
+		return PhaseCancelled
+	case dbq.RideStatusCompleted:
+		return PhaseCompleted
+	case dbq.RideStatusInProgress:
+		return PhaseInProgress
+	}
+	if headingAt != nil {
+		return PhaseHeading
+	}
+	return PhaseNotStarted
 }
 
 // ApprovalCutoff: approval rides stop taking requests this long before departure (LLD booking rules).
@@ -86,20 +112,35 @@ type BookingRef struct {
 	Seats  int       `json:"seats"`
 }
 
+// MeetingPoint is an exact pickup or drop point (driver and confirmed/completed passengers only).
+type MeetingPoint struct {
+	Name    string  `json:"name"`
+	Address string  `json:"address"`
+	Lat     float64 `json:"lat"`
+	Lng     float64 `json:"lng"`
+	Note    *string `json:"note"`
+}
+
 // Ride is the full Ride schema.
 type Ride struct {
 	Summary
-	DistanceM       int         `json:"distance_m"`
-	DurationS       int         `json:"duration_s"`
-	RoutePolyline   string      `json:"route_polyline"`
-	Note            *string     `json:"note"`
-	Stops           []Stop      `json:"stops"`
-	IsDriver        bool        `json:"is_driver"`
-	HasLiveBookings bool        `json:"has_live_bookings"`
-	MyBooking       *BookingRef `json:"my_booking"`
-	CancelledAt     *time.Time  `json:"cancelled_at"`
-	CompletedAt     *time.Time  `json:"completed_at"`
-	CreatedAt       time.Time   `json:"created_at"`
+	DistanceM       int           `json:"distance_m"`
+	DurationS       int           `json:"duration_s"`
+	RoutePolyline   string        `json:"route_polyline"`
+	RouteSummary    *string       `json:"route_summary"`
+	RouteHasTolls   *bool         `json:"route_has_tolls"`
+	Pickup          *MeetingPoint `json:"pickup"`
+	Drop            *MeetingPoint `json:"drop"`
+	HeadingAt       *time.Time    `json:"heading_at"`
+	StartedAt       *time.Time    `json:"started_at"`
+	Note            *string       `json:"note"`
+	Stops           []Stop        `json:"stops"`
+	IsDriver        bool          `json:"is_driver"`
+	HasLiveBookings bool          `json:"has_live_bookings"`
+	MyBooking       *BookingRef   `json:"my_booking"`
+	CancelledAt     *time.Time    `json:"cancelled_at"`
+	CompletedAt     *time.Time    `json:"completed_at"`
+	CreatedAt       time.Time     `json:"created_at"`
 }
 
 type listResponse struct {
@@ -127,6 +168,7 @@ func ToSummary(r SummaryRow, photoBase string, showPlate bool, now time.Time) Su
 		Currency:    r.Currency,
 		BookingMode: string(r.BookingMode),
 		Status:      string(r.Status),
+		TripPhase:   TripPhase(r.Status, r.HeadingAt),
 
 		BookableUntil: BookableUntil(r.BookingMode, r.DepartAt).UTC(),
 		BookingOpen:   r.SeatsLeft > 0 && Bookable(r.Status, r.BookingMode, r.DepartAt, now),
@@ -161,17 +203,31 @@ type StopIn struct {
 // point is the validated value; call only after Validate.
 func (p PointIn) point() PlacePoint { return PlacePoint{p.Name, *p.Lat, *p.Lng} }
 
+// MeetingPointIn is the MeetingPointInput schema.
+type MeetingPointIn struct {
+	Name    string   `json:"name"`
+	Address *string  `json:"address"`
+	Lat     *float64 `json:"lat"`
+	Lng     *float64 `json:"lng"`
+	Note    *string  `json:"note"`
+}
+
+func (m *MeetingPointIn) latLng() places.LatLng { return places.LatLng{Lat: *m.Lat, Lng: *m.Lng} }
+
 // CreateRequest is the RideCreate body.
 type CreateRequest struct {
-	VehicleID   uuid.UUID `json:"vehicle_id"`
-	Origin      PointIn   `json:"origin"`
-	Destination PointIn   `json:"destination"`
-	DepartAt    time.Time `json:"depart_at"`
-	SeatsTotal  int       `json:"seats_total"`
-	PricePaise  *int      `json:"price_paise"`
-	BookingMode string    `json:"booking_mode"`
-	Note        *string   `json:"note"`
-	Stops       []StopIn  `json:"stops"`
+	VehicleID   uuid.UUID       `json:"vehicle_id"`
+	Origin      PointIn         `json:"origin"`
+	Destination PointIn         `json:"destination"`
+	Pickup      *MeetingPointIn `json:"pickup"`
+	Drop        *MeetingPointIn `json:"drop"`
+	RouteID     uuid.UUID       `json:"route_id"`
+	DepartAt    time.Time       `json:"depart_at"`
+	SeatsTotal  int             `json:"seats_total"`
+	PricePaise  *int            `json:"price_paise"`
+	BookingMode string          `json:"booking_mode"`
+	Note        *string         `json:"note"`
+	Stops       []StopIn        `json:"stops"`
 }
 
 func (c *CreateRequest) Validate() error {
@@ -184,6 +240,15 @@ func (c *CreateRequest) Validate() error {
 		v.Check(places.DistanceM(places.LatLng{Lat: o.Lat, Lng: o.Lng}, places.LatLng{Lat: d.Lat, Lng: d.Lng}) >= minRideM,
 			"destination", "must be at least 10 km from the origin")
 	}
+	pickupOK := checkMeetingPoint(v, "pickup", c.Pickup)
+	dropOK := checkMeetingPoint(v, "drop", c.Drop)
+	if pickupOK && validPoint(c.Origin) {
+		v.Check(places.DistanceM(c.Pickup.latLng(), c.Origin.latLng()) <= maxMeetingM, "pickup", "must be within 25 km of the origin")
+	}
+	if dropOK && validPoint(c.Destination) {
+		v.Check(places.DistanceM(c.Drop.latLng(), c.Destination.latLng()) <= maxMeetingM, "drop", "must be within 25 km of the destination")
+	}
+	v.Check(c.RouteID != uuid.Nil, "route_id", "required")
 	v.Check(!c.DepartAt.IsZero(), "depart_at", "required")
 	v.Check(c.SeatsTotal >= 1 && c.SeatsTotal <= 6, "seats_total", "must be 1 to 6")
 	v.Check(c.PricePaise != nil && validPrice(*c.PricePaise), "price_paise", priceMsg)
@@ -200,6 +265,29 @@ func checkPoint(v httpx.Fields, field string, p PointIn) {
 	v.Check(p.Name != "" && utf8.RuneCountInString(p.Name) <= 200, field+".name", "must be 1 to 200 characters")
 	v.Check(p.Lat != nil && p.Lng != nil && places.ValidLatLng(*p.Lat, *p.Lng), field, "lat (-90 to 90) and lng (-180 to 180) are required")
 }
+
+func validPoint(p PointIn) bool {
+	return p.Lat != nil && p.Lng != nil && places.ValidLatLng(*p.Lat, *p.Lng)
+}
+
+func (p PointIn) latLng() places.LatLng { return places.LatLng{Lat: *p.Lat, Lng: *p.Lng} }
+
+// checkMeetingPoint validates a required MeetingPointInput and reports whether its lat/lng are usable.
+func checkMeetingPoint(v httpx.Fields, field string, m *MeetingPointIn) bool {
+	if m == nil {
+		v.Check(false, field, "required")
+		return false
+	}
+	v.Check(m.Name != "" && utf8.RuneCountInString(m.Name) <= 200, field+".name", "must be 1 to 200 characters")
+	v.Check(m.Address != nil && utf8.RuneCountInString(*m.Address) <= 300, field+".address", "required, max 300 characters")
+	v.Check(m.Note == nil || utf8.RuneCountInString(*m.Note) <= 300, field+".note", "max 300 characters")
+	ok := m.Lat != nil && m.Lng != nil && places.ValidLatLng(*m.Lat, *m.Lng)
+	v.Check(ok, field, "lat (-90 to 90) and lng (-180 to 180) are required")
+	return ok
+}
+
+// maxMeetingM: the pickup must be this close to the origin area, the drop to the destination area.
+const maxMeetingM = 25_000
 
 // minRideM is the shortest allowed straight line between origin and destination.
 const minRideM = 10_000

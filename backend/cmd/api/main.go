@@ -15,6 +15,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Achno2k/sahyatri/backend/internal/appconfig"
 	"github.com/Achno2k/sahyatri/backend/internal/auth"
 	"github.com/Achno2k/sahyatri/backend/internal/bookings"
 	"github.com/Achno2k/sahyatri/backend/internal/chat"
@@ -30,6 +31,7 @@ import (
 	"github.com/Achno2k/sahyatri/backend/internal/ratings"
 	"github.com/Achno2k/sahyatri/backend/internal/rides"
 	"github.com/Achno2k/sahyatri/backend/internal/search"
+	"github.com/Achno2k/sahyatri/backend/internal/trip"
 	"github.com/Achno2k/sahyatri/backend/internal/users"
 	"github.com/Achno2k/sahyatri/backend/internal/vehicles"
 )
@@ -99,11 +101,12 @@ func run() error {
 func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *jobs.Worker) http.Handler {
 	tokens := authn.NewTokens(cfg.JWTSecret)
 	_ = worker
-	if os.Getenv("PLACES_DEV_MODE") == "false" {
-		log.Warn("PLACES_DEV_MODE=false but only the dev places provider exists; using it")
+	var placesProvider places.Provider = places.NewDev(places.NewDevRepo())
+	if !cfg.PlacesDevMode {
+		placesProvider = places.NewGoogle(cfg.GoogleMapsAPIKey, log)
 	}
-	placesSvc := places.NewDev(places.NewDevRepo())
-	ridesSvc := rides.NewService(rides.NewRepo(pool), placesSvc, cfg.PhotoBaseURL)
+	placesSvc := places.NewService(placesProvider, places.NewQuoteRepo(pool))
+	ridesSvc := rides.NewService(rides.NewRepo(pool), placesSvc, cfg.PhotoBaseURL, cfg.BookingFeeEnabled)
 	searchSvc := search.NewService(search.NewRepo(pool), cfg.PhotoBaseURL)
 
 	r := chi.NewRouter()
@@ -144,7 +147,7 @@ func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *
 	if os.Getenv("PAYMENTS_DEV_MODE") == "true" { // fail closed: only an explicit "true" accepts fake payments
 		gw = payments.Dev{OrderAmount: payments.DevOrderAmount(pool)}
 	}
-	bookingSvc := bookings.NewService(bookings.NewRepo(pool), gw, cfg.PhotoBaseURL)
+	bookingSvc := bookings.NewService(bookings.NewRepo(pool), gw, cfg.PhotoBaseURL, cfg.BookingFeeEnabled, ridesSvc, hub)
 	paymentsRepo := payments.NewRepo(pool)
 	paymentSvc := payments.NewService(paymentsRepo, gw, bookingSvc, cfg.RazorpayWebhookSecret, log)
 	worker.Register(bookings.JobExpireCheckout, bookingSvc.ExpireCheckout)
@@ -156,7 +159,17 @@ func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *
 		log.Error("payments: reconcile seed", slog.String("err", err.Error()))
 	}
 
+	// trip (be-live)
+	chatSvc := chat.NewService(chat.NewRepo(pool), hub, photos)
+	tripRepo := trip.NewRepo(pool)
+	tripSvc := trip.NewService(tripRepo, ridesSvc, chatSvc, hub, photos)
+	trip.Register(worker, tripSvc)
+	if err := trip.StartPurge(context.Background(), tripRepo); err != nil {
+		log.Error("trip: purge seed", slog.String("err", err.Error()))
+	}
+
 	r.Route("/v1", func(v1 chi.Router) {
+		appconfig.Mount(v1, appconfig.Config{BookingFeeEnabled: cfg.BookingFeeEnabled})
 		payments.Mount(v1, payments.NewHandler(paymentSvc))
 		v1.Group(func(authed chi.Router) {
 			authed.Use(tokens.Middleware)
@@ -166,7 +179,8 @@ func newRouter(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, worker *
 			places.Mount(authed, placesSvc)
 			rides.Mount(authed, ridesSvc, users.OnboardedFunc(pool))
 			search.Mount(authed, searchSvc)
-			chat.Mount(v1, authed, chat.NewService(chat.NewRepo(pool), hub, photos), hub, tokens, users.OnboardedFunc(pool))
+			chat.Mount(v1, authed, chatSvc, hub, tokens, users.OnboardedFunc(pool))
+			trip.Mount(authed, tripSvc)
 			ratings.Mount(authed, worker, ratings.NewService(ratings.NewRepo(pool)))
 			bookings.Mount(authed, bookings.NewHandler(bookingSvc),
 				authn.RequireOnboarded(users.OnboardedFunc(pool)), os.Getenv("DEV_ENDPOINTS") == "true")

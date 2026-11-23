@@ -26,6 +26,7 @@ import (
 	"github.com/Achno2k/sahyatri/backend/internal/platform/authn"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/httpx"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/testdb"
+	"github.com/Achno2k/sahyatri/backend/internal/rides"
 )
 
 type env struct {
@@ -35,13 +36,48 @@ type env struct {
 	svc   *bookings.Svc
 	pay   *payments.Svc
 	clock time.Time
+	hub   *fakeHub
 }
 
-func newEnv(t *testing.T) *env {
+type fakeRides struct{}
+
+func (fakeRides) Get(_ context.Context, _, rideID uuid.UUID) (rides.Ride, error) {
+	return rides.Ride{Summary: rides.Summary{ID: rideID}}, nil
+}
+
+type sent struct {
+	ev    bookings.RideTripEvent
+	users []uuid.UUID
+}
+
+type fakeHub struct {
+	mu   sync.Mutex
+	sent []sent
+}
+
+func (h *fakeHub) Publish(v any, userIDs ...uuid.UUID) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.sent = append(h.sent, sent{v.(bookings.RideTripEvent), userIDs})
+}
+
+// take returns the ride_trip events sent so far and clears the list.
+func (h *fakeHub) take() []sent {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	out := h.sent
+	h.sent = nil
+	return out
+}
+
+// newEnv runs with the booking fee on (phase 1 behaviour); newEnvFee picks the switch.
+func newEnv(t *testing.T) *env { return newEnvFee(t, true) }
+
+func newEnvFee(t *testing.T, fee bool) *env {
 	pool := testdb.New(t)
 	gw := payments.Dev{OrderAmount: payments.DevOrderAmount(pool)}
-	e := &env{t: t, ctx: context.Background(), pool: pool, clock: time.Now().UTC()}
-	e.svc = bookings.NewService(bookings.NewRepo(pool), gw, "https://cdn.test")
+	e := &env{t: t, ctx: context.Background(), pool: pool, clock: time.Now().UTC(), hub: &fakeHub{}}
+	e.svc = bookings.NewService(bookings.NewRepo(pool), gw, "https://cdn.test", fee, fakeRides{}, e.hub)
 	e.svc.Now = func() time.Time { return e.clock }
 	e.pay = payments.NewService(payments.NewRepo(pool), gw, e.svc, "whsec", slog.New(slog.NewTextHandler(io.Discard, nil)))
 	e.pay.Now = func() time.Time { return e.clock }
@@ -811,5 +847,270 @@ func TestReconcile(t *testing.T) {
 	}
 	if gw.fetched[missedOrder] != 2 || gw.fetched["old_00000000-0000-7000-8000-000000000150"] != 2 {
 		t.Fatal("reconcile did not reach every order")
+	}
+}
+
+func (e *env) count(sql string, args ...any) int {
+	e.t.Helper()
+	var n int
+	if err := e.pool.QueryRow(e.ctx, sql, args...).Scan(&n); err != nil {
+		e.t.Fatal(err)
+	}
+	return n
+}
+
+func (e *env) setPickup(rideID uuid.UUID) {
+	e.exec(`UPDATE rides SET pickup_name = 'HP Pump', pickup_address = 'FC Road', pickup_point = ST_GeogFromText('POINT(73.84 18.53)'),
+		drop_name = 'Dadar', drop_address = 'Dadar East', drop_point = ST_GeogFromText('POINT(72.84 19.02)') WHERE id = $1`, rideID)
+}
+
+func TestFeeOffRequest(t *testing.T) {
+	e := newEnvFee(t, false)
+	d, p := e.user("Driver"), e.user("Pass")
+	r := e.ride(d, "instant", 3, 24*time.Hour)
+	e.setPickup(r)
+
+	b := e.mustRequest(p, r, 2)
+	if b.Status != "confirmed" || b.ConfirmedAt == nil || b.HoldExpiresAt != nil || b.FeeTotalPaise != 0 || b.Payment != nil || b.Refund != nil {
+		t.Fatalf("instant fee off %+v", b)
+	}
+	if b.Pickup == nil || b.Pickup.Name != "HP Pump" || b.Drop == nil || b.Ride.TripPhase != "not_started" || b.Ride.Vehicle.Plate == nil {
+		t.Fatalf("confirmed passenger view %+v", b)
+	}
+	if e.seatsLeft(r) != 1 || e.jobs(bookings.JobExpireCheckout) != 0 ||
+		e.count(`SELECT count(*) FROM payment_orders WHERE booking_id = $1`, b.ID) != 0 {
+		t.Fatal("seats not taken, or checkout created")
+	}
+	e.invariant(r)
+	_, err := e.svc.VerifyPayment(e.ctx, p, b.ID, bookings.VerifyBody{OrderID: "x", PaymentID: "x", Signature: "dev"})
+	wantCode(t, err, "invalid_state")
+	_, err = e.svc.VerifyPayment(e.ctx, d, b.ID, bookings.VerifyBody{OrderID: "x", PaymentID: "x", Signature: "dev"})
+	wantCode(t, err, "not_found")
+	_, err = e.request(p, r, 1)
+	wantCode(t, err, "already_booked")
+
+	// No unpaid-holds limit: three more rides booked in a row.
+	for range 3 {
+		e.mustRequest(p, e.ride(d, "instant", 3, 24*time.Hour), 1)
+	}
+
+	// Approval: pending with the deadline and its expiry job; pickup hidden until confirmed.
+	ra := e.ride(d, "approval", 3, 10*time.Hour)
+	e.setPickup(ra)
+	pa := e.mustRequest(p, ra, 1)
+	if pa.Status != "pending_approval" || pa.ApprovalExpiresAt == nil || !pa.ApprovalExpiresAt.Equal(e.clock.Add(5*time.Hour)) || pa.HoldExpiresAt != nil {
+		t.Fatalf("approval fee off %+v", pa)
+	}
+	if pa.Pickup != nil || pa.Drop != nil {
+		t.Fatal("pending passenger sees pickup")
+	}
+	if dv := e.get(d, pa.ID); dv.Pickup == nil || dv.Drop == nil {
+		t.Fatal("driver does not see pickup")
+	}
+	if e.jobs(bookings.JobExpireApproval) != 1 || e.seatsLeft(ra) != 2 {
+		t.Fatal("no expire_approval job or seats not taken")
+	}
+	// Approval rides refuse requests inside 5 h.
+	_, err = e.request(p, e.ride(d, "approval", 3, 4*time.Hour), 1)
+	wantCode(t, err, "booking_closed")
+}
+
+func TestFeeOffNoRefunds(t *testing.T) {
+	e := newEnvFee(t, false)
+	d, p, q, x := e.user("Driver"), e.user("P"), e.user("Q"), e.user("X")
+	r := e.ride(d, "approval", 4, 48*time.Hour)
+	b1, b2, b3 := e.mustRequest(p, r, 1), e.mustRequest(q, r, 1), e.mustRequest(x, r, 1)
+
+	if got, err := e.svc.Decline(e.ctx, d, b1.ID); err != nil || got.Status != "declined" {
+		t.Fatalf("decline: %v", err)
+	}
+	if got, err := e.svc.Accept(e.ctx, d, b2.ID); err != nil || got.Status != "confirmed" {
+		t.Fatalf("accept: %v", err)
+	}
+	if got, err := e.svc.Cancel(e.ctx, q, b2.ID, nil); err != nil || got.Status != "cancelled" {
+		t.Fatalf("cancel: %v", err)
+	}
+	e.clock = e.clock.Add(13 * time.Hour)
+	if err := e.svc.ExpireApproval(e.ctx, bookingJob(b3.ID)); err != nil {
+		t.Fatal(err)
+	}
+	if e.get(x, b3.ID).Status != "expired" {
+		t.Fatal("not expired")
+	}
+	r2 := e.ride(d, "instant", 3, 48*time.Hour)
+	b4 := e.mustRequest(p, r2, 1)
+	if err := e.svc.CancelRide(e.ctx, d, r2, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.get(p, b4.ID); got.Status != "cancelled" || got.Refund != nil {
+		t.Fatalf("ride cancel: %+v", got)
+	}
+	if n := e.count(`SELECT count(*) FROM refunds`); n != 0 || e.jobs(bookings.JobSubmitRefund) != 0 {
+		t.Fatalf("refunds created with the fee off: %d", n)
+	}
+	ev := e.hub.take()
+	if len(ev) != 1 || ev[0].ev.TripPhase != "cancelled" || !hasUser(ev[0].users, p) || hasUser(ev[0].users, q) {
+		t.Fatalf("cancel ride_trip %+v", ev)
+	}
+	e.invariant(r)
+	e.invariant(r2)
+}
+
+// Fee on, but the ride was published with the fee off (fee_paise 0): books like fee off.
+func TestZeroFeeRideWithFeeOn(t *testing.T) {
+	e := newEnv(t)
+	d, p, q := e.user("Driver"), e.user("P"), e.user("Q")
+	r := e.ride(d, "instant", 3, 24*time.Hour)
+	ra := e.ride(d, "approval", 3, 48*time.Hour)
+	e.exec(`UPDATE rides SET fee_paise = 0 WHERE id IN ($1, $2)`, r, ra)
+
+	b := e.mustRequest(p, r, 1)
+	if b.Status != "confirmed" || b.HoldExpiresAt != nil || b.FeeTotalPaise != 0 || b.Payment != nil {
+		t.Fatalf("zero-fee instant %+v", b)
+	}
+	pa := e.mustRequest(q, ra, 1)
+	if pa.Status != "pending_approval" || pa.ApprovalExpiresAt == nil || pa.HoldExpiresAt != nil || pa.Payment != nil {
+		t.Fatalf("zero-fee approval %+v", pa)
+	}
+	if n := e.count(`SELECT count(*) FROM payment_orders WHERE booking_id IN ($1, $2)`, b.ID, pa.ID); n != 0 || e.jobs(bookings.JobExpireCheckout) != 0 {
+		t.Fatalf("checkout created: %d orders", n)
+	}
+	_, err := e.svc.VerifyPayment(e.ctx, p, b.ID, bookings.VerifyBody{OrderID: "x", PaymentID: "x", Signature: "dev"})
+	wantCode(t, err, "invalid_state")
+	// A ride with a fee still goes through checkout.
+	if got := e.mustRequest(p, e.ride(d, "instant", 3, 24*time.Hour), 1); got.Status != "awaiting_payment" || got.Payment == nil {
+		t.Fatalf("fee ride %+v", got)
+	}
+	e.invariant(r)
+	e.invariant(ra)
+}
+
+// A booking paid with the fee on keeps its refund after the switch is turned off.
+func TestRefundAfterSwitchOff(t *testing.T) {
+	e := newEnv(t)
+	d, p := e.user("Driver"), e.user("P")
+	r := e.ride(d, "approval", 3, 48*time.Hour)
+	b := e.pay1(p, e.mustRequest(p, r, 2))
+	if b.Status != "pending_approval" || b.FeeTotalPaise != 1800 {
+		t.Fatalf("paid request %+v", b)
+	}
+	off := bookings.NewService(bookings.NewRepo(e.pool), payments.Dev{OrderAmount: payments.DevOrderAmount(e.pool)}, "https://cdn.test", false, fakeRides{}, nil)
+	off.Now = func() time.Time { return e.clock }
+	got, err := off.Decline(e.ctx, d, b.ID)
+	if err != nil || got.Status != "declined" {
+		t.Fatalf("decline after switch off: %v", err)
+	}
+	if rf := e.refunds(b.ID); len(rf) != 1 || rf[0].reason != "declined" || rf[0].amount != 1800 {
+		t.Fatalf("refund after switch off %+v", rf)
+	}
+	e.invariant(r)
+}
+
+func hasUser(us []uuid.UUID, u uuid.UUID) bool {
+	for _, x := range us {
+		if x == u {
+			return true
+		}
+	}
+	return false
+}
+
+func TestStartAndEnd(t *testing.T) {
+	e := newEnv(t) // fee on: start closes paid requests with a refund and expires unpaid holds
+	d, p, q, x, o := e.user("Driver"), e.user("P"), e.user("Q"), e.user("X"), e.user("Other")
+	r := e.ride(d, "instant", 4, 2*time.Hour)
+
+	_, err := e.svc.StartRide(e.ctx, d, r)
+	wantCode(t, err, "too_early")
+	e.clock = e.clock.Add(90 * time.Minute) // 30 min before departure
+	_, err = e.svc.StartRide(e.ctx, d, r)
+	wantCode(t, err, "no_confirmed_bookings")
+	_, err = e.svc.EndRide(e.ctx, d, r)
+	wantCode(t, err, "invalid_state")
+
+	confirmed := e.pay1(p, e.mustRequest(p, r, 1))
+	unpaid := e.mustRequest(q, r, 1)
+	_, err = e.svc.StartRide(e.ctx, o, r)
+	wantCode(t, err, "not_found")
+	_, err = e.svc.StartRide(e.ctx, p, r)
+	wantCode(t, err, "not_found")
+
+	// An approval ride: start closes the paid pending request with a full refund.
+	e.clock = e.clock.Add(-6 * time.Hour) // requested 6 h before; it departs 30 min after we return
+	ra := e.ride(d, "approval", 3, 30*time.Minute+6*time.Hour)
+	pend := e.pay1(x, e.mustRequest(x, ra, 1))
+	acc := e.pay1(p, e.mustRequest(p, ra, 1))
+	if _, err := e.svc.Accept(e.ctx, d, acc.ID); err != nil {
+		t.Fatal(err)
+	}
+	e.clock = e.clock.Add(6 * time.Hour)
+	if _, err := e.svc.StartRide(e.ctx, d, ra); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.get(x, pend.ID); got.Status != "expired" || got.Refund == nil || got.Refund.Reason != "expired" || got.Refund.AmountPaise != 900 {
+		t.Fatalf("pending at start: %s %+v", got.Status, got.Refund)
+	}
+	e.invariant(ra)
+	e.hub.take()
+
+	if _, err := e.svc.StartRide(e.ctx, d, r); err != nil {
+		t.Fatal(err)
+	}
+	var status string
+	var started, heading *time.Time
+	if err := e.pool.QueryRow(e.ctx, `SELECT status, started_at, heading_at FROM rides WHERE id = $1`, r).Scan(&status, &started, &heading); err != nil {
+		t.Fatal(err)
+	}
+	if status != "in_progress" || started == nil || heading == nil {
+		t.Fatalf("after start: %s %v %v", status, started, heading)
+	}
+	if got := e.get(q, unpaid.ID); got.Status != "expired" || len(e.refunds(unpaid.ID)) != 0 {
+		t.Fatalf("unpaid hold at start: %s", got.Status)
+	}
+	if got := e.get(p, confirmed.ID); got.Status != "confirmed" || got.Ride.TripPhase != "in_progress" {
+		t.Fatalf("confirmed at start: %s %s", got.Status, got.Ride.TripPhase)
+	}
+	e.invariant(r)
+	ev := e.hub.take()
+	if len(ev) != 1 || ev[0].ev.Type != "ride_trip" || ev[0].ev.TripPhase != "in_progress" || ev[0].ev.RideID != r ||
+		!hasUser(ev[0].users, p) || !hasUser(ev[0].users, d) || hasUser(ev[0].users, q) || hasUser(ev[0].users, o) {
+		t.Fatalf("start ride_trip %+v", ev)
+	}
+	if _, err := e.svc.StartRide(e.ctx, d, r); err != nil {
+		t.Fatalf("repeat start: %v", err)
+	}
+	if len(e.hub.take()) != 0 {
+		t.Fatal("repeat start published again")
+	}
+	_, err = e.request(o, r, 1)
+	wantCode(t, err, "booking_closed")
+	err = e.svc.CancelRide(e.ctx, d, r, nil)
+	wantCode(t, err, "invalid_state")
+
+	_, err = e.svc.EndRide(e.ctx, p, r)
+	wantCode(t, err, "not_found")
+	if _, err := e.svc.EndRide(e.ctx, d, r); err != nil {
+		t.Fatal(err)
+	}
+	got := e.get(p, confirmed.ID)
+	if got.Status != "completed" || got.ClosedAt == nil || !got.CanRate || got.Ride.Status != "completed" || got.Ride.TripPhase != "completed" {
+		t.Fatalf("after end: %+v", got)
+	}
+	ev = e.hub.take()
+	if len(ev) != 1 || ev[0].ev.TripPhase != "completed" || !hasUser(ev[0].users, p) || hasUser(ev[0].users, q) {
+		t.Fatalf("end ride_trip %+v", ev)
+	}
+	if _, err := e.svc.EndRide(e.ctx, d, r); err != nil {
+		t.Fatalf("repeat end: %v", err)
+	}
+	_, err = e.svc.StartRide(e.ctx, d, r)
+	wantCode(t, err, "invalid_state")
+	// The fallback job leaves an ended ride alone.
+	if err := e.svc.CompleteRideJob(e.ctx, json.RawMessage(fmt.Sprintf(`{"ride_id":%q}`, r))); err != nil {
+		t.Fatal(err)
+	}
+	if n := e.count(`SELECT count(*) FROM jobs WHERE kind = $1 AND payload->>'user_id' = $2 AND payload->>'title' IN ('Trip started', 'Trip ended')`,
+		bookings.JobSendPush, p.String()); n != 3 {
+		t.Fatalf("trip pushes to passenger: %d", n)
 	}
 }

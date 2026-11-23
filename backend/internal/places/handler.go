@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"unicode/utf8"
 
+	"github.com/Achno2k/sahyatri/backend/internal/platform/authn"
 	"github.com/Achno2k/sahyatri/backend/internal/platform/httpx"
 )
 
@@ -34,6 +35,39 @@ func (h handler) route(r *http.Request) (httpx.Response, error) {
 		return httpx.Response{}, err
 	}
 	return httpx.OK(route), nil
+}
+
+func (h handler) nearby(r *http.Request) (httpx.Response, error) {
+	v := httpx.Fields{}
+	at := QueryLatLng(r, v, "lat", "lng")
+	radius := defaultRadiusM
+	if s := r.URL.Query().Get("radius_m"); s != "" {
+		n, err := strconv.Atoi(s)
+		v.Check(err == nil && n >= 200 && n <= 10_000, "radius_m", "must be 200 to 10000")
+		radius = n
+	}
+	if err := v.Err(); err != nil {
+		return httpx.Response{}, err
+	}
+	items, err := h.s.Nearby(r.Context(), at, radius)
+	if err != nil {
+		return httpx.Response{}, err
+	}
+	return httpx.OK(nearbyResponse{Items: items}), nil
+}
+
+const defaultRadiusM = 3000
+
+func (h handler) routeOptions(r *http.Request) (httpx.Response, error) {
+	var in RouteRequest
+	if err := httpx.Decode(r, &in); err != nil {
+		return httpx.Response{}, err
+	}
+	items, err := h.s.RouteOptions(r.Context(), authn.User(r).UserID, in.From.point(), in.To.point())
+	if err != nil {
+		return httpx.Response{}, err
+	}
+	return httpx.OK(routeOptionsResponse{Items: items}), nil
 }
 
 // QueryLatLng reads a required lat/lng pair from the query string, recording failures in v.

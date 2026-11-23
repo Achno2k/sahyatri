@@ -2,7 +2,9 @@ package search
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -27,15 +29,30 @@ func TestSearchRides(t *testing.T) {
 	exec(`INSERT INTO users (id, phone, phone_verified_at, name, gender) VALUES ($1, '+919800000001', now(), 'Ravi', 'male'), ($2, '+919800000002', now(), 'Meera', 'female')`, driver, searcher)
 	exec(`INSERT INTO vehicles (id, owner_id, make, model, color, plate, passenger_seats) VALUES ($1, $2, 'Tata', 'Nexon', 'Blue', 'MH14CD5678', 4)`, car, driver)
 
-	rs := rides.NewService(rides.NewRepo(pool), places.NewDev(places.NewDevRepo()), "")
+	ps := places.NewService(places.NewDev(places.NewDevRepo()), places.NewQuoteRepo(pool))
+	rs := rides.NewService(rides.NewRepo(pool), ps, "", false)
 	pt := func(name string, lat, lng float64) rides.PointIn {
 		return rides.PointIn{Name: name, Lat: &lat, Lng: &lng}
 	}
 	pune, mumbai := pt("Pune", 18.5204, 73.8567), pt("Mumbai", 19.0760, 72.8777)
 	price := 0
+	// create publishes with exact points on the areas and the first route option.
+	create := func(in rides.CreateRequest) (rides.Ride, error) {
+		t.Helper()
+		addr := "Main road"
+		in.Pickup = &rides.MeetingPointIn{Name: "Pickup", Address: &addr, Lat: in.Origin.Lat, Lng: in.Origin.Lng}
+		in.Drop = &rides.MeetingPointIn{Name: "Drop", Address: &addr, Lat: in.Destination.Lat, Lng: in.Destination.Lng}
+		opts, err := ps.RouteOptions(ctx, driver, places.LatLng{Lat: *in.Origin.Lat, Lng: *in.Origin.Lng},
+			places.LatLng{Lat: *in.Destination.Lat, Lng: *in.Destination.Lng})
+		if err != nil {
+			t.Fatal(err)
+		}
+		in.RouteID = opts[0].RouteID
+		return rs.Create(ctx, driver, in)
+	}
 	publish := func(at time.Time, from rides.PointIn, seats int) uuid.UUID {
 		t.Helper()
-		r, err := rs.Create(ctx, driver, rides.CreateRequest{VehicleID: car, Origin: from, Destination: mumbai, DepartAt: at,
+		r, err := create(rides.CreateRequest{VehicleID: car, Origin: from, Destination: mumbai, DepartAt: at,
 			SeatsTotal: seats, PricePaise: &price, BookingMode: "instant"})
 		if err != nil {
 			t.Fatal(err)
@@ -58,7 +75,7 @@ func TestSearchRides(t *testing.T) {
 	cancelled := publish(day.Add(13*time.Hour), pune, 3)        // not scheduled
 	exec(`UPDATE rides SET status = 'cancelled' WHERE id = $1`, cancelled)
 	// Destination ~20 km off.
-	if _, err := rs.Create(ctx, driver, rides.CreateRequest{VehicleID: car, Origin: pune, DepartAt: day.Add(14 * time.Hour),
+	if _, err := create(rides.CreateRequest{VehicleID: car, Origin: pune, DepartAt: day.Add(14 * time.Hour),
 		Destination: pt("Far", *mumbai.Lat+0.18, *mumbai.Lng), SeatsTotal: 3, PricePaise: &price, BookingMode: "instant"}); err != nil {
 		t.Fatal(err)
 	}
@@ -92,6 +109,17 @@ func TestSearchRides(t *testing.T) {
 	if page.NextCursor != nil || page.Items[0].Vehicle.Plate != nil || page.Items[0].Driver.Name != "Ravi" ||
 		!page.Items[0].BookingOpen || !page.Items[0].BookableUntil.Equal(day) || page.Items[0].PendingRequests != nil {
 		t.Fatalf("page: %+v", page)
+	}
+
+	// Search shows the area only: no exact pickup/drop anywhere in the JSON; trip_phase is derived.
+	if js, _ := json.Marshal(page); strings.Contains(string(js), `"pickup"`) || strings.Contains(string(js), `"drop"`) ||
+		strings.Contains(string(js), "Main road") || page.Items[0].TripPhase != "not_started" {
+		t.Fatalf("search leaks points or lacks trip_phase: %s", js)
+	}
+	exec(`UPDATE rides SET heading_at = now() WHERE id = $1`, first)
+	page, _ = s.Rides(ctx, searcher, q)
+	if page.Items[0].ID != first || page.Items[0].TripPhase != "heading" {
+		t.Fatalf("heading phase: %+v", page.Items[0])
 	}
 
 	q.Seats = 1

@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/Achno2k/sahyatri/backend/internal/platform/httpx"
+	"github.com/Achno2k/sahyatri/backend/internal/rides"
 )
 
 // RequestBody is POST /rides/{id}/bookings.
@@ -82,6 +83,7 @@ type RideSummary struct {
 	Currency    string     `json:"currency"`
 	BookingMode string     `json:"booking_mode"`
 	Status      string     `json:"status"`
+	TripPhase   string     `json:"trip_phase"`
 
 	BookableUntil   time.Time `json:"bookable_until"`
 	BookingOpen     bool      `json:"booking_open"`
@@ -106,26 +108,28 @@ type RefundInfo struct {
 }
 
 type Booking struct {
-	ID                uuid.UUID    `json:"id"`
-	Ride              RideSummary  `json:"ride"`
-	Passenger         Person       `json:"passenger"`
-	Seats             int32        `json:"seats"`
-	SeatPricePaise    int32        `json:"seat_price_paise"`
-	FeeTotalPaise     int32        `json:"fee_total_paise"`
-	Currency          string       `json:"currency"`
-	Status            string       `json:"status"`
-	HoldExpiresAt     time.Time    `json:"hold_expires_at"`
-	ApprovalExpiresAt *time.Time   `json:"approval_expires_at"`
-	CancelledBy       *string      `json:"cancelled_by"`
-	CancelReason      *string      `json:"cancel_reason"`
-	PaidAt            *time.Time   `json:"paid_at"`
-	ConfirmedAt       *time.Time   `json:"confirmed_at"`
-	ClosedAt          *time.Time   `json:"closed_at"`
-	CreatedAt         time.Time    `json:"created_at"`
-	Payment           *PaymentInfo `json:"payment"`
-	Refund            *RefundInfo  `json:"refund"`
-	CanRate           bool         `json:"can_rate"`
-	MyRating          *MyRating    `json:"my_rating"`
+	ID                uuid.UUID           `json:"id"`
+	Ride              RideSummary         `json:"ride"`
+	Passenger         Person              `json:"passenger"`
+	Seats             int32               `json:"seats"`
+	SeatPricePaise    int32               `json:"seat_price_paise"`
+	FeeTotalPaise     int32               `json:"fee_total_paise"`
+	Currency          string              `json:"currency"`
+	Status            string              `json:"status"`
+	HoldExpiresAt     *time.Time          `json:"hold_expires_at"`
+	ApprovalExpiresAt *time.Time          `json:"approval_expires_at"`
+	CancelledBy       *string             `json:"cancelled_by"`
+	CancelReason      *string             `json:"cancel_reason"`
+	PaidAt            *time.Time          `json:"paid_at"`
+	ConfirmedAt       *time.Time          `json:"confirmed_at"`
+	ClosedAt          *time.Time          `json:"closed_at"`
+	CreatedAt         time.Time           `json:"created_at"`
+	Pickup            *rides.MeetingPoint `json:"pickup"`
+	Drop              *rides.MeetingPoint `json:"drop"`
+	Payment           *PaymentInfo        `json:"payment"`
+	Refund            *RefundInfo         `json:"refund"`
+	CanRate           bool                `json:"can_rate"`
+	MyRating          *MyRating           `json:"my_rating"`
 }
 
 // MyRating is the caller's own rating on a booking, visible to them before reveal.
@@ -149,5 +153,7 @@ var (
 	errBookingClosed    = conflict("booking_closed", "This ride is no longer taking requests.")
 	errDeadlinePassed   = conflict("deadline_passed", "The deadline for this has passed.")
 	errIdempotency      = conflict("idempotency_conflict", "This Idempotency-Key was used for a different request.")
+	errTooEarly         = conflict("too_early", "The trip can start from 30 minutes before departure.")
+	errNoConfirmed      = conflict("no_confirmed_bookings", "Start needs at least one confirmed booking.")
 	errPaymentInvalid   = httpx.E(http.StatusBadRequest, "payment_invalid", "Payment could not be verified.")
 )
