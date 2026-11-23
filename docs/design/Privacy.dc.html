@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sahyatri — Data and privacy</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B9581C}a:hover{color:var(--sft2)}
+</style>
+</helmet>
+<div style="{{tv}} position: relative; width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="background: var(--navy); color: #F6F2EA; padding: 48px 16px 14px 16px; display: flex; flex-direction: column; gap: 10px">
+    <a href="Profile.dc.html" aria-label="Back to profile" style="color: #F6F2EA; width: 36px; height: 32px; margin-left: -6px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+    <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 26px">Data and privacy</h1>
+    <div role="tablist" aria-label="Privacy sections" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+        <button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="flex-grow: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+    <sc-if value="{{isData}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <section aria-label="Permissions" style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--muted)">WHAT YOU'VE ALLOWED</span>
+          <sc-for list="{{perms}}" as="p" hint-placeholder-count="3">
+            <label style="display: flex; align-items: center; gap: 12px; padding: 4px 0; cursor: pointer">
+              <span style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
+                <span style="font-size: 14px; font-weight: 600">{{p.title}}</span>
+                <span style="font-size: 12px; color: var(--muted); line-height: 1.4">{{p.sub}}</span>
+              </span>
+              <input type="checkbox" checked="{{p.on}}" onChange="{{p.toggle}}" aria-label="{{p.title}}" style="width: 22px; height: 22px; accent-color: #2D6A4F; flex-shrink: 0">
+            </label>
+          </sc-for>
+        </section>
+
+        <section aria-label="What we keep" style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--muted)">WHAT WE KEEP, WHY AND FOR HOW LONG</span>
+          <sc-for list="{{held}}" as="h" hint-placeholder-count="6">
+            <div style="display: flex; flex-direction: column; gap: 2px; padding: 6px 0; border-bottom: 1px solid var(--line2)">
+              <span style="font-size: 14px; font-weight: 600">{{h.k}}</span>
+              <span style="font-size: 12.5px; color: var(--ink2); line-height: 1.4">{{h.w}}</span>
+              <span style="font-size: 12px; color: var(--gt); font-weight: 600">{{h.t}}</span>
+            </div>
+          </sc-for>
+        </section>
+
+        <section aria-label="Blocked members" style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--muted)">BLOCKED MEMBERS</span>
+          <sc-if value="{{noBlocked}}" hint-placeholder-val="{{ true }}">
+            <span style="font-size: 13px; color: var(--muted); line-height: 1.45">No one yet. You can block someone from the ⋯ menu in a chat.</span>
+          </sc-if>
+          <sc-for list="{{blocked}}" as="b" hint-placeholder-count="1">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+              <span style="font-size: 14px; font-weight: 600">{{b.name}}</span>
+              <button onClick="{{b.unblock}}" style="height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line3); background: transparent; color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit">Unblock</button>
+            </div>
+          </sc-for>
+        </section>
+
+        <section aria-label="Your data" style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--muted)">YOUR DATA</span>
+          <button onClick="{{download}}" style="height: 46px; flex-shrink: 0; border-radius: 14px; border: 1px solid var(--line3); background: transparent; color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit">{{downloadLabel}}</button>
+          <sc-if value="{{downloaded}}" hint-placeholder-val="{{ false }}">
+            <span role="status" style="font-size: 12.5px; color: var(--gt); font-weight: 600; line-height: 1.4">We'll email a link to adi•••@gmail.com within 24 hours.</span>
+          </sc-if>
+          <a href="Delete.dc.html" style="font-size: 14px; font-weight: 600; padding: 6px 0; color: var(--rt)">Close my account and delete my data</a>
+        </section>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isDoc}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <div style="background: var(--sfl); color: var(--sft); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; font-weight: 600; line-height: 1.45">Draft for this prototype. A lawyer must review it, and the company name and contact details must be added before launch.</div>
+        <sc-for list="{{doc}}" as="d" hint-placeholder-count="7">
+          <section style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; gap: 6px">
+            <span style="font-size: 15px; font-weight: 700">{{d.h}}</span>
+            <span style="font-size: 13.5px; color: var(--ink2); line-height: 1.55">{{d.b}}</span>
+          </section>
+        </sc-for>
+        <a href="DeleteWeb.dc.html" style="font-size: 13.5px; font-weight: 600; padding: 2px 4px">Request account deletion on the web</a>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  _themeName() {
+    const st = this.state || {};
+    if (st._theme === "dark" || st._theme === "light") return st._theme;
+    let t = null;
+    try { t = window.localStorage.getItem("sahyatri-theme"); } catch (e) {}
+    if (t === "dark" || t === "light") return t;
+    return this.props.theme === "dark" ? "dark" : "light";
+  }
+  _setTheme(t) {
+    try { window.localStorage.setItem("sahyatri-theme", t); } catch (e) {}
+    this.setState({ _theme: t });
+  }
+  _themeVars(t) {
+    const T = {"bg": ["#F6F2EA", "#12151C"], "card": ["#FFFFFF", "#1C212B"], "card2": ["#FBF9F5", "#181C25"], "chip": ["#F1ECE3", "#262C37"], "chip2": ["#EDE7DC", "#20252F"], "chip3": ["#E6E9EF", "#2A303C"], "ink": ["#1C2230", "#ECE8E0"], "ink2": ["#3F4553", "#C9CED6"], "muted": ["#5B6270", "#A3AAB6"], "navy": ["#1C2230", "#0B0E14"], "navyline": ["#1C2230", "#ECE8E0"], "line": ["#E4DED3", "#2E3542"], "line2": ["#EEE8DE", "#262C37"], "line3": ["#D9D2C5", "#3A4150"], "line4": ["#C9C1B3", "#4A5262"], "sfl": ["#F5E6D8", "#3A2A1F"], "sft": ["#6E3210", "#F3C9A6"], "sft2": ["#8A3F12", "#F3C9A6"], "sft3": ["#4F240A", "#F7D9C0"], "sfln": ["#E9CDB4", "#5A4030"], "gl": ["#E3F0E8", "#1C3328"], "gt": ["#1F5139", "#9FD3B5"], "gt2": ["#1F3B2D", "#CFE8DA"], "gln": ["#A9D3BC", "#2D6A4F"], "gl2": ["#F1F8F4", "#18291F"], "pkl": ["#F4E6EF", "#3A2030"], "pkt": ["#5E2246", "#F2B8D4"], "rl": ["#FBEDEB", "#3A1D1B"], "rt": ["#8C1D18", "#FFB4AB"], "rt2": ["#6B1712", "#FFD2CC"], "rln": ["#E8C4C0", "#5A2B27"], "ph": ["#DCD3C4", "#2A303C"], "pkbg": ["#FDF1F5", "#1A0F16"], "pkink": ["#3A0D26", "#F7E3EC"], "pk2": ["#F8D7E3", "#3A2030"], "pk3": ["#FCE4EC", "#3A2030"], "pkln": ["#F3C6D6", "#4A2A3C"], "pkln3": ["#E8A7BF", "#6A3A52"], "pkln2": ["#F6E1E9", "#3A2030"], "pkm": ["#7A3A5C", "#D9A6BF"], "pki2": ["#5E1238", "#EBC3D5"], "pks": ["#8E0F42", "#FF8FB8"], "pkh": ["#4A1033", "#FFD1E2"]};
+    return Object.keys(T).map((k) => "--" + k + ": " + T[k][t === "dark" ? 1 : 0]).join("; ") + ";";
+  }
+  renderVals() {
+    if (!this._themeHooked) {
+      this._themeHooked = true;
+      try { window.addEventListener("storage", (e) => { if (e.key === "sahyatri-theme") this.forceUpdate(); }); } catch (e) {}
+    }
+    const t = this._themeName();
+    const v = this._rv();
+    const on = "height: 42px; border-radius: 12px; border: 2px solid #B9581C; background: var(--sfl); color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit";
+    const off = "height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit";
+    return Object.assign(v, {
+      tv: this._themeVars(t),
+      isDark: t === "dark",
+      isLight: t !== "dark",
+      isDarkText: t === "dark" ? "true" : "false",
+      isLightText: t !== "dark" ? "true" : "false",
+      themeAria: t === "dark" ? "Switch to light theme" : "Switch to dark theme",
+      toggleTheme: () => this._setTheme(t === "dark" ? "light" : "dark"),
+      setLight: () => this._setTheme("light"),
+      setDark: () => this._setTheme("dark"),
+      lightBtn: t !== "dark" ? on : off,
+      darkBtn: t === "dark" ? on : off
+    });
+  }
+  constructor(props) {
+    super(props);
+    let loc = null, blocked = [];
+    try { loc = window.localStorage.getItem("sahyatri-location"); blocked = JSON.parse(window.localStorage.getItem("sahyatri-blocked") || "[]"); } catch (e) {}
+    this.state = { tab: "data", loc: loc === "on", audio: false, offers: false, blocked: blocked, downloaded: false };
+  }
+  _rv() {
+    const s = this.state;
+    const tOn = "height: 38px; border-radius: 10px; border: none; background: #F6F2EA; color: #1C2230; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit";
+    const tOff = "height: 38px; border-radius: 10px; border: 1px solid #4A5366; background: transparent; color: #F6F2EA; font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit";
+    const tabs = [{ id: "data", label: "Your data" }, { id: "privacy", label: "Privacy" }, { id: "terms", label: "Terms" }].map((t) => ({ label: t.label, on: s.tab === t.id ? "true" : "false", style: s.tab === t.id ? tOn : tOff, pick: () => this.setState({ tab: t.id }) }));
+    const perms = [
+      { key: "loc", title: "Location during trips", sub: "Live tracking, route alerts and SOS. Only from pickup until you reach." },
+      { key: "audio", title: "Audio recording in trips", sub: "Off by default. Kept encrypted for 7 days, only for safety reports." },
+      { key: "offers", title: "Offers by SMS and email", sub: "Trip alerts still reach you if this is off." }
+    ].map((p) => ({ ...p, on: !!s[p.key], toggle: () => {
+      if (p.key === "loc") { try { window.localStorage.setItem("sahyatri-location", s.loc ? "off" : "on"); } catch (e) {} }
+      this.setState({ [p.key]: !s[p.key] });
+    } }));
+    const held = [
+      { k: "Mobile and email", w: "To log you in and send trip alerts.", t: "Until you close your account" },
+      { k: "Govt ID result", w: "Name, gender, photo and last 4 digits. Never the full ID number.", t: "Until you close your account" },
+      { k: "Trip selfie", w: "To confirm the right person is in the car.", t: "Deleted 24 hours after you reach" },
+      { k: "Live location", w: "Tracking, route alerts and SOS during a trip.", t: "Kept 30 days for safety reports" },
+      { k: "Chats", w: "Talking about a trip, and safety reports.", t: "Kept 180 days after the trip" },
+      { k: "Trip and payment records", w: "Receipts, tax and legal needs.", t: "As long as the law requires" }
+    ];
+    const privacy = [
+      { h: "Who we are", b: "Sahyatri is run by [company name], India. It connects people sharing the cost of a car journey." },
+      { h: "What we collect", b: "Mobile, email, name, gender, date of birth, profile photo, Govt ID result, trip selfies, location during trips, chats, ratings, reports, and trip and payment records. For car owners: licence, RC, insurance and PUC details." },
+      { h: "Why we use it", b: "To verify members, run bookings, keep trips safe, answer SOS calls and reports, prevent fraud and meet legal duties. We do not use your face or location for advertising." },
+      { h: "Who can see it", b: "People in your trip see your name, photo, rating and trip selfie. Family you choose sees your live trip. Service providers for ID checks, maps, SMS and payments process data for us. We share with police or courts when the law requires or in an emergency." },
+      { h: "How long we keep it", b: "See the list under Your data. When you close your account we delete your data within 30 days, except records the law requires us to keep." },
+      { h: "Your rights", b: "You can see, correct, download or delete your data, withdraw consent, name someone to act for you, and raise a complaint." },
+      { h: "Contact and grievances", b: "Grievance officer: [name] · [email] · [address]. You can also complain to the Data Protection Board of India." }
+    ];
+    const terms = [
+      { h: "Cost-sharing, not a taxi", b: "Sahyatri is for people already making a journey who share its costs. Car owners must not run rides as a business." },
+      { h: "Who can use it", b: "You must be 18 or older. Passengers need a verified Govt ID before booking. Car owners also need a valid licence, RC, insurance and PUC." },
+      { h: "Booking and payment", b: "Nothing is charged at booking. Passengers pay the car owner by UPI in the app when the trip starts. There is no platform fee at present." },
+      { h: "Cancelling", b: "You can cancel before pickup. Late cancellations and no-shows lower your reliability score." },
+      { h: "How to behave", b: "No harassment, unsafe driving, alcohol or drugs while driving, fake details, or asking for money outside the app. We can suspend accounts that break these rules." },
+      { h: "Our role", b: "Sahyatri connects members. Car owners are responsible for their car, licence, insurance and driving." },
+      { h: "Contact", b: "Support: [email] · [phone] · [registered address]." }
+    ];
+    return {
+      tabs, perms, held,
+      isData: s.tab === "data",
+      isDoc: s.tab !== "data",
+      doc: s.tab === "terms" ? terms : privacy,
+      noBlocked: s.blocked.length === 0,
+      blocked: s.blocked.map((b) => ({ name: b.name, unblock: () => {
+        const list = s.blocked.filter((x) => x.id !== b.id);
+        try { window.localStorage.setItem("sahyatri-blocked", JSON.stringify(list)); } catch (e) {}
+        this.setState({ blocked: list });
+      } })),
+      downloaded: s.downloaded,
+      downloadLabel: s.downloaded ? "Download requested ✓" : "Download my data",
+      download: () => this.setState({ downloaded: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -14,7 +14,7 @@ body{margin:0}
 a{color:#B9581C}a:hover{color:var(--sft2)}
 </style>
 </helmet>
-<div style="{{tv}} width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div style="{{tv}} position: relative; width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
   <div style="background: var(--navy); color: #F6F2EA; padding: 48px 24px 22px 24px; display: flex; flex-direction: column; gap: 14px">
     <a href="Main.dc.html" aria-label="Back" style="color: #F6F2EA; width: 32px; height: 32px; display: flex; align-items: center">
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
@@ -80,9 +80,18 @@ a{color:#B9581C}a:hover{color:var(--sft2)}
       </span>
     </label>
 
+    <label style="display: flex; align-items: flex-start; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; cursor: pointer">
+      <input type="checkbox" checked="{{agree}}" onChange="{{toggleAgree}}" style="width: 20px; height: 20px; flex-shrink: 0; accent-color: #B9581C">
+      <span style="font-size: 13.5px; line-height: 1.45">I agree to the <a href="Privacy.dc.html">Terms and Privacy Policy</a>. I'm 18 or older.</span>
+    </label>
+    <label style="display: flex; align-items: flex-start; gap: 12px; padding: 2px 14px; cursor: pointer">
+      <input type="checkbox" checked="{{offers}}" onChange="{{toggleOffers}}" style="width: 20px; height: 20px; flex-shrink: 0; accent-color: #B9581C">
+      <span style="font-size: 13px; color: var(--muted); line-height: 1.45">Send me offers by SMS and email (optional)</span>
+    </label>
+
     <div style="display: flex; gap: 10px; align-items: flex-start; padding: 4px 4px 0 4px">
       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><rect x="5" y="10" width="14" height="10" rx="2" stroke="#5B6270" stroke-width="1.8" fill="none" style="stroke: var(--muted)"></rect><path d="M8 10V7a4 4 0 018 0v3" stroke="#5B6270" stroke-width="1.8" fill="none" style="stroke: var(--muted)"></path></svg>
-      <span style="font-size: 12px; color: var(--muted); line-height: 1.5">We never store your ID number. We keep only a verified yes/no, your name, gender, photo and the last 4 digits. Delete everything anytime from Settings.</span>
+      <span style="font-size: 12px; color: var(--muted); line-height: 1.5">We never store your ID number. We keep only a verified yes/no, your name, gender, photo and the last 4 digits. Delete everything anytime from Profile → Data and privacy.</span>
     </div>
   </div>
 
@@ -91,9 +100,29 @@ a{color:#B9581C}a:hover{color:var(--sft2)}
       <a href="Find.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 54px; border-radius: 14px; background: #B9581C; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">Account ready — find a ride</a>
     </sc-if>
     <sc-if value="{{incomplete}}" hint-placeholder-val="{{ true }}">
-      <div style="display: flex; align-items: center; justify-content: center; height: 54px; border-radius: 14px; background: var(--line); color: var(--muted); font-size: 15px; font-weight: 600">Verify your mobile and email to continue</div>
+      <div style="display: flex; align-items: center; justify-content: center; height: 54px; border-radius: 14px; background: var(--line); color: var(--muted); font-size: 15px; font-weight: 600">{{incompleteText}}</div>
     </sc-if>
   </div>
+
+  <sc-if value="{{idSheet}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 70; display: flex; flex-direction: column; justify-content: flex-end">
+      <button onClick="{{idClose}}" aria-label="Close" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: none; padding: 0; background: rgba(10,12,18,0.55); cursor: pointer"></button>
+      <div role="dialog" aria-label="Share your Govt ID details?" style="position: relative; max-height: 90%; overflow-y: auto; background: var(--card); color: var(--ink); border-radius: 22px 22px 0 0; padding: 10px 18px 30px 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 -10px 30px rgba(0,0,0,0.25)">
+        <span style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line3); flex-shrink: 0"></span>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; font-weight: 700; line-height: 1.2">Share your Govt ID details?</span>
+          <button onClick="{{idClose}}" aria-label="Close" style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; border: none; background: var(--chip); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path></svg></button>
+        </div>
+        <span style="font-size: 14px; color: var(--ink); line-height: 1.5">To confirm who you are, we'll ask DigiLocker for your <b>name, gender, photo, date of birth and the last 4 digits</b> of your ID.</span>
+        <span style="display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--ink2); line-height: 1.45"><span style="width: 22px; height: 22px; border-radius: 50%; background: var(--gl); color: var(--gt); display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>We never store your full ID number.</span></span>
+        <span style="display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--ink2); line-height: 1.45"><span style="width: 22px; height: 22px; border-radius: 50%; background: var(--gl); color: var(--gt); display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Gender is used to keep Sakhi rides women-only.</span></span>
+        <span style="display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--ink2); line-height: 1.45"><span style="width: 22px; height: 22px; border-radius: 50%; background: var(--gl); color: var(--gt); display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Kept until you close your account. You can withdraw anytime.</span></span>
+        <a href="Privacy.dc.html" style="font-size: 13.5px; font-weight: 600">Read the Privacy Policy</a>
+        <button onClick="{{idAgree}}" style="height: 50px; flex-shrink: 0; border-radius: 14px; border: none; background: #B9581C; color: #FFFFFF; font-size: 15.5px; font-weight: 600; cursor: pointer; font-family: inherit">I agree · open DigiLocker</button>
+        <button onClick="{{idClose}}" style="height: 46px; flex-shrink: 0; border-radius: 14px; border: 1px solid var(--line3); background: transparent; color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit">Not now</button>
+      </div>
+    </div>
+  </sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 390, "height": 844}}'>
@@ -139,7 +168,7 @@ class Component extends DCLogic {
   }
   constructor(props) {
     super(props);
-    this.state = { email: false, govt: false, owner: false, dl: false, rc: false };
+    this.state = { email: false, govt: false, owner: false, dl: false, rc: false, agree: false, offers: false, idSheet: false };
   }
   _rv() {
     const s = this.state;
@@ -163,16 +192,25 @@ class Component extends DCLogic {
       };
     });
     const doneCount = steps.filter((x) => x.done).length;
-    const complete = doneCount === steps.length;
+    const stepsDone = doneCount === steps.length;
+    const complete = stepsDone && !!s.agree;
     return {
       steps,
       owner: s.owner,
       toggleOwner: () => this.setState({ owner: !s.owner }),
       pct: Math.round((doneCount / steps.length) * 100),
-      progressText: complete ? (s.govt ? "Account ready · verified badge unlocked" : "Account ready · verify your Govt ID anytime before your first booking") : doneCount + " of " + steps.length + " steps done · about 1 minute. No selfie now — only when you book.",
+      progressText: complete ? (s.govt ? "Account ready · verified badge unlocked" : "Account ready · verify your Govt ID anytime before your first booking") : stepsDone ? "Almost there · accept the Terms to finish" : doneCount + " of " + steps.length + " steps done · about 1 minute. No selfie now — only when you book.",
       govtDone: !!s.govt,
       govtTodo: !s.govt,
-      doGovt: () => this.setState({ govt: true }),
+      doGovt: () => this.setState({ idSheet: true }),
+      idSheet: !!s.idSheet,
+      idClose: () => this.setState({ idSheet: false }),
+      idAgree: () => this.setState({ govt: true, idSheet: false }),
+      agree: !!s.agree,
+      toggleAgree: () => this.setState({ agree: !s.agree }),
+      offers: !!s.offers,
+      toggleOffers: () => this.setState({ offers: !s.offers }),
+      incompleteText: stepsDone ? "Accept the Terms to continue" : "Verify your mobile and email to continue",
       complete,
       incomplete: !complete
     };

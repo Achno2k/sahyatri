@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sahyatri — Close account</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B9581C}a:hover{color:var(--sft2)}
+</style>
+</helmet>
+<div style="{{tv}} position: relative; width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 48px 16px 8px 16px; display: flex; align-items: center; gap: 8px">
+    <sc-if value="{{notDone}}" hint-placeholder-val="{{ true }}">
+      <sc-if value="{{isAsk}}" hint-placeholder-val="{{ true }}"><a href="Profile.dc.html" aria-label="Back to profile" style="width: 36px; height: 36px; color: var(--ink); display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></a></sc-if><sc-if value="{{isOtp}}" hint-placeholder-val="{{ false }}"><button onClick="{{back}}" aria-label="Back" style="width: 36px; height: 36px; border: none; background: transparent; color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></button></sc-if>
+    </sc-if>
+    <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 26px">{{heading}}</h1>
+  </div>
+
+  <div style="flex-grow: 1; min-height: 0; overflow-y: auto; padding: 8px 16px 16px 16px; display: flex; flex-direction: column; gap: 12px">
+    <sc-if value="{{isAsk}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <section style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--muted)">WE WILL DELETE</span>
+          <span style="display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--ink2); line-height: 1.45"><span style="width: 22px; height: 22px; border-radius: 50%; background: var(--gl); color: var(--gt); display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Your profile, photo, Govt ID result and ratings</span></span>
+          <span style="display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--ink2); line-height: 1.45"><span style="width: 22px; height: 22px; border-radius: 50%; background: var(--gl); color: var(--gt); display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Trip selfies, location history and chats</span></span>
+          <span style="display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--ink2); line-height: 1.45"><span style="width: 22px; height: 22px; border-radius: 50%; background: var(--gl); color: var(--gt); display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Trusted contacts, milestones and unclaimed gifts</span></span>
+        </section>
+        <section style="background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--muted)">WE MUST KEEP</span>
+          <span style="font-size: 13.5px; color: var(--ink2); line-height: 1.5">Trip and payment records, and any open safety report, for as long as the law requires. These are not used for anything else.</span>
+        </section>
+        <section style="background: var(--sfl); color: var(--sft); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 14px; font-weight: 700">You have 2 upcoming trips</span>
+          <span style="font-size: 13px; line-height: 1.5">Delhi → Jaipur with Arjun (Mon, 26 Oct) and your ride on Mon, 2 Nov. They will be cancelled, and everyone will be told.</span>
+        </section>
+        <span style="font-size: 13px; font-weight: 700">Why are you leaving? (optional)</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px">
+          <sc-for list="{{reasons}}" as="r" hint-placeholder-count="4">
+            <button onClick="{{r.pick}}" aria-pressed="{{r.on}}" style="{{r.style}}">{{r.label}}</button>
+          </sc-for>
+        </div>
+        <label style="display: flex; align-items: flex-start; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; cursor: pointer">
+          <input type="checkbox" checked="{{understood}}" onChange="{{toggleUnderstood}}" style="width: 20px; height: 20px; flex-shrink: 0; accent-color: #B3261E">
+          <span style="font-size: 13.5px; line-height: 1.45">I understand my account will be closed and my trips cancelled.</span>
+        </label>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isOtp}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <span style="font-size: 14px; color: var(--ink2); line-height: 1.5">To protect your account, confirm it's really you.</span>
+        <label for="del-otp" style="font-size: 13px; font-weight: 600; color: var(--muted)">6-digit code sent to +91 98•••• 4410</label>
+        <input id="del-otp" type="tel" inputmode="numeric" maxlength="6" value="{{otp}}" onChange="{{setOtp}}" placeholder="••••••" style="height: 60px; padding: 0 16px; border-radius: 14px; border: 2px solid var(--navyline); background: var(--card); color: var(--ink); font-size: 28px; font-weight: 700; letter-spacing: 12px; text-align: center; font-family: inherit; outline: none">
+        <button onClick="{{fillOtp}}" style="height: 40px; border-radius: 10px; border: 1px dashed var(--line4); background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer; font-family: inherit">Demo: fill the code from SMS</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding-top: 50px">
+        <span style="width: 72px; height: 72px; border-radius: 50%; background: #2D6A4F; display: flex; align-items: center; justify-content: center"><svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#FFFFFF" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+        <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 24px; font-weight: 700">Shukriya for travelling with us</span>
+        <span style="font-size: 14px; color: var(--ink2); line-height: 1.55">Your account is closed and your trips are cancelled. Your data will be deleted within 30 days. We've emailed you a confirmation.</span>
+        <span style="font-size: 13px; color: var(--muted); line-height: 1.5">Changed your mind? Log in within 14 days to bring your account back.</span>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="padding: 12px 16px 28px 16px; background: var(--card); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px">
+    <sc-if value="{{notDone}}" hint-placeholder-val="{{ true }}">
+      <button onClick="{{primary}}" disabled="{{ctaDisabled}}" style="{{ctaStyle}}">{{ctaLabel}}</button>
+    </sc-if>
+    <sc-if value="{{isAsk}}" hint-placeholder-val="{{ true }}">
+      <a href="Profile.dc.html" style="display: flex; align-items: center; justify-content: center; text-decoration: none; height: 46px; flex-shrink: 0; border-radius: 14px; border: 1px solid var(--line3); background: transparent; color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit">Keep my account</a>
+    </sc-if>
+    <sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
+      <a href="Main.dc.html" style="display: flex; align-items: center; justify-content: center; text-decoration: none; height: 50px; flex-shrink: 0; border-radius: 14px; border: none; background: #B9581C; color: #FFFFFF; font-size: 15.5px; font-weight: 600; cursor: pointer; font-family: inherit">Back to welcome</a>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  _themeName() {
+    const st = this.state || {};
+    if (st._theme === "dark" || st._theme === "light") return st._theme;
+    let t = null;
+    try { t = window.localStorage.getItem("sahyatri-theme"); } catch (e) {}
+    if (t === "dark" || t === "light") return t;
+    return this.props.theme === "dark" ? "dark" : "light";
+  }
+  _setTheme(t) {
+    try { window.localStorage.setItem("sahyatri-theme", t); } catch (e) {}
+    this.setState({ _theme: t });
+  }
+  _themeVars(t) {
+    const T = {"bg": ["#F6F2EA", "#12151C"], "card": ["#FFFFFF", "#1C212B"], "card2": ["#FBF9F5", "#181C25"], "chip": ["#F1ECE3", "#262C37"], "chip2": ["#EDE7DC", "#20252F"], "chip3": ["#E6E9EF", "#2A303C"], "ink": ["#1C2230", "#ECE8E0"], "ink2": ["#3F4553", "#C9CED6"], "muted": ["#5B6270", "#A3AAB6"], "navy": ["#1C2230", "#0B0E14"], "navyline": ["#1C2230", "#ECE8E0"], "line": ["#E4DED3", "#2E3542"], "line2": ["#EEE8DE", "#262C37"], "line3": ["#D9D2C5", "#3A4150"], "line4": ["#C9C1B3", "#4A5262"], "sfl": ["#F5E6D8", "#3A2A1F"], "sft": ["#6E3210", "#F3C9A6"], "sft2": ["#8A3F12", "#F3C9A6"], "sft3": ["#4F240A", "#F7D9C0"], "sfln": ["#E9CDB4", "#5A4030"], "gl": ["#E3F0E8", "#1C3328"], "gt": ["#1F5139", "#9FD3B5"], "gt2": ["#1F3B2D", "#CFE8DA"], "gln": ["#A9D3BC", "#2D6A4F"], "gl2": ["#F1F8F4", "#18291F"], "pkl": ["#F4E6EF", "#3A2030"], "pkt": ["#5E2246", "#F2B8D4"], "rl": ["#FBEDEB", "#3A1D1B"], "rt": ["#8C1D18", "#FFB4AB"], "rt2": ["#6B1712", "#FFD2CC"], "rln": ["#E8C4C0", "#5A2B27"], "ph": ["#DCD3C4", "#2A303C"], "pkbg": ["#FDF1F5", "#1A0F16"], "pkink": ["#3A0D26", "#F7E3EC"], "pk2": ["#F8D7E3", "#3A2030"], "pk3": ["#FCE4EC", "#3A2030"], "pkln": ["#F3C6D6", "#4A2A3C"], "pkln3": ["#E8A7BF", "#6A3A52"], "pkln2": ["#F6E1E9", "#3A2030"], "pkm": ["#7A3A5C", "#D9A6BF"], "pki2": ["#5E1238", "#EBC3D5"], "pks": ["#8E0F42", "#FF8FB8"], "pkh": ["#4A1033", "#FFD1E2"]};
+    return Object.keys(T).map((k) => "--" + k + ": " + T[k][t === "dark" ? 1 : 0]).join("; ") + ";";
+  }
+  renderVals() {
+    if (!this._themeHooked) {
+      this._themeHooked = true;
+      try { window.addEventListener("storage", (e) => { if (e.key === "sahyatri-theme") this.forceUpdate(); }); } catch (e) {}
+    }
+    const t = this._themeName();
+    const v = this._rv();
+    const on = "height: 42px; border-radius: 12px; border: 2px solid #B9581C; background: var(--sfl); color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit";
+    const off = "height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit";
+    return Object.assign(v, {
+      tv: this._themeVars(t),
+      isDark: t === "dark",
+      isLight: t !== "dark",
+      isDarkText: t === "dark" ? "true" : "false",
+      isLightText: t !== "dark" ? "true" : "false",
+      themeAria: t === "dark" ? "Switch to light theme" : "Switch to dark theme",
+      toggleTheme: () => this._setTheme(t === "dark" ? "light" : "dark"),
+      setLight: () => this._setTheme("light"),
+      setDark: () => this._setTheme("dark"),
+      lightBtn: t !== "dark" ? on : off,
+      darkBtn: t === "dark" ? on : off
+    });
+  }
+  constructor(props) {
+    super(props);
+    this.state = { step: "ask", reason: null, understood: false, otp: "" };
+  }
+  _rv() {
+    const s = this.state;
+    const chipOn = "height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--navyline); background: var(--navy); color: #FFFFFF; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit";
+    const chipOff = "height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit";
+    const otp = String(s.otp || "").replace(/[^0-9]/g, "").slice(0, 6);
+    const ok = s.step === "ask" ? !!s.understood : otp.length === 6;
+    return {
+      heading: s.step === "done" ? "Account closed" : s.step === "otp" ? "Confirm it's you" : "Close your account?",
+      isAsk: s.step === "ask",
+      isOtp: s.step === "otp",
+      isDone: s.step === "done",
+      notDone: s.step !== "done",
+      reasons: ["Don't need it now", "Privacy", "Bad experience", "Using another app"].map((r) => ({ label: r, on: s.reason === r ? "true" : "false", style: s.reason === r ? chipOn : chipOff, pick: () => this.setState({ reason: r }) })),
+      understood: !!s.understood,
+      toggleUnderstood: () => this.setState({ understood: !s.understood }),
+      otp,
+      setOtp: (e) => this.setState({ otp: e.target.value }),
+      fillOtp: () => this.setState({ otp: "482917" }),
+      back: () => { if (s.step === "otp") this.setState({ step: "ask", otp: "" }); },
+      primary: () => { if (!ok) return; this.setState({ step: s.step === "ask" ? "otp" : "done" }); },
+      ctaLabel: s.step === "ask" ? "Continue" : "Close my account",
+      ctaDisabled: !ok,
+      ctaStyle: "height: 52px; border-radius: 14px; border: none; font-size: 16px; font-weight: 600; font-family: inherit; " + (ok ? "background: #B3261E; color: #FFFFFF; cursor: pointer" : "background: var(--line); color: var(--muted); cursor: not-allowed")
+    };
+  }
+}
+</script>
+</body>
+</html>

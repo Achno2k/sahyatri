@@ -84,7 +84,12 @@ a{color:#B9581C}a:hover{color:var(--sft2)}
   </div>
 
   <div style="padding: 12px 16px 28px 16px; background: var(--card); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px">
-    <a href="Pickup.dc.html" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 14px; background: #B9581C; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">Track Arjun's arrival</a>
+    <sc-if value="{{locOn}}" hint-placeholder-val="{{ false }}">
+      <a href="Pickup.dc.html" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 14px; background: #B9581C; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">Track Arjun's arrival</a>
+    </sc-if>
+    <sc-if value="{{locAsk}}" hint-placeholder-val="{{ true }}">
+      <button onClick="{{openLoc}}" style="border: none; cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 14px; background: #B9581C; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">Track Arjun's arrival</button>
+    </sc-if>
     <button onClick="{{openCx}}" style="border: none; background: none; padding: 6px; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: underline; cursor: pointer; font-family: inherit">Cancel booking · nothing charged yet</button>
   </div>
 
@@ -116,6 +121,35 @@ a{color:#B9581C}a:hover{color:var(--sft2)}
             <span style="font-size: 14px; color: var(--ink2); line-height: 1.5">Your seat is cancelled and Arjun has been told. Nothing was charged. Your family's live-trip link has been switched off.</span>
             <a href="Results.dc.html" style="display: flex; align-items: center; justify-content: center; height: 50px; border-radius: 14px; border: none; background: #B9581C; color: #FFFFFF; font-size: 15.5px; font-weight: 600; cursor: pointer; font-family: inherit; text-decoration: none">Find another ride</a>
             <a href="Find.dc.html" style="display: flex; align-items: center; justify-content: center; height: 46px; border-radius: 14px; border: 1px solid var(--line3); background: transparent; color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; text-decoration: none">Back to Search</a>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{locSheet}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 70; display: flex; flex-direction: column; justify-content: flex-end">
+      <button onClick="{{closeLoc}}" aria-label="Close" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: none; padding: 0; background: rgba(10,12,18,0.55); cursor: pointer"></button>
+      <div role="dialog" aria-label="Allow location during your trip" style="position: relative; max-height: 90%; overflow-y: auto; background: var(--card); color: var(--ink); border-radius: 22px 22px 0 0; padding: 10px 18px 30px 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 -10px 30px rgba(0,0,0,0.25)">
+        <span style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line3); flex-shrink: 0"></span>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; font-weight: 700; line-height: 1.2">Allow location during your trip</span>
+          <button onClick="{{closeLoc}}" aria-label="Close" style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; border: none; background: var(--chip); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path></svg></button>
+        </div>
+        <sc-if value="{{locAskSheet}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 12px">
+        <span style="font-size: 14px; color: var(--ink); line-height: 1.5">Sahyatri collects your location to show your live trip, alert you if the car leaves the route and share your position in an SOS, <b>even when the app is closed or not in use</b>, during an active trip.</span>
+        <span style="display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--ink2); line-height: 1.45"><span style="width: 22px; height: 22px; border-radius: 50%; background: var(--gl); color: var(--gt); display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Only from pickup until you reach. Never between trips.</span></span>
+        <span style="display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--ink2); line-height: 1.45"><span style="width: 22px; height: 22px; border-radius: 50%; background: var(--gl); color: var(--gt); display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Seen only by people in your trip, the family you choose and our safety desk.</span></span>
+        <span style="display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--ink2); line-height: 1.45"><span style="width: 22px; height: 22px; border-radius: 50%; background: var(--gl); color: var(--gt); display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Never used for ads. Turn it off anytime in Data and privacy.</span></span>
+            <button onClick="{{allowLoc}}" style="height: 50px; flex-shrink: 0; border-radius: 14px; border: none; background: #B9581C; color: #FFFFFF; font-size: 15.5px; font-weight: 600; cursor: pointer; font-family: inherit">Allow location</button>
+            <a href="Pickup.dc.html" style="display: flex; align-items: center; justify-content: center; text-decoration: none; height: 46px; flex-shrink: 0; border-radius: 14px; border: 1px solid var(--line3); background: transparent; color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit">Not now</a>
+          </div>
+        </sc-if>
+        <sc-if value="{{locDone}}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="display: flex; flex-direction: column; gap: 12px">
+            <span style="font-size: 14px; color: var(--gt); font-weight: 600; line-height: 1.45">Location is on for your trips. Your phone will ask you to confirm this once.</span>
+            <a href="Pickup.dc.html" style="display: flex; align-items: center; justify-content: center; text-decoration: none; height: 50px; flex-shrink: 0; border-radius: 14px; border: none; background: #B9581C; color: #FFFFFF; font-size: 15.5px; font-weight: 600; cursor: pointer; font-family: inherit">Track Arjun's arrival</a>
           </div>
         </sc-if>
       </div>
@@ -183,13 +217,29 @@ class Component extends DCLogic {
       confirmCx: () => this.setState({ cxDone: true })
     };
   }
+  _locConsent() {
+    const s = this.state;
+    let v = null;
+    try { v = window.localStorage.getItem("sahyatri-location"); } catch (e) {}
+    const on = v === "on" || !!s.locAllowed;
+    return {
+      locOn: on,
+      locAsk: !on,
+      locSheet: !!s.locSheet,
+      locAskSheet: !s.locAllowed,
+      locDone: !!s.locAllowed,
+      openLoc: () => this.setState({ locSheet: true }),
+      closeLoc: () => this.setState({ locSheet: false }),
+      allowLoc: () => { try { window.localStorage.setItem("sahyatri-location", "on"); } catch (e) {} this.setState({ locAllowed: true }); }
+    };
+  }
   _rv() {
     const s = this.state;
     const contacts = [
       { key: "maa", init: "M", name: "Maa", how: "WhatsApp · +91 98•••• 1120" },
       { key: "rohan", init: "R", name: "Rohan (brother)", how: "WhatsApp · +91 99•••• 7731" }
     ].map((c) => ({ ...c, on: !!s[c.key], toggle: () => this.setState({ [c.key]: !s[c.key] }) }));
-    return { contacts, ...this._cxVals() };
+    return { contacts, ...this._cxVals(), ...this._locConsent() };
   }
 }
 </script>

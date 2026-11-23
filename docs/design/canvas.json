@@ -271,6 +271,33 @@
       "w": 1280,
       "h": 7600,
       "title": "Launch strategy — North India (researched Nov 2026)"
+    },
+    "Privacy.dc.html": {
+      "x": 2350,
+      "y": 2450,
+      "w": 390,
+      "h": 844,
+      "title": "27 · Data and privacy — permissions, policy, terms",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Delete.dc.html": {
+      "x": 2820,
+      "y": 2450,
+      "w": 390,
+      "h": 844,
+      "title": "28 · Close my account (in the app)",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "DeleteWeb.dc.html": {
+      "x": 3290,
+      "y": 2450,
+      "w": 390,
+      "h": 844,
+      "title": "29 · Delete account on the web (needed for Google Play)",
+      "is_interactive": true,
+      "radius": 28
     }
   },
   "order": [
@@ -300,6 +327,9 @@
     "Arrived.dc.html",
     "BookFor.dc.html",
     "Milestones.dc.html",
+    "Privacy.dc.html",
+    "Delete.dc.html",
+    "DeleteWeb.dc.html",
     "Research.dc.html",
     "Playbook.dc.html",
     "Teardown.dc.html",
@@ -338,12 +368,12 @@
     "t4": {
       "x": 0,
       "y": 2190,
-      "text": "Publish, profile, inbox — and Sakhi, the women-only space",
+      "text": "Publish, profile, inbox, Sakhi — and privacy and account controls",
       "kind": "title1",
-      "maxW": 2270
+      "maxW": 3680
     },
     "s2": {
-      "x": 2350,
+      "x": 3760,
       "y": 2450,
       "w": 320,
       "size": "m",

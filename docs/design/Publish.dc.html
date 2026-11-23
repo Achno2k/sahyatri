@@ -470,6 +470,26 @@ a{color:#B9581C}a:hover{color:var(--sft2)}
       </div>
     </div>
   </sc-if>
+
+  <sc-if value="{{locSheet}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 70; display: flex; flex-direction: column; justify-content: flex-end">
+      <button onClick="{{closeLoc}}" aria-label="Close" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: none; padding: 0; background: rgba(10,12,18,0.55); cursor: pointer"></button>
+      <div role="dialog" aria-label="Allow location during your trip" style="position: relative; max-height: 90%; overflow-y: auto; background: var(--card); color: var(--ink); border-radius: 22px 22px 0 0; padding: 10px 18px 30px 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 -10px 30px rgba(0,0,0,0.25)">
+        <span style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line3); flex-shrink: 0"></span>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; font-weight: 700; line-height: 1.2">Allow location during your trip</span>
+          <button onClick="{{closeLoc}}" aria-label="Close" style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; border: none; background: var(--chip); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path></svg></button>
+        </div>
+        <span style="font-size: 14px; color: var(--ink); line-height: 1.5">Sahyatri collects your location to show your live trip, alert you if the car leaves the route and share your position in an SOS, <b>even when the app is closed or not in use</b>, during an active trip.</span>
+        <span style="display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--ink2); line-height: 1.45"><span style="width: 22px; height: 22px; border-radius: 50%; background: var(--gl); color: var(--gt); display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Only from pickup until you reach. Never between trips.</span></span>
+        <span style="display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--ink2); line-height: 1.45"><span style="width: 22px; height: 22px; border-radius: 50%; background: var(--gl); color: var(--gt); display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Seen only by people in your trip, the family you choose and our safety desk.</span></span>
+        <span style="display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--ink2); line-height: 1.45"><span style="width: 22px; height: 22px; border-radius: 50%; background: var(--gl); color: var(--gt); display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Never used for ads. Turn it off anytime in Data and privacy.</span></span>
+        <button onClick="{{allowLocPublish}}" style="height: 50px; flex-shrink: 0; border-radius: 14px; border: none; background: #B9581C; color: #FFFFFF; font-size: 15.5px; font-weight: 600; cursor: pointer; font-family: inherit">Allow location and publish</button>
+        <button onClick="{{skipLocPublish}}" style="height: 46px; flex-shrink: 0; border-radius: 14px; border: 1px solid var(--line3); background: transparent; color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit">Not now, publish</button>
+        <span style="font-size: 12px; color: var(--muted); line-height: 1.45">Live location is needed once the trip starts, so we'll ask again before pickup.</span>
+      </div>
+    </div>
+  </sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "startStep": {"editor": "enum", "options": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"], "default": "0"}, "$preview": {"width": 390, "height": 844}}'>
@@ -697,18 +717,27 @@ class Component extends DCLogic {
     if (step === 10) wideLabel = "Publish ride";
     const wideDisabled = false;
 
+    const publishNow = () => {
+      try { window.localStorage.setItem("sahyatri-ride", JSON.stringify({ date: s.date, mins: s.mins, price: price, seats: s.seats })); } catch (e) {}
+      this.setState({ step: 11, live: true, menu: false, rideCancelled: false, locSheet: false });
+      clearTimeout(this._liveTimer);
+      this._liveTimer = setTimeout(() => this.setState({ live: false }), 3000);
+    };
     return {
       ...flags,
+      locSheet: !!s.locSheet,
+      closeLoc: () => this.setState({ locSheet: false }),
+      allowLocPublish: () => { try { window.localStorage.setItem("sahyatri-location", "on"); } catch (e) {} publishNow(); },
+      skipLocPublish: () => publishNow(),
       isFirst: step === 0,
       canGoBack: step > 0 && step < 11,
       back: () => go(Math.max(0, step - 1)),
       next: () => {
         if (step === 7 && s.price !== price) this.setState({ price });
         if (step === 10) {
-          try { window.localStorage.setItem("sahyatri-ride", JSON.stringify({ date: s.date, mins: s.mins, price: price, seats: s.seats })); } catch (e) {}
-          this.setState({ step: 11, live: true, menu: false, rideCancelled: false });
-          clearTimeout(this._liveTimer);
-          this._liveTimer = setTimeout(() => this.setState({ live: false }), 3000);
+          let loc = null;
+          try { loc = window.localStorage.getItem("sahyatri-location"); } catch (e) {}
+          if (loc === "on") publishNow(); else this.setState({ locSheet: true });
           return;
         }
         go(Math.min(11, step + 1));

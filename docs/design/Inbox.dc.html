@@ -14,7 +14,7 @@ body{margin:0}
 a{color:#B9581C}a:hover{color:var(--sft2)}
 </style>
 </helmet>
-<div style="{{tv}} width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-family: Inter, 'Noto Sans Devanagari', system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div style="{{tv}} position: relative; width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-family: Inter, 'Noto Sans Devanagari', system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
 
   <sc-if value="{{listView}}" hint-placeholder-val="{{ true }}">
     <div style="padding: 44px 16px 10px 16px; display: flex; flex-direction: column; gap: 8px">
@@ -28,7 +28,7 @@ a{color:#B9581C}a:hover{color:var(--sft2)}
     </div>
   </sc-if>
   <sc-if value="{{threadView}}" hint-placeholder-val="{{ false }}">
-    <div style="padding: 44px 12px 10px 8px; background: var(--card); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px">
+    <div style="position: relative; z-index: 60; padding: 44px 12px 10px 8px; background: var(--card); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px">
       <button onClick="{{closeThread}}" aria-label="Back to inbox" style="width: 40px; height: 40px; border: none; background: transparent; color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0">
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
       </button>
@@ -41,6 +41,20 @@ a{color:#B9581C}a:hover{color:var(--sft2)}
         <button aria-label="Masked call" style="width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer">
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15 15 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.6 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.6 3.6a1 1 0 01-.25 1z" stroke="currentColor" stroke-width="1.6" fill="none"></path></svg>
         </button>
+      </sc-if>
+      <button onClick="{{toggleChatMenu}}" aria-label="Chat options" aria-expanded="{{chatMenuText}}" style="width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.9" fill="currentColor"></circle><circle cx="12" cy="12" r="1.9" fill="currentColor"></circle><circle cx="19" cy="12" r="1.9" fill="currentColor"></circle></svg>
+      </button>
+      <sc-if value="{{chatMenu}}" hint-placeholder-val="{{ false }}">
+        <div role="menu" aria-label="Chat options" style="position: absolute; right: 12px; top: 96px; width: 220px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.18); padding: 6px; display: flex; flex-direction: column">
+          <button onClick="{{openReport}}" role="menuitem" style="padding: 12px 10px; border: none; border-radius: 10px; background: transparent; color: var(--ink); font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer; text-align: left">Report {{open.first}}</button>
+          <sc-if value="{{canBlock}}" hint-placeholder-val="{{ true }}">
+            <button onClick="{{openBlock}}" role="menuitem" style="padding: 12px 10px; border: none; border-radius: 10px; background: transparent; color: #B3261E; font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer; text-align: left">Block {{open.first}}</button>
+          </sc-if>
+          <sc-if value="{{isBlocked}}" hint-placeholder-val="{{ false }}">
+            <button onClick="{{unblock}}" role="menuitem" style="padding: 12px 10px; border: none; border-radius: 10px; background: transparent; color: var(--ink); font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer; text-align: left">Unblock {{open.first}}</button>
+          </sc-if>
+        </div>
       </sc-if>
     </div>
   </sc-if>
@@ -109,6 +123,9 @@ a{color:#B9581C}a:hover{color:var(--sft2)}
 
   <sc-if value="{{canChat}}" hint-placeholder-val="{{ false }}">
     <div style="background: var(--card); border-top: 1px solid var(--line); padding: 10px 12px 26px 12px; display: flex; flex-direction: column; gap: 10px">
+      <sc-if value="{{filterHit}}" hint-placeholder-val="{{ false }}">
+        <span role="alert" style="background: var(--rl); color: var(--rt); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; font-weight: 600; line-height: 1.4">Not sent. Please keep messages respectful.</span>
+      </sc-if>
       <div style="display: flex; gap: 8px; overflow-x: auto">
         <sc-for list="{{quick}}" as="q" hint-placeholder-count="4">
           <button onClick="{{q.send}}" style="flex-shrink: 0; height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit">{{q.label}}</button>
@@ -123,10 +140,16 @@ a{color:#B9581C}a:hover{color:var(--sft2)}
       </div>
     </div>
   </sc-if>
+  <sc-if value="{{isBlocked}}" hint-placeholder-val="{{ false }}">
+    <div style="background: var(--card); border-top: 1px solid var(--line); padding: 14px 16px 28px 16px; display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 13px; color: var(--ink2); line-height: 1.45; text-align: center">You blocked {{open.first}}. You can't message each other or see each other's rides. They are not told.</span>
+      <button onClick="{{unblock}}" style="height: 46px; flex-shrink: 0; border-radius: 14px; border: 1px solid var(--line3); background: transparent; color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit">Unblock {{open.first}}</button>
+    </div>
+  </sc-if>
   <sc-if value="{{isArchived}}" hint-placeholder-val="{{ false }}">
     <div style="background: var(--card); border-top: 1px solid var(--line); padding: 14px 16px 28px 16px; display: flex; flex-direction: column; gap: 8px">
       <span style="font-size: 13px; color: var(--ink2); line-height: 1.45; text-align: center">This trip has ended. The chat is kept as history for 180 days and can be shared with our safety desk if needed.</span>
-      <button style="height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit">Report something about this trip</button>
+      <button onClick="{{openReport}}" style="height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit">Report something about this trip</button>
     </div>
   </sc-if>
 
@@ -138,6 +161,63 @@ a{color:#B9581C}a:hover{color:var(--sft2)}
       <a href="Inbox.dc.html" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #B9581C; font-size: 11px; font-weight: 600; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1 1 0 011 1v9a1 1 0 01-1 1h-8l-4 3v-3H5a1 1 0 01-1-1V6a1 1 0 011-1z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"></path></svg>Inbox</a>
       <a href="Profile.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--muted); font-size: 11px; font-weight: 500; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M4.5 20c1.2-3.5 4-5 7.5-5s6.3 1.5 7.5 5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"></path></svg>Profile</a>
     </nav>
+  </sc-if>
+
+  <sc-if value="{{chatMenu}}" hint-placeholder-val="{{ false }}">
+    <button onClick="{{toggleChatMenu}}" aria-label="Close menu" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 50; border: none; padding: 0; background: rgba(10,12,18,0.12); cursor: default"></button>
+  </sc-if>
+
+  <sc-if value="{{reportOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 70; display: flex; flex-direction: column; justify-content: flex-end">
+      <button onClick="{{closeSheet}}" aria-label="Close" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: none; padding: 0; background: rgba(10,12,18,0.55); cursor: pointer"></button>
+      <div role="dialog" aria-label="Report this person" style="position: relative; max-height: 90%; overflow-y: auto; background: var(--card); color: var(--ink); border-radius: 22px 22px 0 0; padding: 10px 18px 30px 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 -10px 30px rgba(0,0,0,0.25)">
+        <span style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line3); flex-shrink: 0"></span>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; font-weight: 700; line-height: 1.2">Report this person</span>
+          <button onClick="{{closeSheet}}" aria-label="Close" style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; border: none; background: var(--chip); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path></svg></button>
+        </div>
+        <sc-if value="{{reportAsk}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <span style="font-size: 13.5px; color: var(--ink2); line-height: 1.5">Your report is private. {{open.first}} won't see it or know who sent it.</span>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px">
+              <sc-for list="{{reportReasons}}" as="rr" hint-placeholder-count="5">
+                <button onClick="{{rr.pick}}" aria-pressed="{{rr.on}}" style="{{rr.style}}">{{rr.label}}</button>
+              </sc-for>
+            </div>
+            <textarea value="{{reportNote}}" onChange="{{setReportNote}}" aria-label="What happened" placeholder="What happened? (optional)" style="height: 80px; border-radius: 14px; border: 1px solid var(--line3); background: var(--bg); color: var(--ink); padding: 12px; font-size: 14px; font-family: inherit; resize: none; box-sizing: border-box"></textarea>
+            <button onClick="{{submitReport}}" disabled="{{reportDisabled}}" style="{{reportBtn}}">Send report</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{reportDone}}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="display: flex; flex-direction: column; gap: 12px">
+            <span style="font-size: 14px; color: var(--ink2); line-height: 1.5">Thank you. Our safety desk will review this within 24 hours and contact you if they need more. If you feel unsafe right now, call 112.</span>
+            <sc-if value="{{canBlock}}" hint-placeholder-val="{{ true }}">
+              <button onClick="{{openBlock}}" style="height: 50px; flex-shrink: 0; border-radius: 14px; border: none; background: #B3261E; color: #FFFFFF; font-size: 15.5px; font-weight: 600; cursor: pointer; font-family: inherit">Also block {{open.first}}</button>
+            </sc-if>
+            <button onClick="{{closeSheet}}" style="height: 46px; flex-shrink: 0; border-radius: 14px; border: 1px solid var(--line3); background: transparent; color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit">Done</button>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{blockOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 70; display: flex; flex-direction: column; justify-content: flex-end">
+      <button onClick="{{closeSheet}}" aria-label="Close" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: none; padding: 0; background: rgba(10,12,18,0.55); cursor: pointer"></button>
+      <div role="dialog" aria-label="Block this person?" style="position: relative; max-height: 90%; overflow-y: auto; background: var(--card); color: var(--ink); border-radius: 22px 22px 0 0; padding: 10px 18px 30px 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 -10px 30px rgba(0,0,0,0.25)">
+        <span style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line3); flex-shrink: 0"></span>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; font-weight: 700; line-height: 1.2">Block this person?</span>
+          <button onClick="{{closeSheet}}" aria-label="Close" style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; border: none; background: var(--chip); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path></svg></button>
+        </div>
+        <span style="font-size: 13.5px; color: var(--ink2); line-height: 1.5">You won't be able to message each other, and you won't see each other's rides. {{open.first}} is not told. You can unblock anytime from Data and privacy.</span>
+        <sc-if value="{{openActive}}" hint-placeholder-val="{{ true }}">
+          <span style="background: var(--sfl); color: var(--sft); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; font-weight: 600; line-height: 1.45">You have a trip with {{open.first}}. Blocking doesn't cancel it, so cancel the trip too if you don't want to travel.</span>
+        </sc-if>
+        <button onClick="{{confirmBlock}}" style="height: 50px; flex-shrink: 0; border-radius: 14px; border: none; background: #B3261E; color: #FFFFFF; font-size: 15.5px; font-weight: 600; cursor: pointer; font-family: inherit">Block {{open.first}}</button>
+        <button onClick="{{closeSheet}}" style="height: 46px; flex-shrink: 0; border-radius: 14px; border: 1px solid var(--line3); background: transparent; color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit">Keep chatting</button>
+      </div>
+    </div>
   </sc-if>
 </div>
 </x-dc>
@@ -184,7 +264,9 @@ class Component extends DCLogic {
   }
   constructor(props) {
     super(props);
-    this.state = { open: null, filter: "all", read: {}, draft: "", extra: {} };
+    let blocked = [];
+    try { blocked = JSON.parse(window.localStorage.getItem("sahyatri-blocked") || "[]"); } catch (e) {}
+    this.state = { open: null, filter: "all", read: {}, draft: "", extra: {}, chatMenu: false, sheet: null, reason: null, reportNote: "", reported: false, filterHit: false, blocked: blocked };
   }
   mask(text) {
     const masked = /(\+?91[\s-]?)?\d{5}[\s-]?\d{5}/.test(text);
@@ -243,10 +325,16 @@ class Component extends DCLogic {
       { id: "owner", label: "As car owner" }
     ].map((f) => ({ ...f, on: s.filter === f.id ? "true" : "false", style: s.filter === f.id ? fOn : fOff, pick: () => this.setState({ filter: f.id }) }));
     const openD = data.find((d) => d.id === s.open) || data[0];
+    const isBlocked = !!s.open && (s.blocked || []).some((b) => b.id === openD.id);
+    const saveBlocked = (list) => { try { window.localStorage.setItem("sahyatri-blocked", JSON.stringify(list)); } catch (e) {} };
+    const chipOn = "height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--navyline); background: var(--navy); color: #FFFFFF; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit";
+    const chipOff = "height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit";
+    const reasons = ["Harassment", "Unsafe driving", "Fake profile", "Asked for money outside the app", "Something else"];
     const send = (text) => {
-      if (!s.open || !text.trim() || !openD.active) return;
+      if (!s.open || !text.trim() || !openD.active || isBlocked) return;
+      if (/\b(idiot|stupid|bastard|kamina|kutta)\b/i.test(text)) { this.setState({ filterHit: true }); return; }
       const list = (s.extra[s.open] || []).concat([{ from: "me", text: text.trim(), time: "now" }]);
-      this.setState({ extra: { ...s.extra, [s.open]: list }, draft: "" });
+      this.setState({ extra: { ...s.extra, [s.open]: list }, draft: "", filterHit: false });
     };
     const meWrap = "display: flex; flex-direction: column; align-items: flex-end; gap: 3px";
     const themWrap = "display: flex; flex-direction: column; align-items: flex-start; gap: 3px";
@@ -263,18 +351,40 @@ class Component extends DCLogic {
     return {
       listView: !isOpen,
       threadView: isOpen,
-      canChat: isOpen && openD.active,
-      isArchived: isOpen && !openD.active,
+      canChat: isOpen && openD.active && !isBlocked,
+      isArchived: isOpen && !openD.active && !isBlocked,
+      isBlocked,
+      canBlock: isOpen && !isBlocked,
+      openActive: isOpen && openD.active,
+      chatMenu: isOpen && !!s.chatMenu,
+      chatMenuText: s.chatMenu ? "true" : "false",
+      toggleChatMenu: () => this.setState({ chatMenu: !s.chatMenu }),
+      filterHit: !!s.filterHit,
+      reportOpen: isOpen && s.sheet === "report",
+      blockOpen: isOpen && s.sheet === "block",
+      reportAsk: !s.reported,
+      reportDone: !!s.reported,
+      reportNote: s.reportNote,
+      setReportNote: (e) => this.setState({ reportNote: e.target.value }),
+      reportReasons: reasons.map((r) => ({ label: r, on: s.reason === r ? "true" : "false", style: s.reason === r ? chipOn : chipOff, pick: () => this.setState({ reason: r }) })),
+      reportDisabled: !s.reason,
+      reportBtn: "height: 50px; flex-shrink: 0; border-radius: 14px; border: none; font-size: 15.5px; font-weight: 600; font-family: inherit; " + (s.reason ? "background: #B9581C; color: #FFFFFF; cursor: pointer" : "background: var(--line); color: var(--muted); cursor: not-allowed"),
+      submitReport: () => { if (s.reason) this.setState({ reported: true }); },
+      openReport: () => this.setState({ sheet: "report", chatMenu: false, reported: false, reason: null, reportNote: "" }),
+      openBlock: () => this.setState({ sheet: "block", chatMenu: false }),
+      closeSheet: () => this.setState({ sheet: null }),
+      confirmBlock: () => { const list = (s.blocked || []).concat([{ id: openD.id, name: openD.name }]); saveBlocked(list); this.setState({ blocked: list, sheet: null }); },
+      unblock: () => { const list = (s.blocked || []).filter((b) => b.id !== openD.id); saveBlocked(list); this.setState({ blocked: list, chatMenu: false }); },
       filters,
       activeThreads,
       pastThreads: shown.filter((t) => !t.active),
       noActive: activeThreads.length === 0,
       open: { ...openD, roleLabel: roleLabel(openD.role), avatarSmall: av(36, openD.f, false) },
-      closeThread: () => this.setState({ open: null }),
+      closeThread: () => this.setState({ open: null, chatMenu: false, sheet: null, filterHit: false }),
       msgs,
       quick: (openD.role === "owner" ? quickOwner : quickPassenger).map((q) => ({ label: q, send: () => send(q) })),
       draft: s.draft,
-      setDraft: (e) => this.setState({ draft: e.target.value }),
+      setDraft: (e) => this.setState({ draft: e.target.value, filterHit: false }),
       sendDraft: () => send(s.draft)
     };
   }

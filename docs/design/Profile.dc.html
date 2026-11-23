@@ -172,7 +172,7 @@ a{color:#B9581C}a:hover{color:var(--sft2)}
         </sc-for>
         <div style="display: flex; flex-direction: column; padding: 14px 20px; gap: 4px">
           <a href="Main.dc.html" style="font-size: 15px; font-weight: 600; padding: 10px 0">Log out</a>
-          <a href="#" style="font-size: 15px; font-weight: 600; padding: 10px 0; color: var(--rt)">Close my account and delete my data</a>
+          <a href="Delete.dc.html" style="font-size: 15px; font-weight: 600; padding: 10px 0; color: var(--rt)">Close my account and delete my data</a>
         </div>
       </div>
     </sc-if>
@@ -234,6 +234,9 @@ class Component extends DCLogic {
   }
   _rv() {
     const s = this.state;
+    let blockedList = [];
+    try { blockedList = JSON.parse(window.localStorage.getItem("sahyatri-blocked") || "[]"); } catch (e) {}
+    const blockedSub = blockedList.length ? blockedList.map((b) => b.name).join(", ") : "None";
     const on = "height: 50px; border: none; border-bottom: 3px solid #B9581C; background: transparent; color: var(--sft2); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit";
     const off = "height: 50px; border: none; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font-size: 15px; font-weight: 500; cursor: pointer; font-family: inherit";
     const tabs = [
@@ -273,7 +276,7 @@ class Component extends DCLogic {
           { label: "Safety centre", sub: "SOS, trusted contacts, night rides", href: "Safety.dc.html" },
           { label: "Ratings", sub: "4.9 ★ from 11 ratings", href: "#" },
           { label: "Saved co-travellers", sub: "People you'd ride with again", href: "#" },
-          { label: "Blocked members", sub: "None", href: "#" }
+          { label: "Blocked members", sub: blockedSub, href: "Privacy.dc.html" }
         ] },
         { title: "MONEY", rows: [
           { label: "Payout method", sub: "UPI · adi•••@okaxis", href: "#" },
@@ -288,8 +291,8 @@ class Component extends DCLogic {
           { label: "Help and 24×7 desk", sub: "Talk to a person in under 2 minutes", href: "#" }
         ] },
         { title: "LEGAL", rows: [
-          { label: "Terms and conditions", sub: "", href: "#" },
-          { label: "Data and privacy", sub: "Download or delete your data", href: "#" }
+          { label: "Privacy Policy and Terms", sub: "How Sahyatri works and uses your data", href: "Privacy.dc.html" },
+          { label: "Data and privacy", sub: "Permissions, download or delete your data", href: "Privacy.dc.html" }
         ] }
       ]
     };
